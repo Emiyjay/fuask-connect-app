@@ -105,7 +105,11 @@ export default function RegisterScreen() {
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign Up</Text>}
       </TouchableOpacity>
       
-       <TouchableOpacity onPress={() => router.replace('/login')} style={styles.backRow}>
+       <TouchableOpacity onPress={() => router.push({ pathname: '/verify', params: { email } })} style={styles.resendEntry}>
+        <Text style={styles.resendEntryText}>Already registered but didn't get a code? Resend OTP</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => router.replace('/login')} style={styles.backRow}>
         <Text style={styles.backText}>Already have an account? <Text style={styles.backLink}>Log In</Text></Text>
       </TouchableOpacity>
     </AuthBackground>
@@ -123,6 +127,8 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, color: '#888', marginBottom: 24 },
   button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  resendEntry: { marginTop: 18, alignItems: 'center' },
+  resendEntryText: { color: GREEN, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   backRow: { marginTop: 20, alignItems: 'center' },
   backText: { color: '#666', fontSize: 14 },
   backLink: { color: GREEN, fontWeight: 'bold' },
