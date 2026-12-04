@@ -66,6 +66,10 @@ export default function LoginScreen() {
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign In</Text>}
       </TouchableOpacity>
 
+      <TouchableOpacity onPress={() => router.push('/verify')} style={styles.resendEntry}>
+        <Text style={styles.resendEntryText}>Didn't receive a verification code? Resend OTP</Text>
+      </TouchableOpacity>
+
       <Link href="/forgot-password" asChild>
         <TouchableOpacity>
           <Text style={styles.link}>Forgotten Password?</Text>
@@ -104,6 +108,8 @@ const styles = StyleSheet.create({
   button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center', marginTop: 4 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   link: { color: GREEN, textAlign: 'center', marginTop: 18, fontSize: 14, fontWeight: '500' },
+  resendEntry: { alignItems: 'center', marginTop: 14 },
+  resendEntryText: { color: GREEN, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   outlineButton: { borderWidth: 1.5, borderColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center', marginTop: 32, backgroundColor: '#fff' },
   outlineButtonText: { color: GREEN, fontSize: 16, fontWeight: 'bold' },
   footerLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 40 },
