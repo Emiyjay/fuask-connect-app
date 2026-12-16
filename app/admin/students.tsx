@@ -79,7 +79,7 @@ export default function StudentDirectory() {
   useEffect(() => {
     const timer = setTimeout(() => { load() }, query.trim().length >= 2 ? 350 : 0)
     return () => clearTimeout(timer)
-  }, [load])
+  }, [load, query])
 
   async function refresh() {
     setRefreshing(true)
