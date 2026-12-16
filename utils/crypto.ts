@@ -1,7 +1,7 @@
 import 'react-native-get-random-values'
 import nacl from 'tweetnacl'
 import { encodeBase64, decodeBase64, encodeUTF8, decodeUTF8 } from 'tweetnacl-util'
-import * as SecureStore from 'expo-secure-store'
+import * as SecureStore from './storage'
 import api from '../config/api'
 
 const SECRET_KEY_STORE = 'e2e_secret_key'
@@ -22,11 +22,12 @@ export async function getOrCreateKeyPair(): Promise<{ publicKey: string; secretK
 }
 
 export async function ensureKeysRegistered(token: string) {
-  const { publicKey } = await getOrCreateKeyPair()
   try {
+    const { publicKey } = await getOrCreateKeyPair()
     await api.put('/messages/public-key', { publicKey }, { headers: { Authorization: `Bearer ${token}` } })
-  } catch {
-    // Non-fatal — a failure here surfaces later as a clear send/receive error instead of silently.
+  } catch (error) {
+    // Key registration is non-fatal to opening the home screen; messaging can retry later.
+    console.warn('E2E key registration failed:', error)
   }
 }
 
