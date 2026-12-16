@@ -43,14 +43,14 @@ export default function MarketScreen() {
   const [contactWhatsapp, setContactWhatsapp] = useState('')
   const [imageUri, setImageUri] = useState<string | null>(null)
 
-  const getToken = async () => {
+  const getToken = useCallback(async () => {
     const token = await SecureStore.getItemAsync('token')
     if (!token) {
       router.replace('/login')
       return null
     }
     return token
-  }
+  }, [router])
 
   const loadBusinesses = useCallback(async () => {
     const token = await getToken()
@@ -65,7 +65,7 @@ export default function MarketScreen() {
         Alert.alert('Error', 'Could not load the marketplace.')
       }
     }
-  }, [])
+  }, [getToken])
 
   useEffect(() => {
     loadBusinesses().finally(() => setLoading(false))
