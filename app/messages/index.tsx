@@ -21,11 +21,11 @@ export default function ConversationsListScreen() {
   const [users, setUsers] = useState<User[]>([])
   const [searching, setSearching] = useState(false)
 
-  const getToken = async () => {
+  const getToken = useCallback(async () => {
     const token = await SecureStore.getItemAsync('token')
     if (!token) { router.replace('/login'); return null }
     return token
-  }
+  }, [router])
 
   const loadConversations = useCallback(async () => {
     const token = await getToken(); if (!token) return
@@ -34,7 +34,7 @@ export default function ConversationsListScreen() {
       const res = await api.get('/messages/conversations', { headers: { Authorization: `Bearer ${token}` } })
       setConversations(res.data.data || [])
     } catch { Alert.alert('Error', 'Could not load your messages.') }
-  }, [])
+  }, [getToken])
 
   useFocusEffect(
     useCallback(() => {
@@ -60,7 +60,7 @@ export default function ConversationsListScreen() {
       } catch { setUsers([]) } finally { setSearching(false) }
     }, 350)
     return () => clearTimeout(timer)
-  }, [query])
+  }, [query, getToken])
 
   async function onRefresh() { setRefreshing(true); try { await loadConversations() } finally { setRefreshing(false) } }
 
