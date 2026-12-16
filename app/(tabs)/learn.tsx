@@ -48,14 +48,14 @@ export default function LearnScreen() {
 
   const cohortGroup = groups.find((g) => g.type === 'cohort') || null
 
-  const getToken = async () => {
+  const getToken = useCallback(async () => {
     const token = await SecureStore.getItemAsync('token')
     if (!token) {
       router.replace('/login')
       return null
     }
     return token
-  }
+  }, [router])
 
   const loadGroupsAndUser = useCallback(async () => {
     const token = await getToken()
@@ -68,7 +68,7 @@ export default function LearnScreen() {
     } catch {
       // non-fatal — cohort tab just shows empty until this loads
     }
-  }, [])
+  }, [getToken])
 
   const loadMaterials = useCallback(async (tab: Tab, groupList: GroupItem[]) => {
     const token = await getToken()
@@ -94,7 +94,7 @@ export default function LearnScreen() {
         Alert.alert('Error', 'Could not load materials.')
       }
     }
-  }, [])
+  }, [getToken])
 
   useEffect(() => {
     loadGroupsAndUser().then(() => setLoading(false))
