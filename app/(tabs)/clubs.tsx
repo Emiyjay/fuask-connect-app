@@ -100,7 +100,7 @@ export default function ClubsScreen() {
 
           <Text style={styles.sectionTitle}>My Clubs</Text>
           {myClubs.length === 0 ? (
-            <Text style={styles.emptyText}>You haven't joined any clubs yet.</Text>
+            <Text style={styles.emptyText}>You haven&apos;t joined any clubs yet.</Text>
           ) : (
             myClubs.map((club) => (
               <View key={club.id} style={styles.card}>
