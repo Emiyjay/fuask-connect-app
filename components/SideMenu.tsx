@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
 import { useRouter } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import * as SecureStore from '../utils/storage'
 import { Ionicons } from '@expo/vector-icons'
 
 const GREEN = '#1a7a3c'
