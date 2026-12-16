@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEventListener } from 'expo';
@@ -23,11 +23,11 @@ export default function IntroScreen() {
     p.loop = false;
   });
 
-  const goNext = () => {
+  const goNext = useCallback(() => {
     if (navigatedRef.current) return;
     navigatedRef.current = true;
     router.replace(NEXT_ROUTE);
-  };
+  }, [router]);
 
   useEventListener(player, 'playToEnd', goNext);
 
@@ -71,7 +71,7 @@ export default function IntroScreen() {
       clearTimeout(switchTimer);
       clearTimeout(finalTimer);
     };
-  }, []);
+  }, [crossfade, goNext, logoOpacity, player, progress]);
 
   const widthInterpolate = progress.interpolate({
     inputRange: [0, 1],
