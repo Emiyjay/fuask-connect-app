@@ -35,7 +35,7 @@ const palettes = {
   },
 }
 
-type ThemeColors = typeof palettes.light
+type ThemeColors = typeof palettes.light | typeof palettes.dark
 type ThemeContextValue = {
   preference: ThemePreference
   setPreference: (value: ThemePreference) => Promise<void>
