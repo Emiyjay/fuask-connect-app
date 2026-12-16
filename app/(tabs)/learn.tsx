@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator,
   RefreshControl, Alert, Linking, Modal, TextInput, ScrollView
 } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
+import * as SecureStore from '../../utils/storage'
 import * as DocumentPicker from 'expo-document-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
