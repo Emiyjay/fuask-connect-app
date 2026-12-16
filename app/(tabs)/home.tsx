@@ -42,7 +42,6 @@ export default function HomeScreen() {
   const styles = createStyles(colors)
   const [menuOpen, setMenuOpen] = useState(false)
   const [scope, setScope] = useState<'campus' | 'cohort'>('campus')
-  const [groups, setGroups] = useState<GroupItem[]>([])
   const [activeGroup, setActiveGroup] = useState<GroupItem | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
@@ -91,7 +90,6 @@ export default function HomeScreen() {
       const freshGroups: GroupItem[] = groupsResponse.data.data || []
 
       if (request !== requestId.current) return
-      setGroups(freshGroups)
 
       const targetType = currentScope === 'campus' ? 'school' : 'cohort'
       const group = freshGroups.find((item) => item.type === targetType) || null
