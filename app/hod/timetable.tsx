@@ -38,11 +38,11 @@ export default function HODTimetableScreen() {
   const [examTitle, setExamTitle] = useState('')
   const [section, setSection] = useState<'classes' | 'exams' | 'documents'>('classes')
 
-  const tokenHeaders = async () => {
+  const tokenHeaders = useCallback(async () => {
     const token = await SecureStore.getItemAsync('token')
     if (!token) { router.replace('/login'); return null }
     return { Authorization: `Bearer ${token}` }
-  }
+  }, [router])
 
   const load = useCallback(async () => {
     const headers = await tokenHeaders()
@@ -51,7 +51,7 @@ export default function HODTimetableScreen() {
     setClasses(res.data.data?.classes || [])
     setExams(res.data.data?.exams || [])
     setDocuments(res.data.data?.documents || [])
-  }, [])
+  }, [tokenHeaders])
 
   useEffect(() => { load().catch(() => Alert.alert('Error', 'Could not load timetable management data')).finally(() => setLoading(false)) }, [load])
 
