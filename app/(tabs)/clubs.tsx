@@ -25,14 +25,14 @@ export default function ClubsScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [joiningId, setJoiningId] = useState<string | null>(null)
 
-  const getToken = async () => {
+  const getToken = useCallback(async () => {
     const token = await SecureStore.getItemAsync('token')
     if (!token) {
       router.replace('/login')
       return null
     }
     return token
-  }
+  }, [router])
 
   const loadClubs = useCallback(async () => {
     const token = await getToken()
@@ -53,7 +53,7 @@ export default function ClubsScreen() {
         Alert.alert('Error', 'Could not load clubs.')
       }
     }
-  }, [])
+  }, [getToken])
 
   useEffect(() => {
     loadClubs().finally(() => setLoading(false))
