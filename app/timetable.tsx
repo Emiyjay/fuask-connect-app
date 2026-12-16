@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, Alert } from 'react-native'
 import { Stack } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import * as SecureStore from '../utils/storage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
 
