@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Alert, RefreshControl, Modal } from 'react-native'
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import * as SecureStore from '../../utils/storage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 import { ensureKeysRegistered, getOrCreateKeyPair, getTheirPublicKey, encryptForBoth, decryptMessage } from '../../utils/e2e'
