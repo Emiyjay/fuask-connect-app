@@ -15,16 +15,19 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [loginError, setLoginError] = useState('')
 
   async function handleLogin() {
     if (!identifier || !password) {
       Alert.alert('Missing info', 'Please enter your matric number and password')
       return
     }
+    setLoginError('')
     setLoading(true)
     try {
-      const response = await api.post('/auth/login', { identifier, password })
+      const response = await api.post('/auth/login', { identifier: identifier.trim(), password })
       const { token, data } = response.data
+      if (!token || !data) throw new Error('The server response did not include a valid login session.')
       await SecureStore.setItemAsync('token', token)
       await SecureStore.setItemAsync('user', JSON.stringify(data))
       router.replace('/home')
@@ -32,6 +35,7 @@ export default function LoginScreen() {
       console.error('LOGIN FLOW ERROR:', error)
       console.error('LOGIN RESPONSE:', error.response?.data)
       const message = error.response?.data?.error || error.message || 'Something went wrong. Check your connection.'
+      setLoginError(message)
       Alert.alert('Login failed', message)
     } finally {
       setLoading(false)
@@ -63,6 +67,8 @@ export default function LoginScreen() {
           <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={22} color="#666" />
         </TouchableOpacity>
       </View>
+
+      {loginError ? <Text accessibilityRole="alert" style={styles.errorText}>{loginError}</Text> : null}
 
       <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign In</Text>}
@@ -107,6 +113,7 @@ const styles = StyleSheet.create({
   passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, marginBottom: 16, backgroundColor: '#fff' },
   passwordInput: { flex: 1, padding: 14, fontSize: 16 },
   eyeButton: { paddingHorizontal: 12 },
+  errorText: { color: '#b42318', textAlign: 'center', fontSize: 13, marginBottom: 10 },
   button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center', marginTop: 4 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   link: { color: GREEN, textAlign: 'center', marginTop: 18, fontSize: 14, fontWeight: '500' },
