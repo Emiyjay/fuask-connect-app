@@ -26,7 +26,7 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; description: strin
 
 export default function ProfileScreen() {
   const router = useRouter()
-  const { colors, preference, setPreference, isDark } = useAppTheme()
+  const { colors, preference, setPreference } = useAppTheme()
   const [user, setUser] = useState<UserData | null>(null)
   const [academicChain, setAcademicChain] = useState<GroupItem[]>([])
   const [appearanceVisible, setAppearanceVisible] = useState(false)
