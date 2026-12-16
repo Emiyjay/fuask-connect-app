@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import React, { createContext, useContext, useCallback, useEffect, useMemo, useState } from 'react'
 import { useColorScheme } from 'react-native'
 import * as Storage from '../utils/storage'
 
@@ -67,18 +67,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => { active = false }
   }, [])
 
-  const setPreference = async (value: ThemePreference) => {
+  const setPreference = useCallback(async (value: ThemePreference) => {
     setPreferenceState(value)
     try {
       await Storage.setItemAsync(STORAGE_KEY, value)
     } catch (error) {
       console.warn('Could not save appearance preference:', error)
     }
-  }
+  }, [])
 
   const isDark = preference === 'system' ? systemScheme === 'dark' : preference === 'dark'
   const colors = isDark ? palettes.dark : palettes.light
-  const value = useMemo(() => ({ preference, setPreference, colors, isDark, ready }), [preference, colors, isDark, ready])
+  const value = useMemo(() => ({ preference, setPreference, colors, isDark, ready }), [preference, setPreference, colors, isDark, ready])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
