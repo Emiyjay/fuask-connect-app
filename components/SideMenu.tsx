@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
+import { Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from '../utils/storage'
 import { Ionicons } from '@expo/vector-icons'
@@ -29,7 +29,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
         try { setRole(JSON.parse(raw || '{}')?.role || '') } catch { setRole('') }
       })
     }
-  }, [visible])
+  }, [visible, slideAnim])
 
   async function handleLogout() {
     await SecureStore.deleteItemAsync('token')
