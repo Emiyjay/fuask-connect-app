@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
+import * as SecureStore from '../utils/storage'
 import { Link, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
@@ -29,7 +29,9 @@ export default function LoginScreen() {
       await SecureStore.setItemAsync('user', JSON.stringify(data))
       router.replace('/home')
     } catch (error: any) {
-      const message = error.response?.data?.error || 'Something went wrong. Check your connection.'
+      console.error('LOGIN FLOW ERROR:', error)
+      console.error('LOGIN RESPONSE:', error.response?.data)
+      const message = error.response?.data?.error || error.message || 'Something went wrong. Check your connection.'
       Alert.alert('Login failed', message)
     } finally {
       setLoading(false)
