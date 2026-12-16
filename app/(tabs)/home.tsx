@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { ensureKeysRegistered } from '../../utils/crypto'
 import {
   View, Text, StyleSheet, TouchableOpacity, FlatList, Image,
@@ -64,60 +64,81 @@ export default function HomeScreen() {
   // to any member.
   const canPostHere = scope === 'cohort' || (scope === 'campus' && ['admin', 'oversight'].includes(activeGroup?.role || ''))
 
-  const getToken = async () => {
+  const requestId = useRef(0)
+
+  const getToken = useCallback(async () => {
     const token = await SecureStore.getItemAsync('token')
     if (!token) {
       router.replace('/login')
       return null
     }
     return token
-  }
+  }, [router])
 
-  const loadGroups = useCallback(async () => {
-    const token = await getToken()
-    if (!token) return
-    try {
-      const res = await api.get('/groups/mine', { headers: { Authorization: `Bearer ${token}` } })
-      setGroups(res.data.data || [])
-    } catch {
-      Alert.alert('Error', 'Could not load your groups.')
-    }
-  }, [])
+  const loadHome = useCallback(async (currentScope: 'campus' | 'cohort') => {
+    const request = ++requestId.current
+    setFeedLoading(true)
+    setFeedError('')
 
-  const loadPosts = useCallback(async (currentScope: 'campus' | 'cohort', groupList: GroupItem[]) => {
-    const token = await getToken()
-    if (!token) return
-    const targetType = currentScope === 'campus' ? 'school' : 'cohort'
-    const group = groupList.find((g) => g.type === targetType) || null
-    setActiveGroup(group)
-    if (!group) {
-      setPosts([])
-      return
-    }
     try {
-      const res = await api.get(`/posts/group/${group.id}`, { headers: { Authorization: `Bearer ${token}` } })
-      setPosts(res.data.data || [])
+      const token = await getToken()
+      if (!token) return
+
+      const headers = { Authorization: `Bearer ${token}` }
+      const groupsResponse = await api.get('/groups/mine', { headers })
+      const freshGroups: GroupItem[] = groupsResponse.data.data || []
+
+      if (request !== requestId.current) return
+      setGroups(freshGroups)
+
+      const targetType = currentScope === 'campus' ? 'school' : 'cohort'
+      const group = freshGroups.find((item) => item.type === targetType) || null
+      setActiveGroup(group)
+
+      if (!group) {
+        setPosts([])
+        return
+      }
+
+      const postsResponse = await api.get(`/posts/group/${group.id}`, { headers })
+
+      if (request !== requestId.current) return
+      setPosts(postsResponse.data.data || [])
     } catch {
-      Alert.alert('Error', 'Could not load the feed.')
+      if (request === requestId.current) {
+        setFeedError('Could not load the feed. Check your connection and try again.')
+        setPosts([])
+      }
+    } finally {
+      if (request === requestId.current) {
+        setFeedLoading(false)
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
-  }, [])
+  }, [getToken])
 
   useEffect(() => {
     SecureStore.getItemAsync('token').then((token) => {
-      if (token) ensureKeysRegistered(token)
+      if (token) {
+        ensureKeysRegistered(token).catch((error) => {
+          console.warn('Key registration failed:', error)
+        })
+      }
+    }).catch((error) => {
+      console.warn('Could not check session:', error)
     })
-    loadGroups().then(() => setLoading(false))
-  }, [loadGroups])
 
-  useEffect(() => {
-    if (groups.length > 0) loadPosts(scope, groups)
-  }, [scope, groups, loadPosts])
+    loadHome(scope)
 
-  async function onRefresh() {
+    return () => {
+      requestId.current += 1
+    }
+  }, [loadHome, scope])
+
+  const onRefresh = () => {
     setRefreshing(true)
-    await loadGroups()
-    await loadPosts(scope, groups)
-    setRefreshing(false)
+    loadHome(scope)
   }
 
   async function pickImages() {
@@ -160,7 +181,7 @@ export default function HomeScreen() {
       setComposeVisible(false)
       setComposeText('')
       setComposeImages([])
-      await loadPosts(scope, groups)
+      await loadHome(scope)
     } catch (err: any) {
       Alert.alert('Could not post', err.response?.data?.error || 'You may not have permission to post here.')
     } finally {
@@ -259,7 +280,27 @@ export default function HomeScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.feedList}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GREEN]} />}
-        ListEmptyComponent={<Text style={styles.emptyText}>Nothing posted here yet.</Text>}
+        ListEmptyComponent={
+          <View style={styles.centered}>
+            {feedLoading ? (
+              <ActivityIndicator size="large" color={GREEN} />
+            ) : feedError ? (
+              <>
+                <Text style={styles.emptyText}>{feedError}</Text>
+                <TouchableOpacity
+                  onPress={() => loadHome(scope)}
+                  style={{ marginTop: 12 }}
+                >
+                  <Text style={{ color: colors.primary, fontWeight: '700' }}>
+                    Try again
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <Text style={styles.emptyText}>Nothing posted here yet.</Text>
+            )}
+          </View>
+        }
         renderItem={({ item }) => (
           <View style={styles.postCard}>
             {item.isPinned && (
