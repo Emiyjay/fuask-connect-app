@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
 import SideMenu from '../../components/SideMenu'
+import { useAppTheme } from '../../context/ThemeContext'
 
 const GREEN = '#1a7a3c'
 
@@ -37,6 +38,8 @@ type Comment = {
 
 export default function HomeScreen() {
   const router = useRouter()
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const [menuOpen, setMenuOpen] = useState(false)
   const [scope, setScope] = useState<'campus' | 'cohort'>('campus')
   const [groups, setGroups] = useState<GroupItem[]>([])
@@ -379,45 +382,47 @@ export default function HomeScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
-  appName: { fontSize: 16, fontWeight: '700', color: GREEN },
-  toggleRow: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: '#eee', borderRadius: 10, padding: 4, marginBottom: 8 },
-  toggleButton: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
-  toggleButtonActive: { backgroundColor: GREEN },
-  toggleText: { fontSize: 13, fontWeight: '600', color: '#666' },
-  toggleTextActive: { color: '#fff' },
-  infoBanner: { fontSize: 12, color: '#999', textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
-  feedList: { paddingHorizontal: 20, paddingBottom: 100 },
-  emptyText: { color: '#999', fontSize: 14, textAlign: 'center', marginTop: 40 },
-  postCard: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#eee' },
-  pinnedRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4 },
-  pinnedText: { fontSize: 11, color: GREEN, fontWeight: '700' },
-  postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  postAuthor: { fontSize: 13, fontWeight: '700', color: '#222' },
-  messageIcon: { padding: 4 },
-  postContent: { fontSize: 14, color: '#333', lineHeight: 20, marginBottom: 8 },
-  mediaRow: { marginBottom: 8 },
-  mediaImage: { width: 140, height: 140, borderRadius: 8, marginRight: 8 },
-  postActions: { flexDirection: 'row', gap: 20, marginTop: 4 },
-  actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  actionText: { fontSize: 12, color: '#888' },
-  fab: { position: 'absolute', bottom: 24, right: 24, width: 54, height: 54, borderRadius: 27, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', elevation: 4 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  modalCard: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#222' },
-  composeInput: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, minHeight: 90, textAlignVertical: 'top', fontSize: 14, marginBottom: 12 },
-  composeImagePreview: { width: 70, height: 70, borderRadius: 8, marginRight: 8 },
-  attachButton: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 },
-  attachButtonText: { color: GREEN, fontSize: 13, fontWeight: '600' },
-  submitButton: { backgroundColor: GREEN, borderRadius: 8, padding: 14, alignItems: 'center', marginBottom: 10 },
-  submitButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  commentRow: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
-  commentAuthor: { fontSize: 12, fontWeight: '700', color: '#222', marginBottom: 2 },
-  commentText: { fontSize: 13, color: '#444' },
-  commentInputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#eee' },
-  commentInput: { flex: 1, borderWidth: 1, borderColor: '#ccc', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, fontSize: 14 }
-})
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+    appName: { fontSize: 16, fontWeight: '700', color: colors.primary },
+    toggleRow: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 4, marginBottom: 8 },
+    toggleButton: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+    toggleButtonActive: { backgroundColor: colors.primary },
+    toggleText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+    toggleTextActive: { color: '#fff' },
+    infoBanner: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
+    feedList: { paddingHorizontal: 20, paddingBottom: 100 },
+    emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 40 },
+    postCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
+    pinnedRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4 },
+    pinnedText: { fontSize: 11, color: colors.primary, fontWeight: '700' },
+    postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+    postAuthor: { fontSize: 13, fontWeight: '700', color: colors.text },
+    messageIcon: { padding: 4 },
+    postContent: { fontSize: 14, color: colors.text, lineHeight: 20, marginBottom: 8 },
+    mediaRow: { marginBottom: 8 },
+    mediaImage: { width: 140, height: 140, borderRadius: 8, marginRight: 8 },
+    postActions: { flexDirection: 'row', gap: 20, marginTop: 4 },
+    actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    actionText: { fontSize: 12, color: colors.textMuted },
+    fab: { position: 'absolute', bottom: 24, right: 24, width: 54, height: 54, borderRadius: 27, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', elevation: 4 },
+    modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+    modalCard: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
+    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+    modalTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+    composeInput: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, color: colors.text, borderRadius: 8, padding: 12, minHeight: 90, textAlignVertical: 'top', fontSize: 14, marginBottom: 12 },
+    composeImagePreview: { width: 70, height: 70, borderRadius: 8, marginRight: 8 },
+    attachButton: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 },
+    attachButtonText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
+    submitButton: { backgroundColor: colors.primary, borderRadius: 8, padding: 14, alignItems: 'center', marginBottom: 10 },
+    submitButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+    commentRow: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+    commentAuthor: { fontSize: 12, fontWeight: '700', color: colors.text, marginBottom: 2 },
+    commentText: { fontSize: 13, color: colors.textMuted },
+    commentInputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+    commentInput: { flex: 1, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, color: colors.text, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, fontSize: 14 }
+  })
+}
