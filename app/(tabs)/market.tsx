@@ -27,6 +27,8 @@ type Business = {
 
 export default function MarketScreen() {
   const router = useRouter()
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -343,7 +345,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   card: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   featuredCard: { borderColor: '#d9c27a' },
   cardImage: { width: 68, height: 68, borderRadius: 8, marginRight: 12 },
-  cardImagePlaceholder: { backgroundColor: '#f0f0f0', alignItems: 'center', justifyContent: 'center' },
+  cardImagePlaceholder: { backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
   cardMain: { flex: 1, justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   cardTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
@@ -364,7 +366,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   imagePicker: { height: 120, borderRadius: 12, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', marginBottom: 16, overflow: 'hidden' },
   imagePickerText: { color: colors.textMuted, fontSize: 13, marginTop: 6 },
   imagePreview: { width: '100%', height: '100%' },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 14 },
+  input: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, color: colors.text, borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 14 },
   textArea: { height: 90, textAlignVertical: 'top' },
   submitButton: { backgroundColor: colors.primary, borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 4, marginBottom: 20 },
   submitButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 }
