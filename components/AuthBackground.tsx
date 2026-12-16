@@ -24,7 +24,7 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
       })
     }, 6000)
     return () => clearInterval(timer)
-  }, [])
+  }, [opacity])
 
   return (
     <View style={styles.root}>
