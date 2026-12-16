@@ -6,11 +6,14 @@ import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
 import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
+import { useAppTheme } from '../context/ThemeContext'
 
 const GREEN = '#1a7a3c'
 
 export default function LoginScreen() {
   const router = useRouter()
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -107,21 +110,23 @@ export default function LoginScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 20, fontWeight: '600', textAlign: 'center', marginBottom: 28, color: '#222' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: '#fff' },
-  passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, marginBottom: 16, backgroundColor: '#fff' },
-  passwordInput: { flex: 1, padding: 14, fontSize: 16 },
-  eyeButton: { paddingHorizontal: 12 },
-  errorText: { color: '#b42318', textAlign: 'center', fontSize: 13, marginBottom: 10 },
-  button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center', marginTop: 4 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  link: { color: GREEN, textAlign: 'center', marginTop: 18, fontSize: 14, fontWeight: '500' },
-  resendEntry: { alignItems: 'center', marginTop: 14 },
-  resendEntryText: { color: GREEN, fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  outlineButton: { borderWidth: 1.5, borderColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center', marginTop: 32, backgroundColor: '#fff' },
-  outlineButtonText: { color: GREEN, fontSize: 16, fontWeight: 'bold' },
-  footerLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 40 },
-  footerLink: { color: '#888', fontSize: 12, fontWeight: '500' },
-  footerDivider: { color: '#ccc', fontSize: 12, marginHorizontal: 8 }
-})
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+    title: { fontSize: 20, fontWeight: '600', textAlign: 'center', marginBottom: 28, color: colors.text },
+    input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: colors.surface, color: colors.text },
+    passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 8, marginBottom: 16, backgroundColor: colors.surface },
+    passwordInput: { flex: 1, padding: 14, fontSize: 16, color: colors.text },
+    eyeButton: { paddingHorizontal: 12 },
+    errorText: { color: colors.danger, textAlign: 'center', fontSize: 13, marginBottom: 10 },
+    button: { backgroundColor: colors.primary, borderRadius: 8, padding: 16, alignItems: 'center', marginTop: 4 },
+    buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+    link: { color: colors.primary, textAlign: 'center', marginTop: 18, fontSize: 14, fontWeight: '500' },
+    resendEntry: { alignItems: 'center', marginTop: 14 },
+    resendEntryText: { color: colors.primary, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+    outlineButton: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: 8, padding: 16, alignItems: 'center', marginTop: 32, backgroundColor: colors.surface },
+    outlineButtonText: { color: colors.primary, fontSize: 16, fontWeight: 'bold' },
+    footerLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 40 },
+    footerLink: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
+    footerDivider: { color: colors.textMuted, fontSize: 12, marginHorizontal: 8 }
+  })
+}
