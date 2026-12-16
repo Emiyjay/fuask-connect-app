@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { View, Animated, StyleSheet, Dimensions, ScrollView } from 'react-native'
+import { useAppTheme } from '../context/ThemeContext'
 
 const { width, height } = Dimensions.get('window')
 const WATERMARK_OPACITY = 0.1
@@ -9,6 +10,8 @@ const WATERMARK_OPACITY = 0.1
 const SLIDES = [require('../assets/images/logo.png')]
 
 export default function AuthBackground({ children }: { children: ReactNode }) {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const [index, setIndex] = useState(0)
   const opacity = useRef(new Animated.Value(WATERMARK_OPACITY)).current
 
@@ -33,15 +36,17 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
   )
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
-  bgImage: {
-    width: width * 1.4,
-    height: width * 1.4,
-    position: 'absolute',
-    resizeMode: 'contain',
-    alignSelf: 'center',
-    top: height * 0.15
-  },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24 }
-})
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    bgImage: {
+      width: width * 1.4,
+      height: width * 1.4,
+      position: 'absolute',
+      resizeMode: 'contain',
+      alignSelf: 'center',
+      top: height * 0.15
+    },
+    content: { flexGrow: 1, justifyContent: 'center', padding: 24 }
+  })
+}
