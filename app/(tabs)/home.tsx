@@ -46,6 +46,8 @@ export default function HomeScreen() {
   const [activeGroup, setActiveGroup] = useState<GroupItem | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
+  const [feedLoading, setFeedLoading] = useState(true)
+  const [feedError, setFeedError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
 
   const [composeVisible, setComposeVisible] = useState(false)
