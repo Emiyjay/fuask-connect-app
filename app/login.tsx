@@ -8,8 +8,6 @@ import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 import { useAppTheme } from '../context/ThemeContext'
 
-const GREEN = '#1a7a3c'
-
 export default function LoginScreen() {
   const router = useRouter()
   const { colors } = useAppTheme()
@@ -78,7 +76,7 @@ export default function LoginScreen() {
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => router.push('/verify')} style={styles.resendEntry}>
-        <Text style={styles.resendEntryText}>Didn't receive a verification code? Resend OTP</Text>
+        <Text style={styles.resendEntryText}>Didn&apos;t receive a verification code? Resend OTP</Text>
       </TouchableOpacity>
 
       <Link href="/forgot-password" asChild>
