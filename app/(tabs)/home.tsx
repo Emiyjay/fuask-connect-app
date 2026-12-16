@@ -4,7 +4,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, FlatList, Image,
   ActivityIndicator, RefreshControl, Modal, TextInput, ScrollView, Alert
 } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
+import * as SecureStore from '../../utils/storage'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
