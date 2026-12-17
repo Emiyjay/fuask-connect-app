@@ -15,6 +15,29 @@ import { useAppTheme } from '../../context/ThemeContext'
 
 const GREEN = '#1a7a3c'
 
+function getInitials(name?: string) {
+  return (name || 'FUASK Connect')
+    .trim()
+    .split(/\\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+}
+
+function formatRelativeTime(value?: string) {
+  if (!value) return 'Recently';
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return 'Recently';
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
 type GroupItem = { id: string; name: string; type: string; role?: string }
 
 type Author = { _id: string; displayName: string; role: string; department: string }
@@ -557,9 +580,24 @@ export default function HomeScreen() {
               </View>
             )}
             <View style={styles.postHeader}>
-              <Text style={styles.postAuthor}>{item.author?.displayName || 'FUASK Connect'}</Text>
-              {scope === 'cohort' && (
-                <TouchableOpacity onPress={() => messageAuthor(item.author)} style={styles.messageIcon}>
+              <View style={styles.postAuthorBlock}>
+                <View style={styles.postAvatar}>
+                  <Text style={styles.postAvatarText}>{getInitials(item.author?.displayName)}</Text>
+                </View>
+                <View style={styles.postAuthorDetails}>
+                  <Text style={styles.postAuthor}>{item.author?.displayName || 'FUASK Connect'}</Text>
+                  <Text style={styles.postMeta} numberOfLines={1}>
+                    {[item.author?.department, formatRelativeTime(item.createdAt)].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+              </View>
+              {scope === 'cohort' && item.author?._id && (
+                <TouchableOpacity
+                  onPress={() => messageAuthor(item.author)}
+                  style={styles.messageIcon}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Message ${item.author.displayName}`}
+                >
                   <Ionicons name="paper-plane-outline" size={16} color={GREEN} />
                 </TouchableOpacity>
               )}
@@ -743,9 +781,14 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     postCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
     pinnedRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4 },
     pinnedText: { fontSize: 11, color: colors.primary, fontWeight: '700' },
-    postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+    postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+    postAuthorBlock: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
+    postAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
+    postAvatarText: { color: colors.primary, fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
+    postAuthorDetails: { flex: 1, minWidth: 0 },
     postAuthor: { fontSize: 13, fontWeight: '700', color: colors.text },
-    messageIcon: { padding: 4 },
+    postMeta: { fontSize: 10, color: colors.textMuted, marginTop: 3 },
+    messageIcon: { padding: 8, borderRadius: 18, backgroundColor: colors.surfaceAlt },
     postContent: { fontSize: 14, color: colors.text, lineHeight: 20, marginBottom: 8 },
     mediaRow: { marginBottom: 8 },
     mediaImage: { width: 140, height: 140, borderRadius: 8, marginRight: 8 },
