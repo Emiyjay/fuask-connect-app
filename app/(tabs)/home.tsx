@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { ensureKeysRegistered } from '../../utils/crypto'
 import {
-  AppState, View, Text, StyleSheet, TouchableOpacity, FlatList, Image, Animated,
+  AppState, View, Text, StyleSheet, TouchableOpacity, Pressable, FlatList, Image, Animated,
   ActivityIndicator, RefreshControl, Modal, TextInput, ScrollView, Alert
 } from 'react-native'
 import { authStorage } from '../../utils/authStorage'
@@ -15,10 +15,63 @@ import { useAppTheme } from '../../context/ThemeContext'
 
 const GREEN = '#1a7a3c'
 
+function timeToMinutes(value: string) {
+  const match = value?.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i)
+  if (!match) return Number.NaN
+  let hours = Number(match[1])
+  const minutes = Number(match[2])
+  const period = match[3]?.toUpperCase()
+  if (period === 'PM' && hours < 12) hours += 12
+  if (period === 'AM' && hours === 12) hours = 0
+  return hours * 60 + minutes
+}
+
+function InteractiveSurface({
+  children,
+  style,
+  onPress,
+  accessibilityLabel,
+  accessibilityState
+}: {
+  children: any
+  style: any
+  onPress?: () => void
+  accessibilityLabel?: string
+  accessibilityState?: { selected?: boolean }
+}) {
+  const scale = useRef(new Animated.Value(1)).current
+  const animate = (toValue: number) => {
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: true,
+      speed: 24,
+      bounciness: 4
+    }).start()
+  }
+
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Pressable
+        style={style}
+        onPress={onPress}
+        onPressIn={() => onPress && animate(0.985)}
+        onPressOut={() => onPress && animate(1)}
+        onHoverIn={() => animate(1.012)}
+        onHoverOut={() => animate(1)}
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={accessibilityState}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
+  )
+}
+
 function getInitials(name?: string) {
   return (name || 'FUASK Connect')
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() || '')
     .join('');
@@ -399,6 +452,18 @@ export default function HomeScreen() {
     hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos'
   }).split(':')[0])
   const greeting = localHour < 12 ? 'Good morning,' : localHour < 17 ? 'Good afternoon,' : 'Good evening,'
+  const localMinute = Number(currentDate.toLocaleTimeString('en-GB', { minute: '2-digit', timeZone: 'Africa/Lagos' }))
+  const nowMinutes = localHour * 60 + localMinute
+  const nextClass = todayClasses.find((entry) => timeToMinutes(entry.endTime) > nowMinutes) || null
+  const nextClassStarts = nextClass ? timeToMinutes(nextClass.startTime) : Number.NaN
+  const nextClassEnds = nextClass ? timeToMinutes(nextClass.endTime) : Number.NaN
+  const classIsLive = !!nextClass && nextClassStarts <= nowMinutes && nextClassEnds > nowMinutes
+  const minutesUntilClass = nextClass ? Math.max(0, nextClassStarts - nowMinutes) : 0
+  const nextClassTiming = classIsLive
+    ? 'In progress now'
+    : minutesUntilClass < 60
+      ? `Starts in ${minutesUntilClass} min`
+      : `Starts in ${Math.floor(minutesUntilClass / 60)}h ${minutesUntilClass % 60}m`
 
   return (
     <View style={styles.container}>
@@ -484,18 +549,17 @@ export default function HomeScreen() {
             const group = groups.find((item) => item.type === type)
             const label = type === 'school' ? 'Campus' : type === 'cohort' ? 'Cohort' : type === 'faculty' ? 'Faculty' : 'Department'
             return (
-            <TouchableOpacity
+            <InteractiveSurface
             key={type}
             style={[styles.networkItem, scope === (type === 'school' ? 'campus' : type) && styles.networkItemActive]}
             onPress={() => { setActiveGroup(null); setScope(type === 'school' ? 'campus' : type) }}
-            accessibilityRole="button"
             accessibilityState={{ selected: scope === (type === 'school' ? 'campus' : type) }}
             accessibilityLabel={`View ${label} community`}
             >
             <Text style={[styles.networkLabel, scope === (type === 'school' ? 'campus' : type) && styles.networkLabelActive]}>{label}</Text>
             <Text style={[styles.networkValue, scope === (type === 'school' ? 'campus' : type) && styles.networkValueActive]} numberOfLines={2}>{group?.name || 'Not available'}</Text>
             {scope === (type === 'school' ? 'campus' : type) && <View style={styles.networkActiveMark} />}
-            </TouchableOpacity>
+            </InteractiveSurface>
             )
             })}
             </View>
@@ -512,10 +576,10 @@ export default function HomeScreen() {
             { key: 'department', label: 'Department', icon: 'people-outline' },
             { key: 'cohort', label: 'My cohort', icon: 'chatbubbles-outline' },
             ] as const).map((item) => (
-            <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }} accessibilityRole="button" accessibilityState={{ selected: scope === item.key }}>
+            <InteractiveSurface key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }} accessibilityState={{ selected: scope === item.key }}>
             <Ionicons name={item.icon as any} size={15} color={scope === item.key ? '#fff' : colors.textMuted} />
             <Text style={[styles.scopeChipText, scope === item.key && styles.scopeChipTextActive]}>{item.label}</Text>
-            </TouchableOpacity>
+            </InteractiveSurface>
             ))}
             </ScrollView>
             
@@ -536,7 +600,35 @@ export default function HomeScreen() {
                 <ActivityIndicator color={colors.primary} style={{ padding: 14 }} />
               ) : (
                 <>
-                  <View style={styles.intelligenceCard}>
+                  <InteractiveSurface style={styles.nextClassCard}>
+                    <View style={styles.nextClassTopline}>
+                      <View style={styles.nextClassEyebrow}>
+                        <Ionicons name={classIsLive ? 'radio-button-on' : 'time-outline'} size={13} color={colors.primary} />
+                        <Text style={styles.intelligenceLabel}>{classIsLive ? 'HAPPENING NOW' : 'YOUR NEXT CLASS'}</Text>
+                      </View>
+                      {!!nextClass && (
+                        <View style={styles.nextClassStatus}>
+                          <Text style={styles.nextClassStatusText}>{nextClassTiming}</Text>
+                        </View>
+                      )}
+                    </View>
+                    {nextClass ? (
+                      <>
+                        <Text style={styles.nextClassCourse}>{nextClass.courseCode} · {nextClass.courseTitle}</Text>
+                        <View style={styles.nextClassMetaRow}>
+                          <Ionicons name="time-outline" size={14} color={colors.textMuted} />
+                          <Text style={styles.nextClassMeta}>{nextClass.startTime} – {nextClass.endTime}</Text>
+                          <Ionicons name="location-outline" size={14} color={colors.textMuted} />
+                          <Text style={styles.nextClassMeta} numberOfLines={1}>{nextClass.venue || 'Venue not set'}</Text>
+                        </View>
+                      </>
+                    ) : (
+                      <Text style={styles.intelligenceEmpty}>
+                        {todayClasses.length ? 'Your scheduled classes for today are complete.' : 'No classes are scheduled for today.'}
+                      </Text>
+                    )}
+                  </InteractiveSurface>
+                  <InteractiveSurface style={styles.intelligenceCard}>
                     <Text style={styles.intelligenceLabel}>TODAY&apos;S CLASSES</Text>
                     {todayClasses.length ? todayClasses.slice(0, 3).map((entry) => (
                       <View key={entry._id} style={styles.scheduleRow}>
@@ -547,8 +639,8 @@ export default function HomeScreen() {
                         </View>
                       </View>
                     )) : <Text style={styles.intelligenceEmpty}>No classes are listed for today.</Text>}
-                  </View>
-                  <View style={styles.intelligenceCard}>
+                  </InteractiveSurface>
+                  <InteractiveSurface style={styles.intelligenceCard}>
                     <Text style={styles.intelligenceLabel}>NEXT EXAMINATION</Text>
                     {nextExam ? (
                       <>
@@ -556,7 +648,7 @@ export default function HomeScreen() {
                         <Text style={styles.scheduleMeta}>{new Date(nextExam.examDate).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}  ·  {nextExam.startTime}  ·  {nextExam.venue}</Text>
                       </>
                     ) : <Text style={styles.intelligenceEmpty}>No upcoming examination is published.</Text>}
-                  </View>
+                  </InteractiveSurface>
                 </>
               )}
             </View>
@@ -567,11 +659,11 @@ export default function HomeScreen() {
                 <Text style={styles.intelligenceHeading}>Official university updates</Text>
               </View>
               {announcements.length ? announcements.map((item) => (
-                <View key={item._id} style={styles.announcementCard}>
+                <InteractiveSurface key={item._id} style={styles.announcementCard}>
                   <Text style={styles.announcementTitle}>{item.title}</Text>
                   <Text style={styles.announcementBody} numberOfLines={3}>{item.body}</Text>
                   <Text style={styles.announcementMeta}>{item.audience === 'all' ? 'Campus-wide' : item.audience === 'level' ? 'Level-specific' : item.audience === 'faculty' ? 'Faculty' : 'Department'} · {new Date(item.createdAt).toLocaleDateString()}</Text>
-                </View>
+                </InteractiveSurface>
               )) : <Text style={styles.intelligenceEmpty}>No official announcements are available for your academic scope.</Text>}
             </View>
           </View>
@@ -770,6 +862,14 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     viewAllButton: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     viewAllText: { color: colors.primary, fontSize: 11, fontWeight: '700' },
     intelligenceCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, marginBottom: 9 },
+    nextClassCard: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary + '35', borderRadius: 13, padding: 14, marginBottom: 9 },
+    nextClassTopline: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+    nextClassEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    nextClassStatus: { backgroundColor: colors.surface, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 5 },
+    nextClassStatusText: { color: colors.primary, fontSize: 10, fontWeight: '800' },
+    nextClassCourse: { color: colors.text, fontSize: 15, fontWeight: '800', marginBottom: 8 },
+    nextClassMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+    nextClassMeta: { color: colors.textMuted, fontSize: 11, fontWeight: '600', marginRight: 5 },
     intelligenceLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
     scheduleRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderTopWidth: 1, borderTopColor: colors.border },
     scheduleTime: { minWidth: 58, paddingRight: 8 },
