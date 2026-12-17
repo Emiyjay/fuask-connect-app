@@ -115,7 +115,7 @@ export default function HODTimetableScreen() {
         <View>
           <TouchableOpacity style={styles.back} onPress={() => router.back()}><Ionicons name="arrow-back" size={20} color={GREEN} /><Text style={styles.backText}>Back</Text></TouchableOpacity>
           <Text style={styles.title}>Timetable Publisher</Text>
-          <Text style={styles.subtitle}>Manage and publish your department's academic schedule.</Text>
+          <Text style={styles.subtitle}>Manage and publish your department&apos;s academic schedule.</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levels}>{LEVELS.map(item => <TouchableOpacity key={item} style={[styles.levelChip, level === item && styles.levelChipActive]} onPress={() => setLevel(item)}><Text style={[styles.levelText, level === item && styles.levelTextActive]}>{item}</Text></TouchableOpacity>)}</ScrollView>
           <View style={styles.tabs}>{(['classes', 'exams', 'documents'] as const).map(item => <TouchableOpacity key={item} style={[styles.tab, section === item && styles.tabActive]} onPress={() => setSection(item)}><Text style={[styles.tabText, section === item && styles.tabTextActive]}>{item === 'classes' ? 'Classes' : item === 'exams' ? 'Exams' : 'Official PDF'}</Text></TouchableOpacity>)}</View>
           {section === 'classes' && <View style={styles.card}>
