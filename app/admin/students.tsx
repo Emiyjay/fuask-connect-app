@@ -40,7 +40,7 @@ export default function StudentDirectory() {
       return
     }
 
-    let parsed: { role?: Role }
+    let parsed: { role?: Role; roles?: string[] }
     try {
       parsed = JSON.parse(raw)
     } catch {
@@ -48,8 +48,9 @@ export default function StudentDirectory() {
       return
     }
 
-    setRole(parsed.role || '')
-    if (!['hod', 'dean', 'super_admin'].includes(parsed.role || '')) {
+    const isSuperAdmin = parsed.role === 'super_admin' || parsed.roles?.includes('super_admin') === true
+    setRole(isSuperAdmin ? 'super_admin' : (parsed.role || ''))
+    if (!['hod', 'dean'].includes(parsed.role || '') && !isSuperAdmin) {
       router.replace('/home')
       return
     }

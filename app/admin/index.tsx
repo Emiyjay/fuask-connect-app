@@ -8,7 +8,7 @@ import api from '../../config/api'
 const GREEN = '#1a7a3c'
 
 type Role = 'hod' | 'dpr' | 'dean' | 'super_admin' | string
-type User = { displayName?: string; role?: Role; department?: string }
+type User = { displayName?: string; role?: Role; roles?: string[]; department?: string }
 type Business = {
   _id: string
   name: string
@@ -57,7 +57,8 @@ export default function AdminDashboard() {
 
     setUser(parsed)
 
-    if (!['hod', 'dpr', 'dean', 'super_admin'].includes(parsed.role || '')) {
+    const isSuperAdmin = parsed.roles?.includes('super_admin') || parsed.role === 'super_admin'
+    if (!['hod', 'dpr', 'dean'].includes(parsed.role || '') && !isSuperAdmin) {
       Alert.alert('Restricted area', 'This command center is available to authorized staff only.')
       router.replace('/home')
       return
@@ -81,7 +82,7 @@ export default function AdminDashboard() {
       }
     }
 
-    if (['dpr', 'super_admin'].includes(parsed.role || '')) {
+    if (['dpr', 'super_admin'].includes(parsed.role || '') || isSuperAdmin) {
       try {
         const response = await api.get('/marketplace/businesses/admin/pending', { headers })
         setPendingBusinesses(response.data.data || [])
@@ -151,6 +152,9 @@ export default function AdminDashboard() {
   }
 
   const role = user?.role || ''
+  const isSuperAdmin = user?.roles?.includes('super_admin') || role === 'super_admin'
+  const canManageMarketplace = role === 'dpr' || isSuperAdmin
+  const displayRoles = user?.roles?.length ? user.roles.join(' + ') : role
 
   return (
     <ScrollView
@@ -164,7 +168,7 @@ export default function AdminDashboard() {
           <Text style={styles.title}>Command Center</Text>
           <Text style={styles.subtitle}>{user?.displayName || 'Authorized staff'} · {user?.department || 'Institution'}</Text>
         </View>
-        <View style={styles.roleBadge}><Text style={styles.roleText}>{role}</Text></View>
+        <View style={styles.roleBadge}><Text style={styles.roleText}>{displayRoles}</Text></View>
       </View>
 
       {stats && (
@@ -188,7 +192,16 @@ export default function AdminDashboard() {
           </TouchableOpacity>
         )}
 
-        {['dpr', 'super_admin'].includes(role) && (
+        {isSuperAdmin && (
+          <TouchableOpacity style={styles.card} onPress={() => router.push('/admin/timetable' as any)}>
+            <Ionicons name="calendar-outline" size={24} color={GREEN} />
+            <Text style={styles.cardTitle}>University Timetable</Text>
+            <Text style={styles.cardText}>Manage classes, exams and official timetable PDFs across every department.</Text>
+            <Text style={styles.action}>Open University Publisher →</Text>
+          </TouchableOpacity>
+        )}
+
+        {canManageMarketplace && (
           <View style={styles.card}>
             <Ionicons name="storefront-outline" size={24} color={GREEN} />
             <Text style={styles.cardTitle}>Marketplace</Text>
