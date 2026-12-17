@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { ensureKeysRegistered } from '../../utils/crypto'
 import {
-  View, Text, StyleSheet, TouchableOpacity, FlatList, Image, Animated,
+  AppState, View, Text, StyleSheet, TouchableOpacity, FlatList, Image, Animated,
   ActivityIndicator, RefreshControl, Modal, TextInput, ScrollView, Alert
 } from 'react-native'
 import * as SecureStore from '../../utils/storage'
@@ -101,6 +101,20 @@ export default function HomeScreen() {
   const { colors } = useAppTheme()
   const styles = createStyles(colors)
   const heroProgress = useRef(new Animated.Value(0)).current
+  const [currentDate, setCurrentDate] = useState(() => new Date())
+
+  useEffect(() => {
+    const refreshClock = () => setCurrentDate(new Date())
+    refreshClock()
+    const interval = setInterval(refreshClock, 30_000)
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshClock()
+    })
+    return () => {
+      clearInterval(interval)
+      subscription.remove()
+    }
+  }, [])
 
   useEffect(() => {
     Animated.timing(heroProgress, {
@@ -378,7 +392,13 @@ export default function HomeScreen() {
 
   const dashboardName = profile?.displayName || 'Student'
   const academicLine = [profile?.facultyName || profile?.faculty, profile?.department, profile?.level].filter(Boolean).join(' • ')
-  const todayLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  const todayLabel = currentDate.toLocaleDateString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos'
+  })
+  const localHour = Number(currentDate.toLocaleTimeString('en-GB', {
+    hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos'
+  }).split(':')[0])
+  const greeting = localHour < 12 ? 'Good morning,' : localHour < 17 ? 'Good afternoon,' : 'Good evening,'
 
   return (
     <View style={styles.container}>
@@ -386,7 +406,15 @@ export default function HomeScreen() {
         <TouchableOpacity onPress={() => setMenuOpen(true)} accessibilityLabel="Open navigation menu">
           <Ionicons name="menu-outline" size={26} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.appName}>FUASK Connect</Text>
+        <View style={styles.brandLockup}>
+          <View style={styles.brandMark}>
+            <Ionicons name="school" size={18} color={colors.primary} />
+          </View>
+          <View>
+            <Text style={styles.appName}>FUASK Connect</Text>
+            <Text style={styles.appDescriptor}>UNIVERSITY COMMUNITY</Text>
+          </View>
+        </View>
         <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} accessibilityLabel="Open profile">
           <Ionicons name="person-circle-outline" size={27} color={colors.primary} />
         </TouchableOpacity>
@@ -412,16 +440,16 @@ export default function HomeScreen() {
             <View style={styles.heroGlow} />
             <View style={styles.heroTopline}>
             <View style={styles.heroEyebrow}>
-            <Ionicons name="sparkles-outline" size={12} color="#d9f5e7" />
-            <Text style={styles.heroEyebrowText}>YOUR ACADEMIC SPACE</Text>
+            <Ionicons name="school-outline" size={12} color="#d9f5e7" />
+            <Text style={styles.heroEyebrowText}>ACADEMIC DASHBOARD</Text>
             </View>
             <View style={styles.heroDatePill}>
             <Text style={styles.heroDateText}>{todayLabel}</Text>
             </View>
             </View>
-            <Text style={styles.heroGreeting}>Good day,</Text>
+            <Text style={styles.heroGreeting}>{greeting}</Text>
             <Text style={styles.heroName}>{dashboardName.split(' ')[0]}.</Text>
-            <Text style={styles.heroDescription}>Your FUASK academic dashboard</Text>
+            <Text style={styles.heroDescription}>Your university life, organised in one place.</Text>
             {!!academicLine && <Text style={styles.heroIdentity} numberOfLines={2}>{academicLine}</Text>}
             <View style={styles.heroDivider} />
             <View style={styles.heroMetrics}>
@@ -713,18 +741,21 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     container: { flex: 1, backgroundColor: colors.background },
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
-    appName: { fontSize: 16, fontWeight: '700', color: colors.primary },
+    brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    brandMark: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    appName: { fontSize: 15, fontWeight: '800', color: colors.text, letterSpacing: -0.25 },
+    appDescriptor: { fontSize: 8, fontWeight: '700', letterSpacing: 1.05, color: colors.textMuted, marginTop: 2 },
     heroWrap: { marginHorizontal: 18, marginTop: 5, marginBottom: 16, borderRadius: 22, shadowColor: '#102c24', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
     heroCard: { minHeight: 226, borderRadius: 22, paddingHorizontal: 19, paddingTop: 17, paddingBottom: 15, overflow: 'hidden' },
     heroGlow: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,0.07)', right: -65, top: -70 },
     heroTopline: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 17 },
     heroEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    heroEyebrowText: { color: '#d9f5e7', fontSize: 9, fontWeight: '800', letterSpacing: 1.15 },
+    heroEyebrowText: { color: '#d9f5e7', fontSize: 8, fontWeight: '800', letterSpacing: 1.05 },
     heroDatePill: { backgroundColor: 'rgba(255,255,255,0.13)', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 5 },
-    heroDateText: { color: '#f0fff6', fontSize: 9, fontWeight: '600' },
+    heroDateText: { color: '#f0fff6', fontSize: 10, fontWeight: '700' },
     heroGreeting: { color: '#d9f5e7', fontSize: 13, fontWeight: '500' },
     heroName: { color: '#ffffff', fontSize: 29, lineHeight: 34, fontWeight: '800', letterSpacing: -0.7, marginTop: 1 },
-    heroDescription: { color: 'rgba(255,255,255,0.78)', fontSize: 11, marginTop: 4 },
+    heroDescription: { color: 'rgba(255,255,255,0.82)', fontSize: 12, marginTop: 5, letterSpacing: 0.1 },
     heroIdentity: { color: '#e4f6ed', fontSize: 10, fontWeight: '600', marginTop: 9, maxWidth: '88%' },
     heroDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.18)', marginTop: 16, marginBottom: 12 },
     heroMetrics: { flexDirection: 'row', alignItems: 'center' },
@@ -738,7 +769,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     intelligenceHeading: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
     viewAllButton: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     viewAllText: { color: colors.primary, fontSize: 11, fontWeight: '700' },
-    intelligenceCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, marginBottom: 8 },
+    intelligenceCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, marginBottom: 9 },
     intelligenceLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
     scheduleRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderTopWidth: 1, borderTopColor: colors.border },
     scheduleTime: { minWidth: 58, paddingRight: 8 },
@@ -748,13 +779,13 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     scheduleMeta: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
     examCourse: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 3 },
     intelligenceEmpty: { color: colors.textMuted, fontSize: 12, paddingVertical: 5 },
-    announcementCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, marginBottom: 8 },
+    announcementCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, marginBottom: 9 },
     announcementTitle: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 5 },
     announcementBody: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
     announcementMeta: { color: colors.primary, fontSize: 10, fontWeight: '600', marginTop: 8 },
     dashboardTitle: { fontSize: 21, fontWeight: '800', color: colors.text, marginBottom: 5 },
     dashboardSubtitle: { fontSize: 13, lineHeight: 19, color: colors.textMuted },
-    networkCard: { marginHorizontal: 20, marginBottom: 16, padding: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    networkCard: { marginHorizontal: 20, marginBottom: 18, padding: 16, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     networkHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 11 },
     networkHeading: { fontSize: 13, fontWeight: '700', color: colors.text },
     networkItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -778,7 +809,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     infoBanner: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
     feedList: { paddingHorizontal: 20, paddingBottom: 100 },
     emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 40 },
-    postCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
+    postCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
     pinnedRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4 },
     pinnedText: { fontSize: 11, color: colors.primary, fontWeight: '700' },
     postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
