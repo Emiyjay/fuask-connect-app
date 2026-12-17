@@ -8,7 +8,7 @@ import api from '../../config/api'
 
 const GREEN = '#1a7a3c'
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const LEVELS = ['100L', '200L', '300L', '400L', '500L']
+const LEVELS = ['100L', '200L', '300L', '400L', '500L', '600L']
 
 type ClassItem = { _id: string; level: string; courseCode: string; courseTitle: string; dayOfWeek: string; startTime: string; endTime: string; venue: string; lecturerName?: string }
 type ExamItem = { _id: string; level: string; courseCode: string; courseTitle: string; examDate: string; startTime: string; endTime: string; venue: string }
@@ -23,6 +23,7 @@ export default function HODTimetableScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [editingClassId, setEditingClassId] = useState<string | null>(null)
   const [courseCode, setCourseCode] = useState('')
   const [courseTitle, setCourseTitle] = useState('')
   const [day, setDay] = useState('Monday')
@@ -64,9 +65,27 @@ export default function HODTimetableScreen() {
     if (!courseCode.trim() || !courseTitle.trim() || !venue.trim()) return Alert.alert('Missing fields', 'Course code, title and venue are required.')
     await run(async () => {
       const headers = await tokenHeaders(); if (!headers) return
-      await api.post('/timetable-admin/classes', { facultyCode: 'AUTO', level, courseCode: courseCode.trim(), courseTitle: courseTitle.trim(), dayOfWeek: day, startTime, endTime, venue: venue.trim(), lecturerName: lecturerName.trim() }, { headers })
-      setCourseCode(''); setCourseTitle(''); setVenue(''); setLecturerName('')
+      const payload = { level, courseCode: courseCode.trim(), courseTitle: courseTitle.trim(), dayOfWeek: day, startTime, endTime, venue: venue.trim(), lecturerName: lecturerName.trim() }
+      if (editingClassId) {
+        await api.patch(`/timetable-admin/classes/${editingClassId}`, payload, { headers })
+      } else {
+        await api.post('/timetable-admin/classes', payload, { headers })
+      }
+      setEditingClassId(null); setCourseCode(''); setCourseTitle(''); setVenue(''); setLecturerName('')
     })
+  }
+
+  function editClass(item: ClassItem) {
+    setEditingClassId(item._id)
+    setLevel(item.level)
+    setCourseCode(item.courseCode)
+    setCourseTitle(item.courseTitle)
+    setDay(item.dayOfWeek)
+    setStartTime(item.startTime)
+    setEndTime(item.endTime)
+    setVenue(item.venue)
+    setLecturerName(item.lecturerName || '')
+    setSection('classes')
   }
 
   async function removeClass(id: string) {
@@ -119,14 +138,14 @@ export default function HODTimetableScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levels}>{LEVELS.map(item => <TouchableOpacity key={item} style={[styles.levelChip, level === item && styles.levelChipActive]} onPress={() => setLevel(item)}><Text style={[styles.levelText, level === item && styles.levelTextActive]}>{item}</Text></TouchableOpacity>)}</ScrollView>
           <View style={styles.tabs}>{(['classes', 'exams', 'documents'] as const).map(item => <TouchableOpacity key={item} style={[styles.tab, section === item && styles.tabActive]} onPress={() => setSection(item)}><Text style={[styles.tabText, section === item && styles.tabTextActive]}>{item === 'classes' ? 'Classes' : item === 'exams' ? 'Exams' : 'Official PDF'}</Text></TouchableOpacity>)}</View>
           {section === 'classes' && <View style={styles.card}>
-            <Text style={styles.cardTitle}>Add class · {level}</Text>
+            <Text style={styles.cardTitle}>{editingClassId ? 'Edit class' : 'Add class'} · {level}</Text>
             <TextInput style={styles.input} placeholder="Course code" value={courseCode} onChangeText={setCourseCode} autoCapitalize="characters" />
             <TextInput style={styles.input} placeholder="Course title" value={courseTitle} onChangeText={setCourseTitle} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>{DAYS.map(item => <TouchableOpacity key={item} style={[styles.smallChip, day === item && styles.smallChipActive]} onPress={() => setDay(item)}><Text style={[styles.smallChipText, day === item && styles.smallChipTextActive]}>{item.slice(0, 3)}</Text></TouchableOpacity>)}</ScrollView>
             <View style={styles.row}><TextInput style={[styles.input, styles.half]} placeholder="Start 09:00" value={startTime} onChangeText={setStartTime} /><TextInput style={[styles.input, styles.half]} placeholder="End 10:00" value={endTime} onChangeText={setEndTime} /></View>
             <TextInput style={styles.input} placeholder="Venue" value={venue} onChangeText={setVenue} />
             <TextInput style={styles.input} placeholder="Lecturer (optional)" value={lecturerName} onChangeText={setLecturerName} />
-            <TouchableOpacity style={styles.primary} disabled={busy} onPress={addClass}><Text style={styles.primaryText}>{busy ? 'Saving…' : 'Publish Class'}</Text></TouchableOpacity>
+            <View style={styles.row}><TouchableOpacity style={[styles.primary, { flex: 1 }]} disabled={busy} onPress={addClass}><Text style={styles.primaryText}>{busy ? 'Saving…' : editingClassId ? 'Save Changes' : 'Publish Class'}</Text></TouchableOpacity>{editingClassId && <TouchableOpacity style={styles.cancelEdit} onPress={() => { setEditingClassId(null); setCourseCode(''); setCourseTitle(''); setVenue(''); setLecturerName('') }}><Text style={styles.cancelEditText}>Cancel</Text></TouchableOpacity>}</View>
           </View>}
           {section === 'exams' && <View style={styles.card}>
             <Text style={styles.cardTitle}>Add exam · {level}</Text>
@@ -147,7 +166,7 @@ export default function HODTimetableScreen() {
         </View>
       }
       ListEmptyComponent={<Text style={styles.empty}>{section === 'documents' ? (visibleDoc ? 'Official PDF is published above.' : 'No official PDF published for this level.') : section === 'classes' ? 'No classes published for this level.' : 'No exams published for this level.'}</Text>}
-      renderItem={({ item }: any) => section === 'classes' ? <View style={styles.item}><View style={styles.itemMain}><Text style={styles.code}>{item.courseCode}</Text><Text style={styles.itemTitle}>{item.courseTitle}</Text><Text style={styles.meta}>{item.dayOfWeek} · {item.startTime}–{item.endTime} · {item.venue}</Text>{item.lecturerName ? <Text style={styles.meta}>{item.lecturerName}</Text> : null}</View><TouchableOpacity onPress={() => removeClass(item._id)} accessibilityLabel={`Remove ${item.courseCode}`}><Ionicons name="trash-outline" size={20} color="#c0392b" /></TouchableOpacity></View> : <View style={styles.item}><View style={styles.itemMain}><Text style={styles.code}>{item.courseCode}</Text><Text style={styles.itemTitle}>{item.courseTitle}</Text><Text style={styles.meta}>{new Date(item.examDate).toLocaleDateString()} · {item.startTime}–{item.endTime} · {item.venue}</Text></View><TouchableOpacity onPress={() => run(async () => { const headers = await tokenHeaders(); if (headers) await api.delete(`/timetable-admin/exams/${item._id}`, { headers }) })} accessibilityLabel={`Remove ${item.courseCode} exam`}><Ionicons name="trash-outline" size={20} color="#c0392b" /></TouchableOpacity></View>}
+      renderItem={({ item }: any) => section === 'classes' ? <View style={styles.item}><View style={styles.itemMain}><Text style={styles.code}>{item.courseCode}</Text><Text style={styles.itemTitle}>{item.courseTitle}</Text><Text style={styles.meta}>{item.dayOfWeek} · {item.startTime}–{item.endTime} · {item.venue}</Text>{item.lecturerName ? <Text style={styles.meta}>{item.lecturerName}</Text> : null}</View><View style={styles.itemActions}><TouchableOpacity onPress={() => editClass(item)} accessibilityLabel={`Edit ${item.courseCode}`}><Ionicons name="create-outline" size={20} color={GREEN} /></TouchableOpacity><TouchableOpacity onPress={() => removeClass(item._id)} accessibilityLabel={`Remove ${item.courseCode}`}><Ionicons name="trash-outline" size={20} color="#c0392b" /></TouchableOpacity></View></View> : <View style={styles.item}><View style={styles.itemMain}><Text style={styles.code}>{item.courseCode}</Text><Text style={styles.itemTitle}>{item.courseTitle}</Text><Text style={styles.meta}>{new Date(item.examDate).toLocaleDateString()} · {item.startTime}–{item.endTime} · {item.venue}</Text></View><TouchableOpacity onPress={() => run(async () => { const headers = await tokenHeaders(); if (headers) await api.delete(`/timetable-admin/exams/${item._id}`, { headers }) })} accessibilityLabel={`Remove ${item.courseCode} exam`}><Ionicons name="trash-outline" size={20} color="#c0392b" /></TouchableOpacity></View>}
     />
   )
 }
@@ -188,6 +207,9 @@ const styles = StyleSheet.create({
   listTitle: { fontSize: 16, fontWeight: '800', color: '#222', marginBottom: 9 },
   item: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 9, borderWidth: 1, borderColor: '#e8eaed', flexDirection: 'row', alignItems: 'center' },
   itemMain: { flex: 1, paddingRight: 10 },
+  itemActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  cancelEdit: { borderWidth: 1, borderColor: '#d8dde3', borderRadius: 9, paddingHorizontal: 14, justifyContent: 'center', marginTop: 2 },
+  cancelEditText: { color: '#555', fontWeight: '700', fontSize: 12 },
   code: { color: GREEN, fontWeight: '800', fontSize: 12 },
   itemTitle: { color: '#222', fontWeight: '700', marginTop: 2 },
   meta: { color: '#70757a', fontSize: 12, marginTop: 5 },
