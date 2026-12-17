@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { ensureKeysRegistered } from '../../utils/crypto'
 import {
-  View, Text, StyleSheet, TouchableOpacity, FlatList, Image,
+  View, Text, StyleSheet, TouchableOpacity, FlatList, Image, Animated,
   ActivityIndicator, RefreshControl, Modal, TextInput, ScrollView, Alert
 } from 'react-native'
 import * as SecureStore from '../../utils/storage'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
 import SideMenu from '../../components/SideMenu'
@@ -76,6 +77,15 @@ export default function HomeScreen() {
   const router = useRouter()
   const { colors } = useAppTheme()
   const styles = createStyles(colors)
+  const heroProgress = useRef(new Animated.Value(0)).current
+
+  useEffect(() => {
+    Animated.timing(heroProgress, {
+      toValue: 1,
+      duration: 520,
+      useNativeDriver: true
+    }).start()
+  }, [heroProgress])
   const [menuOpen, setMenuOpen] = useState(false)
   const [scope, setScope] = useState<'campus' | 'faculty' | 'department' | 'cohort'>('campus')
   const [groups, setGroups] = useState<GroupItem[]>([])
@@ -359,11 +369,52 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.dashboardIntro}>
-        <Text style={styles.dashboardTitle}>Good day, {dashboardName.split(' ')[0]}.</Text>
-        <Text style={styles.dashboardSubtitle}>{todayLabel} · Your FUASK academic dashboard</Text>
-        {!!academicLine && <Text style={styles.identityLine}>{academicLine}</Text>}
-      </View>
+      <Animated.View style={[styles.heroWrap, {
+        opacity: heroProgress,
+        transform: [{ translateY: heroProgress.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }]
+      }]}>
+        <LinearGradient
+          colors={[colors.primary, '#123d35']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroCard}
+        >
+          <View style={styles.heroGlow} />
+          <View style={styles.heroTopline}>
+            <View style={styles.heroEyebrow}>
+              <Ionicons name="sparkles-outline" size={12} color="#d9f5e7" />
+              <Text style={styles.heroEyebrowText}>YOUR ACADEMIC SPACE</Text>
+            </View>
+            <View style={styles.heroDatePill}>
+              <Text style={styles.heroDateText}>{todayLabel}</Text>
+            </View>
+          </View>
+          <Text style={styles.heroGreeting}>Good day,</Text>
+          <Text style={styles.heroName}>{dashboardName.split(' ')[0]}.</Text>
+          <Text style={styles.heroDescription}>Your FUASK academic dashboard</Text>
+          {!!academicLine && <Text style={styles.heroIdentity} numberOfLines={2}>{academicLine}</Text>}
+          <View style={styles.heroDivider} />
+          <View style={styles.heroMetrics}>
+            <View style={styles.heroMetric}>
+              <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : todayClasses.length}</Text>
+              <Text style={styles.heroMetricLabel}>TODAY&apos;S CLASSES</Text>
+            </View>
+            <View style={styles.heroMetricDivider} />
+            <View style={styles.heroMetric}>
+              <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : nextExam ? '1' : '—'}</Text>
+              <Text style={styles.heroMetricLabel}>NEXT EXAM</Text>
+            </View>
+            <View style={styles.heroMetricDivider} />
+            <View style={styles.heroMetric}>
+              <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : announcements.length}</Text>
+              <Text style={styles.heroMetricLabel}>UPDATES</Text>
+            </View>
+          </View>
+          <View style={styles.heroWatermark}>
+            <Ionicons name="school-outline" size={92} color="rgba(255,255,255,0.10)" />
+          </View>
+        </LinearGradient>
+      </Animated.View>
 
       <View style={styles.networkCard}>
         <View style={styles.networkHeadingRow}>
@@ -618,8 +669,25 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
     appName: { fontSize: 16, fontWeight: '700', color: colors.primary },
-    dashboardIntro: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 },
-    identityLine: { fontSize: 12, color: colors.primary, fontWeight: '600', marginTop: 7 },
+    heroWrap: { marginHorizontal: 18, marginTop: 5, marginBottom: 16, borderRadius: 22, shadowColor: '#102c24', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
+    heroCard: { minHeight: 226, borderRadius: 22, paddingHorizontal: 19, paddingTop: 17, paddingBottom: 15, overflow: 'hidden' },
+    heroGlow: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,0.07)', right: -65, top: -70 },
+    heroTopline: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 17 },
+    heroEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    heroEyebrowText: { color: '#d9f5e7', fontSize: 9, fontWeight: '800', letterSpacing: 1.15 },
+    heroDatePill: { backgroundColor: 'rgba(255,255,255,0.13)', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 5 },
+    heroDateText: { color: '#f0fff6', fontSize: 9, fontWeight: '600' },
+    heroGreeting: { color: '#d9f5e7', fontSize: 13, fontWeight: '500' },
+    heroName: { color: '#ffffff', fontSize: 29, lineHeight: 34, fontWeight: '800', letterSpacing: -0.7, marginTop: 1 },
+    heroDescription: { color: 'rgba(255,255,255,0.78)', fontSize: 11, marginTop: 4 },
+    heroIdentity: { color: '#e4f6ed', fontSize: 10, fontWeight: '600', marginTop: 9, maxWidth: '88%' },
+    heroDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.18)', marginTop: 16, marginBottom: 12 },
+    heroMetrics: { flexDirection: 'row', alignItems: 'center' },
+    heroMetric: { flex: 1 },
+    heroMetricValue: { color: '#ffffff', fontSize: 18, fontWeight: '800' },
+    heroMetricLabel: { color: '#d9f5e7', fontSize: 8, fontWeight: '700', letterSpacing: 0.55, marginTop: 2 },
+    heroMetricDivider: { width: 1, height: 27, backgroundColor: 'rgba(255,255,255,0.2)', marginHorizontal: 10 },
+    heroWatermark: { position: 'absolute', right: 8, top: 52 },
     intelligenceSection: { marginBottom: 15 },
     intelligenceHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
     intelligenceHeading: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
