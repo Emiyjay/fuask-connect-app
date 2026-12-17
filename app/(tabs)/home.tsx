@@ -275,7 +275,7 @@ export default function HomeScreen() {
             const group = groups.find((item) => item.type === type)
             const label = type === 'school' ? 'Campus' : type === 'cohort' ? 'Cohort' : type === 'faculty' ? 'Faculty' : 'Department'
             return (
-              <TouchableOpacity key={type} style={styles.networkItem} onPress={() => setScope(type === 'school' ? 'campus' : type)}>
+              <TouchableOpacity key={type} style={styles.networkItem} onPress={() => { setActiveGroup(null); setScope(type === 'school' ? 'campus' : type) }}>
                 <Text style={styles.networkLabel}>{label}</Text>
                 <Text style={styles.networkValue} numberOfLines={1}>{group?.name || 'Not available'}</Text>
               </TouchableOpacity>
@@ -295,7 +295,7 @@ export default function HomeScreen() {
           { key: 'department', label: 'Department', icon: 'people-outline' },
           { key: 'cohort', label: 'My cohort', icon: 'chatbubbles-outline' },
         ] as const).map((item) => (
-          <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => setScope(item.key)}>
+          <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }}>
             <Ionicons name={item.icon as any} size={15} color={scope === item.key ? '#fff' : colors.textMuted} />
             <Text style={[styles.scopeChipText, scope === item.key && styles.scopeChipTextActive]}>{item.label}</Text>
           </TouchableOpacity>
@@ -328,6 +328,8 @@ export default function HomeScreen() {
                   </Text>
                 </TouchableOpacity>
               </>
+            ) : !activeGroup ? (
+              <Text style={styles.emptyText}>Your membership for this community is not available. Refresh after your academic group has been assigned.</Text>
             ) : (
               <Text style={styles.emptyText}>Nothing posted here yet.</Text>
             )}
