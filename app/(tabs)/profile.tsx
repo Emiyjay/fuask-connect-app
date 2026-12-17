@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native'
 import { useRouter } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
+import { authStorage } from '../../utils/authStorage'
 
 const GREEN = '#1a7a3c'
 const HIERARCHY_ORDER = ['school', 'faculty', 'department', 'cohort']
@@ -21,13 +21,13 @@ type GroupItem = {
   type: string
 }
 
-const SETTINGS_ROWS = [
+const SETTINGS_ROWS: { key: string; label: string; icon: string; route?: '/privacy' }[] = [
   { key: 'notifications', label: 'Notifications', icon: 'notifications-outline' },
   { key: 'privacy-security', label: 'Privacy and Security', icon: 'lock-closed-outline' },
   { key: 'appearance', label: 'Appearance', icon: 'color-palette-outline' },
   { key: 'ndpr', label: 'Data and NDPR Rights', icon: 'document-text-outline', route: '/privacy' },
   { key: 'about', label: 'About FUASK Connect', icon: 'information-circle-outline' },
-] as const
+]
 
 export default function ProfileScreen() {
   const router = useRouter()
@@ -35,11 +35,11 @@ export default function ProfileScreen() {
   const [academicChain, setAcademicChain] = useState<GroupItem[]>([])
 
   useEffect(() => {
-    SecureStore.getItemAsync('user').then((raw) => {
-      if (raw) setUser(JSON.parse(raw))
+    authStorage.getUser<UserData>().then((storedUser) => {
+      if (storedUser) setUser(storedUser)
     })
 
-    SecureStore.getItemAsync('token').then(async (token) => {
+    authStorage.getToken().then(async (token) => {
       if (!token) return
       try {
         const res = await api.get('/groups/mine', {
@@ -65,9 +65,15 @@ export default function ProfileScreen() {
   }
 
   async function handleLogout() {
-    await SecureStore.deleteItemAsync('token')
-    await SecureStore.deleteItemAsync('user')
-    router.replace('/login')
+    const token = await authStorage.getToken()
+    try {
+      if (token) await api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } })
+    } catch {
+      // Always clear this device's session, even if the network is unavailable.
+    } finally {
+      await authStorage.clearSession()
+      router.replace('/login')
+    }
   }
 
   const initials = user?.displayName

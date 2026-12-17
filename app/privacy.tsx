@@ -9,7 +9,7 @@ export default function PrivacyScreen() {
       <Text style={styles.heading}>What We Collect</Text>
       <Text style={styles.body}>
         To create your account, we collect your full name, matric number, email address,
-        department, and cohort. Once you're using FUASK Connect, we also store the content
+        department, and cohort. Once you&apos;re using FUASK Connect, we also store the content
         you create — posts, messages, marketplace listings, lost & found reports, and any
         materials you upload.
       </Text>
@@ -32,7 +32,7 @@ export default function PrivacyScreen() {
       <Text style={styles.heading}>Your Rights</Text>
       <Text style={styles.body}>
         You can request a copy of your data or request account deletion at any time by
-        contacting the app administrator through the school's designated channel.
+        contacting the app administrator through the school&apos;s designated channel.
       </Text>
 
       <Text style={styles.heading}>Contact</Text>

@@ -106,7 +106,7 @@ export default function RegisterScreen() {
       </TouchableOpacity>
       
        <TouchableOpacity onPress={() => router.push({ pathname: '/verify', params: { email } })} style={styles.resendEntry}>
-        <Text style={styles.resendEntryText}>Already registered but didn't get a code? Resend OTP</Text>
+        <Text style={styles.resendEntryText}>Already registered but didn&apos;t get a code? Resend OTP</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => router.replace('/login')} style={styles.backRow}>

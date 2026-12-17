@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator,
   RefreshControl, Alert, Linking, Modal, TextInput, ScrollView
 } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import * as DocumentPicker from 'expo-document-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
@@ -45,27 +45,27 @@ export default function LearnScreen() {
 
   const cohortGroup = groups.find((g) => g.type === 'cohort') || null
 
-  const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+  const getToken = useCallback(async () => {
+    const token = await authStorage.getToken()
     if (!token) {
       router.replace('/login')
       return null
     }
     return token
-  }
+  }, [router])
 
   const loadGroupsAndUser = useCallback(async () => {
     const token = await getToken()
     if (!token) return
-    const raw = await SecureStore.getItemAsync('user')
-    if (raw) setUserId(JSON.parse(raw)?.id || null)
+    const user = await authStorage.getUser<{ id?: string }>()
+    if (user) setUserId(user.id || null)
     try {
       const res = await api.get('/groups/mine', { headers: { Authorization: `Bearer ${token}` } })
       setGroups(res.data.data || [])
     } catch {
       // non-fatal — cohort tab just shows empty until this loads
     }
-  }, [])
+  }, [getToken])
 
   const loadMaterials = useCallback(async (tab: Tab, groupList: GroupItem[]) => {
     const token = await getToken()
@@ -91,7 +91,7 @@ export default function LearnScreen() {
         Alert.alert('Error', 'Could not load materials.')
       }
     }
-  }, [])
+  }, [getToken])
 
   useEffect(() => {
     loadGroupsAndUser().then(() => setLoading(false))

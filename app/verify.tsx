@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import api from '../config/api'
+import { authStorage } from '../utils/authStorage'
 import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 
@@ -23,11 +24,12 @@ export default function VerifyScreen() {
     setLoading(true)
     try {
       const response = await api.post('/auth/verify', { email, otp })
-      const { data } = response.data
-      Alert.alert('Account verified!', `Welcome, ${data.displayName}. Please log in.`)
-      router.replace('/login')
+      const { token, data } = response.data
+      if (!token || !data) throw new Error('Verification succeeded but no session was returned.')
+      await authStorage.saveSession(token, data)
+      router.replace('/home')
     } catch (error: any) {
-      const message = error.response?.data?.error || 'Verification failed. Check your connection.'
+      const message = error.response?.data?.error || error.message || 'Verification failed. Check your connection.'
       Alert.alert('Verification failed', message)
     } finally {
       setLoading(false)
@@ -55,28 +57,11 @@ export default function VerifyScreen() {
       <Logo />
       <Text style={styles.title}>Verify Your Email</Text>
       <Text style={styles.subtitle}>Enter the 6-digit code sent to your email</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="6-digit code"
-        value={otp}
-        onChangeText={setOtp}
-        keyboardType="number-pad"
-        maxLength={6}
-      />
-
+      <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+      <TextInput style={styles.input} placeholder="6-digit code" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} />
       <TouchableOpacity style={styles.button} onPress={handleVerify} disabled={loading}>
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Verify</Text>}
       </TouchableOpacity>
-
       <TouchableOpacity onPress={handleResend} disabled={resending} style={styles.resendRow}>
         <Text style={styles.resendText}>{resending ? 'Sending...' : "Didn't get a code? Resend"}</Text>
       </TouchableOpacity>
