@@ -16,7 +16,7 @@ import { useAppTheme } from '../../context/ThemeContext'
 const GREEN = '#1a7a3c'
 
 function timeToMinutes(value: string) {
-  const match = value?.trim().match(/^(\\d{1,2}):(\\d{2})(?:\\s*(AM|PM))?$/i)
+  const match = value?.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i)
   if (!match) return Number.NaN
   let hours = Number(match[1])
   const minutes = Number(match[2])
@@ -68,7 +68,7 @@ function InteractiveSurface({
 function getInitials(name?: string) {
   return (name || 'FUASK Connect')
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() || '')
     .join('');
