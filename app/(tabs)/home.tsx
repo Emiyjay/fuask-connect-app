@@ -369,95 +369,6 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
-      <Animated.View style={[styles.heroWrap, {
-        opacity: heroProgress,
-        transform: [{ translateY: heroProgress.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }]
-      }]}>
-        <LinearGradient
-          colors={[colors.primary, '#123d35']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroCard}
-        >
-          <View style={styles.heroGlow} />
-          <View style={styles.heroTopline}>
-            <View style={styles.heroEyebrow}>
-              <Ionicons name="sparkles-outline" size={12} color="#d9f5e7" />
-              <Text style={styles.heroEyebrowText}>YOUR ACADEMIC SPACE</Text>
-            </View>
-            <View style={styles.heroDatePill}>
-              <Text style={styles.heroDateText}>{todayLabel}</Text>
-            </View>
-          </View>
-          <Text style={styles.heroGreeting}>Good day,</Text>
-          <Text style={styles.heroName}>{dashboardName.split(' ')[0]}.</Text>
-          <Text style={styles.heroDescription}>Your FUASK academic dashboard</Text>
-          {!!academicLine && <Text style={styles.heroIdentity} numberOfLines={2}>{academicLine}</Text>}
-          <View style={styles.heroDivider} />
-          <View style={styles.heroMetrics}>
-            <View style={styles.heroMetric}>
-              <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : todayClasses.length}</Text>
-              <Text style={styles.heroMetricLabel}>TODAY&apos;S CLASSES</Text>
-            </View>
-            <View style={styles.heroMetricDivider} />
-            <View style={styles.heroMetric}>
-              <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : nextExam ? '1' : '—'}</Text>
-              <Text style={styles.heroMetricLabel}>NEXT EXAM</Text>
-            </View>
-            <View style={styles.heroMetricDivider} />
-            <View style={styles.heroMetric}>
-              <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : announcements.length}</Text>
-              <Text style={styles.heroMetricLabel}>UPDATES</Text>
-            </View>
-          </View>
-          <View style={styles.heroWatermark}>
-            <Ionicons name="school-outline" size={92} color="rgba(255,255,255,0.10)" />
-          </View>
-        </LinearGradient>
-      </Animated.View>
-
-      <View style={styles.networkCard}>
-        <View style={styles.networkHeadingRow}>
-          <Ionicons name="git-network-outline" size={17} color={colors.primary} />
-          <Text style={styles.networkHeading}>Your academic network</Text>
-        </View>
-        <View style={styles.networkItems}>
-          {(['school', 'faculty', 'department', 'cohort'] as const).map((type) => {
-            const group = groups.find((item) => item.type === type)
-            const label = type === 'school' ? 'Campus' : type === 'cohort' ? 'Cohort' : type === 'faculty' ? 'Faculty' : 'Department'
-            return (
-              <TouchableOpacity key={type} style={styles.networkItem} onPress={() => { setActiveGroup(null); setScope(type === 'school' ? 'campus' : type) }}>
-                <Text style={styles.networkLabel}>{label}</Text>
-                <Text style={styles.networkValue} numberOfLines={1}>{group?.name || 'Not available'}</Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
-      </View>
-
-      <View style={styles.feedHeadingRow}>
-        <Text style={styles.feedHeading}>Community intelligence</Text>
-        <Text style={styles.feedSubheading}>Choose a source</Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scopeScroller} contentContainerStyle={styles.scopeContent}>
-        {([
-          { key: 'campus', label: 'Campus-wide', icon: 'business-outline' },
-          { key: 'faculty', label: 'Faculty', icon: 'school-outline' },
-          { key: 'department', label: 'Department', icon: 'people-outline' },
-          { key: 'cohort', label: 'My cohort', icon: 'chatbubbles-outline' },
-        ] as const).map((item) => (
-          <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }}>
-            <Ionicons name={item.icon as any} size={15} color={scope === item.key ? '#fff' : colors.textMuted} />
-            <Text style={[styles.scopeChipText, scope === item.key && styles.scopeChipTextActive]}>{item.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {activeGroup && <Text style={styles.activeGroupName}>{activeGroup.name}</Text>}
-      {['campus', 'faculty', 'department'].includes(scope) && !canPostHere && (
-        <Text style={styles.infoBanner}>Official updates in this space are published by authorised group administrators.</Text>
-      )}
-
       <FlatList
         data={posts}
         keyExtractor={(item) => item.id}
@@ -465,6 +376,102 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GREEN]} />}
         ListHeaderComponent={
           <View>
+            <Animated.View style={[styles.heroWrap, {
+            opacity: heroProgress,
+            transform: [{ translateY: heroProgress.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }]
+            }]}>
+            <LinearGradient
+            colors={[colors.primary, '#123d35']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroCard}
+            >
+            <View style={styles.heroGlow} />
+            <View style={styles.heroTopline}>
+            <View style={styles.heroEyebrow}>
+            <Ionicons name="sparkles-outline" size={12} color="#d9f5e7" />
+            <Text style={styles.heroEyebrowText}>YOUR ACADEMIC SPACE</Text>
+            </View>
+            <View style={styles.heroDatePill}>
+            <Text style={styles.heroDateText}>{todayLabel}</Text>
+            </View>
+            </View>
+            <Text style={styles.heroGreeting}>Good day,</Text>
+            <Text style={styles.heroName}>{dashboardName.split(' ')[0]}.</Text>
+            <Text style={styles.heroDescription}>Your FUASK academic dashboard</Text>
+            {!!academicLine && <Text style={styles.heroIdentity} numberOfLines={2}>{academicLine}</Text>}
+            <View style={styles.heroDivider} />
+            <View style={styles.heroMetrics}>
+            <View style={styles.heroMetric}>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : todayClasses.length}</Text>
+            <Text style={styles.heroMetricLabel}>TODAY&apos;S CLASSES</Text>
+            </View>
+            <View style={styles.heroMetricDivider} />
+            <View style={styles.heroMetric}>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : nextExam ? '1' : '—'}</Text>
+            <Text style={styles.heroMetricLabel}>NEXT EXAM</Text>
+            </View>
+            <View style={styles.heroMetricDivider} />
+            <View style={styles.heroMetric}>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : announcements.length}</Text>
+            <Text style={styles.heroMetricLabel}>UPDATES</Text>
+            </View>
+            </View>
+            <View style={styles.heroWatermark}>
+            <Ionicons name="school-outline" size={92} color="rgba(255,255,255,0.10)" />
+            </View>
+            </LinearGradient>
+            </Animated.View>
+            
+            <View style={styles.networkCard}>
+            <View style={styles.networkHeadingRow}>
+            <Ionicons name="git-network-outline" size={17} color={colors.primary} />
+            <Text style={styles.networkHeading}>Your academic network</Text>
+            </View>
+            <View style={styles.networkItems}>
+            {(['school', 'faculty', 'department', 'cohort'] as const).map((type) => {
+            const group = groups.find((item) => item.type === type)
+            const label = type === 'school' ? 'Campus' : type === 'cohort' ? 'Cohort' : type === 'faculty' ? 'Faculty' : 'Department'
+            return (
+            <TouchableOpacity
+            key={type}
+            style={[styles.networkItem, scope === (type === 'school' ? 'campus' : type) && styles.networkItemActive]}
+            onPress={() => { setActiveGroup(null); setScope(type === 'school' ? 'campus' : type) }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: scope === (type === 'school' ? 'campus' : type) }}
+            accessibilityLabel={`View ${label} community`}
+            >
+            <Text style={[styles.networkLabel, scope === (type === 'school' ? 'campus' : type) && styles.networkLabelActive]}>{label}</Text>
+            <Text style={[styles.networkValue, scope === (type === 'school' ? 'campus' : type) && styles.networkValueActive]} numberOfLines={2}>{group?.name || 'Not available'}</Text>
+            {scope === (type === 'school' ? 'campus' : type) && <View style={styles.networkActiveMark} />}
+            </TouchableOpacity>
+            )
+            })}
+            </View>
+            </View>
+            
+            <View style={styles.feedHeadingRow}>
+            <Text style={styles.feedHeading}>Community intelligence</Text>
+            <Text style={styles.feedSubheading}>Choose a source</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scopeScroller} contentContainerStyle={styles.scopeContent}>
+            {([
+            { key: 'campus', label: 'Campus-wide', icon: 'business-outline' },
+            { key: 'faculty', label: 'Faculty', icon: 'school-outline' },
+            { key: 'department', label: 'Department', icon: 'people-outline' },
+            { key: 'cohort', label: 'My cohort', icon: 'chatbubbles-outline' },
+            ] as const).map((item) => (
+            <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }} accessibilityRole="button" accessibilityState={{ selected: scope === item.key }}>
+            <Ionicons name={item.icon as any} size={15} color={scope === item.key ? '#fff' : colors.textMuted} />
+            <Text style={[styles.scopeChipText, scope === item.key && styles.scopeChipTextActive]}>{item.label}</Text>
+            </TouchableOpacity>
+            ))}
+            </ScrollView>
+            
+            {activeGroup && <Text style={styles.activeGroupName}>{activeGroup.name}</Text>}
+            {['campus', 'faculty', 'department'].includes(scope) && !canPostHere && (
+            <Text style={styles.infoBanner}>Official updates in this space are published by authorised group administrators.</Text>
+            )}
             <View style={styles.intelligenceSection}>
               <View style={styles.intelligenceHeadingRow}>
                 <Ionicons name="calendar-outline" size={17} color={colors.primary} />
@@ -713,9 +720,13 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     networkHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 11 },
     networkHeading: { fontSize: 13, fontWeight: '700', color: colors.text },
     networkItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    networkItem: { width: '48%', minHeight: 55, padding: 9, borderRadius: 8, backgroundColor: colors.surfaceAlt },
-    networkLabel: { fontSize: 10, color: colors.textMuted, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
-    networkValue: { fontSize: 12, color: colors.text, fontWeight: '600' },
+    networkItem: { width: '48%', minHeight: 68, padding: 11, borderRadius: 11, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: 'transparent', justifyContent: 'center' },
+    networkItemActive: { backgroundColor: colors.surface, borderColor: colors.primary },
+    networkLabel: { fontSize: 10, color: colors.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.45, marginBottom: 5 },
+    networkLabelActive: { color: colors.primary },
+    networkValue: { fontSize: 12, lineHeight: 17, color: colors.text, fontWeight: '600' },
+    networkValueActive: { color: colors.primary },
+    networkActiveMark: { position: 'absolute', top: 10, right: 10, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
     feedHeadingRow: { paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 },
     feedHeading: { fontSize: 15, fontWeight: '700', color: colors.text },
     feedSubheading: { fontSize: 11, color: colors.textMuted },
