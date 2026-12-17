@@ -66,7 +66,7 @@ export default function LoginScreen() {
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => router.push('/verify')} style={styles.resendEntry}>
-        <Text style={styles.resendEntryText}>Didn't receive a verification code? Resend OTP</Text>
+        <Text style={styles.resendEntryText}>Didn&apos;t receive a verification code? Resend OTP</Text>
       </TouchableOpacity>
 
       <Link href="/forgot-password" asChild>
