@@ -41,7 +41,8 @@ export default function HomeScreen() {
   const { colors } = useAppTheme()
   const styles = createStyles(colors)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [scope, setScope] = useState<'campus' | 'cohort'>('campus')
+  const [scope, setScope] = useState<'campus' | 'faculty' | 'department' | 'cohort'>('campus')
+  const [groups, setGroups] = useState<GroupItem[]>([])
   const [activeGroup, setActiveGroup] = useState<GroupItem | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
@@ -63,7 +64,7 @@ export default function HomeScreen() {
   // Backend restricts posting on school/faculty/department/sug to
   // members with role 'admin' or 'oversight'. Cohort posting is open
   // to any member.
-  const canPostHere = scope === 'cohort' || (scope === 'campus' && ['admin', 'oversight'].includes(activeGroup?.role || ''))
+  const canPostHere = scope === 'cohort' || (['campus', 'faculty', 'department'].includes(scope) && ['admin', 'oversight'].includes(activeGroup?.role || ''))
 
   const requestId = useRef(0)
 
@@ -76,7 +77,7 @@ export default function HomeScreen() {
     return token
   }, [router])
 
-  const loadHome = useCallback(async (currentScope: 'campus' | 'cohort') => {
+  const loadHome = useCallback(async (currentScope: 'campus' | 'faculty' | 'department' | 'cohort') => {
     const request = ++requestId.current
     setFeedLoading(true)
     setFeedError('')
@@ -91,7 +92,8 @@ export default function HomeScreen() {
 
       if (request !== requestId.current) return
 
-      const targetType = currentScope === 'campus' ? 'school' : 'cohort'
+      setGroups(freshGroups)
+      const targetType = currentScope === 'campus' ? 'school' : currentScope
       const group = freshGroups.find((item) => item.type === targetType) || null
       setActiveGroup(group)
 
@@ -249,30 +251,60 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => setMenuOpen(true)}>
-          <Ionicons name="menu-outline" size={26} color="#222" />
+        <TouchableOpacity onPress={() => setMenuOpen(true)} accessibilityLabel="Open navigation menu">
+          <Ionicons name="menu-outline" size={26} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.appName}>FUASK Connect</Text>
-        <View style={{ width: 26 }} />
-      </View>
-
-      <View style={styles.toggleRow}>
-        <TouchableOpacity
-          style={[styles.toggleButton, scope === 'campus' && styles.toggleButtonActive]}
-          onPress={() => setScope('campus')}
-        >
-          <Text style={[styles.toggleText, scope === 'campus' && styles.toggleTextActive]}>Campus-Wide</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.toggleButton, scope === 'cohort' && styles.toggleButtonActive]}
-          onPress={() => setScope('cohort')}
-        >
-          <Text style={[styles.toggleText, scope === 'cohort' && styles.toggleTextActive]}>My Cohort</Text>
+        <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} accessibilityLabel="Open profile">
+          <Ionicons name="person-circle-outline" size={27} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
-      {scope === 'campus' && !canPostHere && (
-        <Text style={styles.infoBanner}>Campus-wide announcements are posted by admins only.</Text>
+      <View style={styles.dashboardIntro}>
+        <Text style={styles.dashboardTitle}>Your university, connected.</Text>
+        <Text style={styles.dashboardSubtitle}>A live view of updates from your campus and academic communities.</Text>
+      </View>
+
+      <View style={styles.networkCard}>
+        <View style={styles.networkHeadingRow}>
+          <Ionicons name="git-network-outline" size={17} color={colors.primary} />
+          <Text style={styles.networkHeading}>Your academic network</Text>
+        </View>
+        <View style={styles.networkItems}>
+          {(['school', 'faculty', 'department', 'cohort'] as const).map((type) => {
+            const group = groups.find((item) => item.type === type)
+            const label = type === 'school' ? 'Campus' : type === 'cohort' ? 'Cohort' : type === 'faculty' ? 'Faculty' : 'Department'
+            return (
+              <TouchableOpacity key={type} style={styles.networkItem} onPress={() => setScope(type === 'school' ? 'campus' : type)}>
+                <Text style={styles.networkLabel}>{label}</Text>
+                <Text style={styles.networkValue} numberOfLines={1}>{group?.name || 'Not available'}</Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+      </View>
+
+      <View style={styles.feedHeadingRow}>
+        <Text style={styles.feedHeading}>Community intelligence</Text>
+        <Text style={styles.feedSubheading}>Choose a source</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scopeScroller} contentContainerStyle={styles.scopeContent}>
+        {([
+          { key: 'campus', label: 'Campus-wide', icon: 'business-outline' },
+          { key: 'faculty', label: 'Faculty', icon: 'school-outline' },
+          { key: 'department', label: 'Department', icon: 'people-outline' },
+          { key: 'cohort', label: 'My cohort', icon: 'chatbubbles-outline' },
+        ] as const).map((item) => (
+          <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => setScope(item.key)}>
+            <Ionicons name={item.icon as any} size={15} color={scope === item.key ? '#fff' : colors.textMuted} />
+            <Text style={[styles.scopeChipText, scope === item.key && styles.scopeChipTextActive]}>{item.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {activeGroup && <Text style={styles.activeGroupName}>{activeGroup.name}</Text>}
+      {['campus', 'faculty', 'department'].includes(scope) && !canPostHere && (
+        <Text style={styles.infoBanner}>Official updates in this space are published by authorised group administrators.</Text>
       )}
 
       <FlatList
@@ -358,7 +390,7 @@ export default function HomeScreen() {
             </View>
             <TextInput
               style={styles.composeInput}
-              placeholder={scope === 'campus' ? 'Post a campus-wide announcement' : 'Share something with your cohort'}
+              placeholder={`Share an update with ${activeGroup?.name || 'this community'}`}
               value={composeText}
               onChangeText={setComposeText}
               multiline
@@ -429,11 +461,26 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
     appName: { fontSize: 16, fontWeight: '700', color: colors.primary },
-    toggleRow: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 4, marginBottom: 8 },
-    toggleButton: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
-    toggleButtonActive: { backgroundColor: colors.primary },
-    toggleText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-    toggleTextActive: { color: '#fff' },
+    dashboardIntro: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 },
+    dashboardTitle: { fontSize: 21, fontWeight: '800', color: colors.text, marginBottom: 5 },
+    dashboardSubtitle: { fontSize: 13, lineHeight: 19, color: colors.textMuted },
+    networkCard: { marginHorizontal: 20, marginBottom: 16, padding: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    networkHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 11 },
+    networkHeading: { fontSize: 13, fontWeight: '700', color: colors.text },
+    networkItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    networkItem: { width: '48%', minHeight: 55, padding: 9, borderRadius: 8, backgroundColor: colors.surfaceAlt },
+    networkLabel: { fontSize: 10, color: colors.textMuted, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
+    networkValue: { fontSize: 12, color: colors.text, fontWeight: '600' },
+    feedHeadingRow: { paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 },
+    feedHeading: { fontSize: 15, fontWeight: '700', color: colors.text },
+    feedSubheading: { fontSize: 11, color: colors.textMuted },
+    scopeScroller: { flexGrow: 0, marginBottom: 8 },
+    scopeContent: { paddingHorizontal: 20, gap: 8 },
+    scopeChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+    scopeChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    scopeChipText: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
+    scopeChipTextActive: { color: '#fff' },
+    activeGroupName: { marginHorizontal: 20, marginBottom: 8, color: colors.textMuted, fontSize: 11, fontWeight: '600' },
     infoBanner: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
     feedList: { paddingHorizontal: 20, paddingBottom: 100 },
     emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 40 },
