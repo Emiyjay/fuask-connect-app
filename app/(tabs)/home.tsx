@@ -230,7 +230,7 @@ export default function HomeScreen() {
     return () => {
       requestId.current += 1
     }
-  }, [loadHome, scope])
+  }, [loadHome, loadDashboardIntelligence, scope])
 
   const onRefresh = () => {
     setRefreshing(true)
