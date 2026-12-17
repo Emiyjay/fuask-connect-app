@@ -26,7 +26,7 @@ export default function RootLayout() {
   const checkedRef = useRef(false)
 
   useEffect(() => {
-    if (!navigationState?.key || checkedRef.current || segments.length === 0) return
+    if (!navigationState?.key || checkedRef.current || segments.length < 1) return
     checkedRef.current = true
 
     async function restoreSession() {
