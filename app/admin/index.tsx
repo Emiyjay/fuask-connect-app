@@ -188,6 +188,15 @@ export default function AdminDashboard() {
           </TouchableOpacity>
         )}
 
+        {role === 'super_admin' && (
+          <TouchableOpacity style={styles.card} onPress={() => router.push('/admin/timetable' as any)}>
+            <Ionicons name="calendar-outline" size={24} color={GREEN} />
+            <Text style={styles.cardTitle}>University Timetable</Text>
+            <Text style={styles.cardText}>Manage classes, exams and official timetable PDFs across every department.</Text>
+            <Text style={styles.action}>Open University Publisher →</Text>
+          </TouchableOpacity>
+        )}
+
         {['dpr', 'super_admin'].includes(role) && (
           <View style={styles.card}>
             <Ionicons name="storefront-outline" size={24} color={GREEN} />
