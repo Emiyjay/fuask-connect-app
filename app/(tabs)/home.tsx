@@ -428,7 +428,7 @@ export default function HomeScreen() {
               ) : (
                 <>
                   <View style={styles.intelligenceCard}>
-                    <Text style={styles.intelligenceLabel}>TODAY'S CLASSES</Text>
+                    <Text style={styles.intelligenceLabel}>TODAY&apos;S CLASSES</Text>
                     {todayClasses.length ? todayClasses.slice(0, 3).map((entry) => (
                       <View key={entry._id} style={styles.scheduleRow}>
                         <View style={styles.scheduleTime}><Text style={styles.scheduleTimeText}>{entry.startTime}</Text></View>
