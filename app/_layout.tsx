@@ -1,7 +1,12 @@
 import 'react-native-get-random-values'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router'
+import {
+  Stack,
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+} from 'expo-router'
 import api from '../config/api'
 import { authStorage } from '../utils/authStorage'
 
@@ -26,14 +31,19 @@ export default function RootLayout() {
   const checkedRef = useRef(false)
 
   useEffect(() => {
-    if (!navigationState?.key || checkedRef.current || segments.length < 1) return
+    if (!navigationState?.key || checkedRef.current || segments.length < 1) {
+      return
+    }
+
     checkedRef.current = true
 
     async function restoreSession() {
       const firstRoute = segments[0]
       const isPublicRoute = PUBLIC_ROUTES.has(firstRoute)
+
       try {
         const token = await authStorage.getToken()
+
         if (!token) {
           if (!isPublicRoute) router.replace('/login')
           return
@@ -43,10 +53,17 @@ export default function RootLayout() {
           const response = await api.get('/auth/me', {
             headers: { Authorization: `Bearer ${token}` },
           })
-          if (response.data?.data) await authStorage.saveUser(response.data.data)
+
+          if (response.data?.data) {
+            await authStorage.saveUser(response.data.data)
+          }
+
           if (isPublicRoute) router.replace('/home')
         } catch (error: any) {
-          if (error.response?.status === 401 || error.response?.status === 403) {
+          if (
+            error.response?.status === 401 ||
+            error.response?.status === 403
+          ) {
             await authStorage.clearSession()
             if (!isPublicRoute) router.replace('/login')
           } else if (isPublicRoute) {
@@ -64,17 +81,28 @@ export default function RootLayout() {
     void restoreSession()
   }, [navigationState?.key, router, segments])
 
-  if (checkingSession) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#1a7a3c" />
-      </View>
-    )
-  }
+  return (
+    <View style={styles.container}>
+      <Stack screenOptions={{ headerShown: false }} />
 
-  return <Stack screenOptions={{ headerShown: false }} />
+      {checkingSession && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color="#1a7a3c" />
+        </View>
+      )}
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  container: {
+    flex: 1,
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+    zIndex: 1000,
+  },
 })
