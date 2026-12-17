@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
 import { useRouter } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
 import { Ionicons } from '@expo/vector-icons'
+import api from '../config/api'
+import { authStorage } from '../utils/authStorage'
 
 const GREEN = '#1a7a3c'
 const WIDTH = Dimensions.get('window').width * 0.78
@@ -22,17 +23,23 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
   useEffect(() => {
     Animated.timing(slideAnim, { toValue: visible ? 0 : -WIDTH, duration: 250, useNativeDriver: true }).start()
     if (visible) {
-      SecureStore.getItemAsync('user').then(raw => {
-        try { setRole(JSON.parse(raw || '{}')?.role || '') } catch { setRole('') }
+      authStorage.getUser<{ role?: string }>().then(user => {
+        setRole(user?.role || '')
       })
     }
   }, [visible])
 
   async function handleLogout() {
-    await SecureStore.deleteItemAsync('token')
-    await SecureStore.deleteItemAsync('user')
-    onClose()
-    router.replace('/login')
+    const token = await authStorage.getToken()
+    try {
+      if (token) await api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } })
+    } catch {
+      // Always clear this device's session, even if the network is unavailable.
+    } finally {
+      await authStorage.clearSession()
+      onClose()
+      router.replace('/login')
+    }
   }
 
   if (!visible) return null
