@@ -19,12 +19,14 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
   const router = useRouter()
   const slideAnim = useRef(new Animated.Value(-WIDTH)).current
   const [role, setRole] = useState('')
+  const [roles, setRoles] = useState<string[]>([])
 
   useEffect(() => {
     Animated.timing(slideAnim, { toValue: visible ? 0 : -WIDTH, duration: 250, useNativeDriver: true }).start()
     if (visible) {
-      authStorage.getUser<{ role?: string }>().then(user => {
+      authStorage.getUser<{ role?: string; roles?: string[] }>().then(user => {
         setRole(user?.role || '')
+        setRoles(user?.roles || [])
       })
     }
   }, [visible])
@@ -44,7 +46,8 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
 
   if (!visible) return null
 
-  const canManage = ['hod', 'dpr', 'dean', 'super_admin'].includes(role)
+  const isSuperAdmin = role === 'super_admin' || roles.includes('super_admin')
+  const canManage = ['hod', 'dpr', 'dean'].includes(role) || isSuperAdmin
 
   return (
     <Modal transparent visible={visible} animationType="none" onRequestClose={onClose}>
@@ -75,7 +78,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
                 <Text style={styles.rowLabel}>Command Center</Text>
               </TouchableOpacity>
             )}
-            {['hod', 'dean', 'super_admin'].includes(role) && (
+            {['hod', 'dean'].includes(role) || isSuperAdmin ? (
               <TouchableOpacity
                 style={styles.row}
                 accessibilityRole="button"
@@ -84,6 +87,17 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
               >
                 <Ionicons name="people-outline" size={20} color={GREEN} style={styles.rowIcon} />
                 <Text style={styles.rowLabel}>Student Directory</Text>
+              </TouchableOpacity>
+            )}
+            {isSuperAdmin && (
+              <TouchableOpacity
+                style={styles.row}
+                accessibilityRole="button"
+                accessibilityLabel="University Timetable Publisher"
+                onPress={() => { onClose(); router.push('/admin/timetable' as any) }}
+              >
+                <Ionicons name="calendar-outline" size={20} color={GREEN} style={styles.rowIcon} />
+                <Text style={styles.rowLabel}>University Timetable Publisher</Text>
               </TouchableOpacity>
             )}
             {role === 'hod' && (
