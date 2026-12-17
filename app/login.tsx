@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
 import { Link, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
+import { authStorage } from '../utils/authStorage'
 import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 
@@ -25,8 +25,7 @@ export default function LoginScreen() {
     try {
       const response = await api.post('/auth/login', { identifier, password })
       const { token, data } = response.data
-      await SecureStore.setItemAsync('token', token)
-      await SecureStore.setItemAsync('user', JSON.stringify(data))
+      await authStorage.saveSession(token, data)
       router.replace('/home')
     } catch (error: any) {
       const message = error.response?.data?.error || 'Something went wrong. Check your connection.'
