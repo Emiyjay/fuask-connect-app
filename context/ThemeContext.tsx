@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useCallback, useEffect, useMemo, useState } from 'react'
 import { useColorScheme } from 'react-native'
-import { authStorage } from '../utils/authStorage'
+import * as Storage from '../utils/storage'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
@@ -54,22 +54,25 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true
-    authStorage.getUser<{ theme?: ThemePreference }>().then(() => undefined).catch(() => undefined)
-    // Theme preference is stored separately from authentication credentials.
-    const saved = typeof localStorage !== 'undefined' && globalThis.localStorage
-      ? globalThis.localStorage.getItem(STORAGE_KEY)
-      : null
-    if (active && (saved === 'light' || saved === 'dark' || saved === 'system')) {
-      setPreferenceState(saved)
-    }
-    setReady(true)
+    Storage.getItemAsync(STORAGE_KEY)
+      .then((saved) => {
+        if (active && (saved === 'light' || saved === 'dark' || saved === 'system')) {
+          setPreferenceState(saved)
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setReady(true)
+      })
     return () => { active = false }
   }, [])
 
   const setPreference = useCallback(async (value: ThemePreference) => {
     setPreferenceState(value)
-    if (typeof localStorage !== 'undefined') {
-      globalThis.localStorage.setItem(STORAGE_KEY, value)
+    try {
+      await Storage.setItemAsync(STORAGE_KEY, value)
+    } catch (error) {
+      console.warn('Could not save appearance preference:', error)
     }
   }, [])
 
