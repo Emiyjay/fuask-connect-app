@@ -8,6 +8,7 @@ import {
   useSegments,
 } from 'expo-router'
 import api from '../config/api'
+import { ThemeProvider } from '../context/ThemeContext'
 import { authStorage } from '../utils/authStorage'
 
 const PUBLIC_ROUTES = new Set([
@@ -23,7 +24,7 @@ const PUBLIC_ROUTES = new Set([
   'about',
 ])
 
-export default function RootLayout() {
+function RootNavigator() {
   const router = useRouter()
   const segments = useSegments()
   const navigationState = useRootNavigationState()
@@ -106,3 +107,12 @@ const styles = StyleSheet.create({
     zIndex: 1000,
   },
 })
+
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <RootNavigator />
+    </ThemeProvider>
+  )
+}
