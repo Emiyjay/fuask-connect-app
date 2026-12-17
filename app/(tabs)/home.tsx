@@ -4,11 +4,11 @@ import {
   View, Text, StyleSheet, TouchableOpacity, FlatList, Image,
   ActivityIndicator, RefreshControl, Modal, TextInput, ScrollView, Alert
 } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
+import { authStorage } from '../../utils/authStorage'
 import SideMenu from '../../components/SideMenu'
 
 const GREEN = '#1a7a3c'
@@ -62,7 +62,7 @@ export default function HomeScreen() {
   const canPostHere = scope === 'cohort' || (scope === 'campus' && ['admin', 'oversight'].includes(activeGroup?.role || ''))
 
   const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) {
       router.replace('/login')
       return null
@@ -100,7 +100,7 @@ export default function HomeScreen() {
   }, [])
 
   useEffect(() => {
-    SecureStore.getItemAsync('token').then((token) => {
+    authStorage.getToken().then((token) => {
       if (token) ensureKeysRegistered(token)
     })
     loadGroups().then(() => setLoading(false))
