@@ -78,7 +78,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
                 <Text style={styles.rowLabel}>Command Center</Text>
               </TouchableOpacity>
             )}
-            {['hod', 'dean'].includes(role) || isSuperAdmin ? (
+            {(['hod', 'dean'].includes(role) || isSuperAdmin) && (
               <TouchableOpacity
                 style={styles.row}
                 accessibilityRole="button"
