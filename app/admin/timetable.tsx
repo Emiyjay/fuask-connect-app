@@ -49,7 +49,10 @@ export default function SuperAdminTimetableScreen() {
 
   const load = useCallback(async () => {
     const rawUser = await SecureStore.getItemAsync('user')
-    if (!rawUser || JSON.parse(rawUser)?.role !== 'super_admin') { router.replace('/login'); return }
+    if (!rawUser) { router.replace('/login'); return }
+    let currentUser: { role?: string }
+    try { currentUser = JSON.parse(rawUser) } catch { router.replace('/login'); return }
+    if (currentUser.role !== 'super_admin') { router.replace('/home' as any); return }
     const headers = await tokenHeaders()
     if (!headers) return
     const res = await api.get(`/timetable-admin/overview?deptCode=${deptCode}`, { headers })
