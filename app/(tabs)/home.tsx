@@ -137,6 +137,7 @@ export default function HomeScreen() {
   const [nextExam, setNextExam] = useState<ExamEntry | null>(null)
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [intelligenceLoading, setIntelligenceLoading] = useState(true)
+  const [intelligenceErrors, setIntelligenceErrors] = useState({ classes: false, exams: false, announcements: false })
 
   const [composeVisible, setComposeVisible] = useState(false)
   const [composeText, setComposeText] = useState('')
@@ -170,6 +171,7 @@ export default function HomeScreen() {
     if (!token) return
     const headers = { Authorization: `Bearer ${token}` }
     setIntelligenceLoading(true)
+    setIntelligenceErrors({ classes: false, exams: false, announcements: false })
 
     try {
       const [profileResult, classesResult, examsResult, announcementsResult] = await Promise.allSettled([
@@ -195,6 +197,7 @@ export default function HomeScreen() {
           .sort((a, b) => a.startTime.localeCompare(b.startTime)))
       } else {
         setTodayClasses([])
+        setIntelligenceErrors((current) => ({ ...current, classes: true }))
       }
 
       if (examsResult.status === 'fulfilled') {
@@ -205,12 +208,14 @@ export default function HomeScreen() {
         setNextExam(upcoming[0] || null)
       } else {
         setNextExam(null)
+        setIntelligenceErrors((current) => ({ ...current, exams: true }))
       }
 
       if (announcementsResult.status === 'fulfilled') {
         setAnnouncements((announcementsResult.value.data?.data || []).slice(0, 3))
       } else {
         setAnnouncements([])
+        setIntelligenceErrors((current) => ({ ...current, announcements: true }))
       }
     } finally {
       setIntelligenceLoading(false)
@@ -454,17 +459,17 @@ export default function HomeScreen() {
             <View style={styles.heroDivider} />
             <View style={styles.heroMetrics}>
             <View style={styles.heroMetric}>
-            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : todayClasses.length}</Text>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : intelligenceErrors.classes ? '!' : todayClasses.length}</Text>
             <Text style={styles.heroMetricLabel}>TODAY&apos;S CLASSES</Text>
             </View>
             <View style={styles.heroMetricDivider} />
             <View style={styles.heroMetric}>
-            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : nextExam ? '1' : '—'}</Text>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : intelligenceErrors.exams ? '!' : nextExam ? '1' : '—'}</Text>
             <Text style={styles.heroMetricLabel}>NEXT EXAM</Text>
             </View>
             <View style={styles.heroMetricDivider} />
             <View style={styles.heroMetric}>
-            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : announcements.length}</Text>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : intelligenceErrors.announcements ? '!' : announcements.length}</Text>
             <Text style={styles.heroMetricLabel}>UPDATES</Text>
             </View>
             </View>
@@ -538,7 +543,12 @@ export default function HomeScreen() {
                 <>
                   <View style={styles.intelligenceCard}>
                     <Text style={styles.intelligenceLabel}>TODAY&apos;S CLASSES</Text>
-                    {todayClasses.length ? todayClasses.slice(0, 3).map((entry) => (
+                    {intelligenceErrors.classes ? (
+                      <View>
+                        <Text style={styles.intelligenceEmpty}>Could not load your timetable. Your classes have not been verified.</Text>
+                        <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Retry timetable</Text></TouchableOpacity>
+                      </View>
+                    ) : todayClasses.length ? todayClasses.slice(0, 3).map((entry) => (
                       <View key={entry._id} style={styles.scheduleRow}>
                         <View style={styles.scheduleTime}><Text style={styles.scheduleTimeText}>{entry.startTime}</Text></View>
                         <View style={styles.scheduleDetails}>
@@ -550,7 +560,12 @@ export default function HomeScreen() {
                   </View>
                   <View style={styles.intelligenceCard}>
                     <Text style={styles.intelligenceLabel}>NEXT EXAMINATION</Text>
-                    {nextExam ? (
+                    {intelligenceErrors.exams ? (
+                      <View>
+                        <Text style={styles.intelligenceEmpty}>Could not retrieve examination information. Upcoming exams have not been verified.</Text>
+                        <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Retry examinations</Text></TouchableOpacity>
+                      </View>
+                    ) : nextExam ? (
                       <>
                         <Text style={styles.examCourse}>{nextExam.courseCode} · {nextExam.courseTitle}</Text>
                         <Text style={styles.scheduleMeta}>{new Date(nextExam.examDate).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}  ·  {nextExam.startTime}  ·  {nextExam.venue}</Text>
@@ -566,7 +581,12 @@ export default function HomeScreen() {
                 <Ionicons name="megaphone-outline" size={17} color={colors.primary} />
                 <Text style={styles.intelligenceHeading}>Official university updates</Text>
               </View>
-              {announcements.length ? announcements.map((item) => (
+              {intelligenceErrors.announcements ? (
+                <View style={styles.intelligenceCard}>
+                  <Text style={styles.intelligenceEmpty}>Official updates could not be retrieved. Please try again.</Text>
+                  <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Retry updates</Text></TouchableOpacity>
+                </View>
+              ) : announcements.length ? announcements.map((item) => (
                 <View key={item._id} style={styles.announcementCard}>
                   <Text style={styles.announcementTitle}>{item.title}</Text>
                   <Text style={styles.announcementBody} numberOfLines={3}>{item.body}</Text>
