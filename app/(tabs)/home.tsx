@@ -1,17 +1,42 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { ensureKeysRegistered } from '../../utils/crypto'
 import {
-  View, Text, StyleSheet, TouchableOpacity, FlatList, Image,
+  AppState, View, Text, StyleSheet, TouchableOpacity, FlatList, Image, Animated,
   ActivityIndicator, RefreshControl, Modal, TextInput, ScrollView, Alert
 } from 'react-native'
+import { authStorage } from '../../utils/authStorage'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
-import { authStorage } from '../../utils/authStorage'
 import SideMenu from '../../components/SideMenu'
+import { useAppTheme } from '../../context/ThemeContext'
 
 const GREEN = '#1a7a3c'
+
+function getInitials(name?: string) {
+  return (name || 'FUASK Connect')
+    .trim()
+    .split(/\\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+}
+
+function formatRelativeTime(value?: string) {
+  if (!value) return 'Recently';
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return 'Recently';
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
 
 type GroupItem = { id: string; name: string; type: string; role?: string }
 
@@ -35,15 +60,83 @@ type Comment = {
   createdAt: string
 }
 
+type UserProfile = {
+  displayName?: string
+  department?: string
+  level?: string
+  faculty?: string
+  facultyName?: string
+}
+
+type ClassEntry = {
+  _id: string
+  courseCode: string
+  courseTitle: string
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  venue: string
+}
+
+type ExamEntry = {
+  id: string
+  courseCode: string
+  courseTitle: string
+  examDate: string
+  startTime: string
+  venue: string
+}
+
+type Announcement = {
+  _id: string
+  title: string
+  body: string
+  audience: 'all' | 'faculty' | 'department' | 'level'
+  createdAt: string
+  createdBy?: { displayName?: string }
+}
+
 export default function HomeScreen() {
   const router = useRouter()
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
+  const heroProgress = useRef(new Animated.Value(0)).current
+  const [currentDate, setCurrentDate] = useState(() => new Date())
+
+  useEffect(() => {
+    const refreshClock = () => setCurrentDate(new Date())
+    refreshClock()
+    const interval = setInterval(refreshClock, 30_000)
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshClock()
+    })
+    return () => {
+      clearInterval(interval)
+      subscription.remove()
+    }
+  }, [])
+
+  useEffect(() => {
+    Animated.timing(heroProgress, {
+      toValue: 1,
+      duration: 520,
+      useNativeDriver: true
+    }).start()
+  }, [heroProgress])
   const [menuOpen, setMenuOpen] = useState(false)
-  const [scope, setScope] = useState<'campus' | 'cohort'>('campus')
+  const [scope, setScope] = useState<'campus' | 'faculty' | 'department' | 'cohort'>('campus')
   const [groups, setGroups] = useState<GroupItem[]>([])
   const [activeGroup, setActiveGroup] = useState<GroupItem | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
+  const [feedLoading, setFeedLoading] = useState(true)
+  const [feedError, setFeedError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [todayClasses, setTodayClasses] = useState<ClassEntry[]>([])
+  const [nextExam, setNextExam] = useState<ExamEntry | null>(null)
+  const [announcements, setAnnouncements] = useState<Announcement[]>([])
+  const [intelligenceLoading, setIntelligenceLoading] = useState(true)
 
   const [composeVisible, setComposeVisible] = useState(false)
   const [composeText, setComposeText] = useState('')
@@ -59,62 +152,137 @@ export default function HomeScreen() {
   // Backend restricts posting on school/faculty/department/sug to
   // members with role 'admin' or 'oversight'. Cohort posting is open
   // to any member.
-  const canPostHere = scope === 'cohort' || (scope === 'campus' && ['admin', 'oversight'].includes(activeGroup?.role || ''))
+  const canPostHere = scope === 'cohort' || (['campus', 'faculty', 'department'].includes(scope) && ['admin', 'oversight'].includes(activeGroup?.role || ''))
 
-  const getToken = async () => {
+  const requestId = useRef(0)
+
+  const getToken = useCallback(async () => {
     const token = await authStorage.getToken()
     if (!token) {
       router.replace('/login')
       return null
     }
     return token
-  }
+  }, [router])
 
-  const loadGroups = useCallback(async () => {
+  const loadDashboardIntelligence = useCallback(async () => {
     const token = await getToken()
     if (!token) return
-    try {
-      const res = await api.get('/groups/mine', { headers: { Authorization: `Bearer ${token}` } })
-      setGroups(res.data.data || [])
-    } catch {
-      Alert.alert('Error', 'Could not load your groups.')
-    }
-  }, [])
+    const headers = { Authorization: `Bearer ${token}` }
+    setIntelligenceLoading(true)
 
-  const loadPosts = useCallback(async (currentScope: 'campus' | 'cohort', groupList: GroupItem[]) => {
-    const token = await getToken()
-    if (!token) return
-    const targetType = currentScope === 'campus' ? 'school' : 'cohort'
-    const group = groupList.find((g) => g.type === targetType) || null
-    setActiveGroup(group)
-    if (!group) {
-      setPosts([])
-      return
-    }
     try {
-      const res = await api.get(`/posts/group/${group.id}`, { headers: { Authorization: `Bearer ${token}` } })
-      setPosts(res.data.data || [])
-    } catch {
-      Alert.alert('Error', 'Could not load the feed.')
+      const [profileResult, classesResult, examsResult, announcementsResult] = await Promise.allSettled([
+        api.get('/auth/me', { headers }),
+        api.get('/timetable/mine', { headers }),
+        api.get('/timetable/exams/mine', { headers }),
+        api.get('/announcements', { headers })
+      ])
+
+      if (profileResult.status === 'fulfilled') {
+        const payload = profileResult.value.data?.data || profileResult.value.data?.user || profileResult.value.data
+        setProfile(payload || null)
+      } else {
+        const stored = await authStorage.getUser<UserProfile>()
+        if (stored) setProfile(stored)
+      }
+
+      if (classesResult.status === 'fulfilled') {
+        const entries: ClassEntry[] = classesResult.value.data?.data || []
+        const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase()
+        setTodayClasses(entries
+          .filter((entry) => entry.dayOfWeek?.toLowerCase() === today)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime)))
+      } else {
+        setTodayClasses([])
+      }
+
+      if (examsResult.status === 'fulfilled') {
+        const now = new Date()
+        const upcoming: ExamEntry[] = (examsResult.value.data?.data || [])
+          .filter((exam: ExamEntry) => new Date(exam.examDate).getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
+          .sort((a: ExamEntry, b: ExamEntry) => new Date(a.examDate).getTime() - new Date(b.examDate).getTime())
+        setNextExam(upcoming[0] || null)
+      } else {
+        setNextExam(null)
+      }
+
+      if (announcementsResult.status === 'fulfilled') {
+        setAnnouncements((announcementsResult.value.data?.data || []).slice(0, 3))
+      } else {
+        setAnnouncements([])
+      }
+    } finally {
+      setIntelligenceLoading(false)
     }
-  }, [])
+  }, [getToken])
+
+  const loadHome = useCallback(async (currentScope: 'campus' | 'faculty' | 'department' | 'cohort') => {
+    const request = ++requestId.current
+    setFeedLoading(true)
+    setFeedError('')
+
+    try {
+      const token = await getToken()
+      if (!token) return
+
+      const headers = { Authorization: `Bearer ${token}` }
+      const groupsResponse = await api.get('/groups/mine', { headers })
+      const freshGroups: GroupItem[] = groupsResponse.data.data || []
+
+      if (request !== requestId.current) return
+
+      setGroups(freshGroups)
+      const targetType = currentScope === 'campus' ? 'school' : currentScope
+      const group = freshGroups.find((item) => item.type === targetType) || null
+      setActiveGroup(group)
+
+      if (!group) {
+        setPosts([])
+        return
+      }
+
+      const postsResponse = await api.get(`/posts/group/${group.id}`, { headers })
+
+      if (request !== requestId.current) return
+      setPosts(postsResponse.data.data || [])
+    } catch {
+      if (request === requestId.current) {
+        setFeedError('Could not load the feed. Check your connection and try again.')
+        setPosts([])
+      }
+    } finally {
+      if (request === requestId.current) {
+        setFeedLoading(false)
+        setLoading(false)
+        setRefreshing(false)
+      }
+    }
+  }, [getToken])
 
   useEffect(() => {
     authStorage.getToken().then((token) => {
-      if (token) ensureKeysRegistered(token)
+      if (token) {
+        ensureKeysRegistered(token).catch((error) => {
+          console.warn('Key registration failed:', error)
+        })
+      }
+    }).catch((error) => {
+      console.warn('Could not check session:', error)
     })
-    loadGroups().then(() => setLoading(false))
-  }, [loadGroups])
 
-  useEffect(() => {
-    if (groups.length > 0) loadPosts(scope, groups)
-  }, [scope, groups, loadPosts])
+    loadHome(scope)
+    loadDashboardIntelligence()
 
-  async function onRefresh() {
+    return () => {
+      requestId.current += 1
+    }
+  }, [loadHome, loadDashboardIntelligence, scope])
+
+  const onRefresh = () => {
     setRefreshing(true)
-    await loadGroups()
-    await loadPosts(scope, groups)
-    setRefreshing(false)
+    loadHome(scope)
+    loadDashboardIntelligence()
   }
 
   async function pickImages() {
@@ -157,7 +325,7 @@ export default function HomeScreen() {
       setComposeVisible(false)
       setComposeText('')
       setComposeImages([])
-      await loadPosts(scope, groups)
+      await loadHome(scope)
     } catch (err: any) {
       Alert.alert('Could not post', err.response?.data?.error || 'You may not have permission to post here.')
     } finally {
@@ -222,41 +390,215 @@ export default function HomeScreen() {
     )
   }
 
+  const dashboardName = profile?.displayName || 'Student'
+  const academicLine = [profile?.facultyName || profile?.faculty, profile?.department, profile?.level].filter(Boolean).join(' • ')
+  const todayLabel = currentDate.toLocaleDateString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos'
+  })
+  const localHour = Number(currentDate.toLocaleTimeString('en-GB', {
+    hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos'
+  }).split(':')[0])
+  const greeting = localHour < 12 ? 'Good morning,' : localHour < 17 ? 'Good afternoon,' : 'Good evening,'
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => setMenuOpen(true)}>
-          <Ionicons name="menu-outline" size={26} color="#222" />
+        <TouchableOpacity onPress={() => setMenuOpen(true)} accessibilityLabel="Open navigation menu">
+          <Ionicons name="menu-outline" size={26} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.appName}>FUASK Connect</Text>
-        <View style={{ width: 26 }} />
-      </View>
-
-      <View style={styles.toggleRow}>
-        <TouchableOpacity
-          style={[styles.toggleButton, scope === 'campus' && styles.toggleButtonActive]}
-          onPress={() => setScope('campus')}
-        >
-          <Text style={[styles.toggleText, scope === 'campus' && styles.toggleTextActive]}>Campus-Wide</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.toggleButton, scope === 'cohort' && styles.toggleButtonActive]}
-          onPress={() => setScope('cohort')}
-        >
-          <Text style={[styles.toggleText, scope === 'cohort' && styles.toggleTextActive]}>My Cohort</Text>
+        <View style={styles.brandLockup}>
+          <View style={styles.brandMark}>
+            <Ionicons name="school" size={18} color={colors.primary} />
+          </View>
+          <View>
+            <Text style={styles.appName}>FUASK Connect</Text>
+            <Text style={styles.appDescriptor}>UNIVERSITY COMMUNITY</Text>
+          </View>
+        </View>
+        <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} accessibilityLabel="Open profile">
+          <Ionicons name="person-circle-outline" size={27} color={colors.primary} />
         </TouchableOpacity>
       </View>
-
-      {scope === 'campus' && !canPostHere && (
-        <Text style={styles.infoBanner}>Campus-wide announcements are posted by admins only.</Text>
-      )}
 
       <FlatList
         data={posts}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.feedList}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GREEN]} />}
-        ListEmptyComponent={<Text style={styles.emptyText}>Nothing posted here yet.</Text>}
+        ListHeaderComponent={
+          <View>
+            <Animated.View style={[styles.heroWrap, {
+            opacity: heroProgress,
+            transform: [{ translateY: heroProgress.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }]
+            }]}>
+            <LinearGradient
+            colors={[colors.primary, '#123d35']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroCard}
+            >
+            <View style={styles.heroGlow} />
+            <View style={styles.heroTopline}>
+            <View style={styles.heroEyebrow}>
+            <Ionicons name="school-outline" size={12} color="#d9f5e7" />
+            <Text style={styles.heroEyebrowText}>ACADEMIC DASHBOARD</Text>
+            </View>
+            <View style={styles.heroDatePill}>
+            <Text style={styles.heroDateText}>{todayLabel}</Text>
+            </View>
+            </View>
+            <Text style={styles.heroGreeting}>{greeting}</Text>
+            <Text style={styles.heroName}>{dashboardName.split(' ')[0]}.</Text>
+            <Text style={styles.heroDescription}>Your university life, organised in one place.</Text>
+            {!!academicLine && <Text style={styles.heroIdentity} numberOfLines={2}>{academicLine}</Text>}
+            <View style={styles.heroDivider} />
+            <View style={styles.heroMetrics}>
+            <View style={styles.heroMetric}>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : todayClasses.length}</Text>
+            <Text style={styles.heroMetricLabel}>TODAY&apos;S CLASSES</Text>
+            </View>
+            <View style={styles.heroMetricDivider} />
+            <View style={styles.heroMetric}>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : nextExam ? '1' : '—'}</Text>
+            <Text style={styles.heroMetricLabel}>NEXT EXAM</Text>
+            </View>
+            <View style={styles.heroMetricDivider} />
+            <View style={styles.heroMetric}>
+            <Text style={styles.heroMetricValue}>{intelligenceLoading ? '—' : announcements.length}</Text>
+            <Text style={styles.heroMetricLabel}>UPDATES</Text>
+            </View>
+            </View>
+            <View style={styles.heroWatermark}>
+            <Ionicons name="school-outline" size={92} color="rgba(255,255,255,0.10)" />
+            </View>
+            </LinearGradient>
+            </Animated.View>
+            
+            <View style={styles.networkCard}>
+            <View style={styles.networkHeadingRow}>
+            <Ionicons name="git-network-outline" size={17} color={colors.primary} />
+            <Text style={styles.networkHeading}>Your academic network</Text>
+            </View>
+            <View style={styles.networkItems}>
+            {(['school', 'faculty', 'department', 'cohort'] as const).map((type) => {
+            const group = groups.find((item) => item.type === type)
+            const label = type === 'school' ? 'Campus' : type === 'cohort' ? 'Cohort' : type === 'faculty' ? 'Faculty' : 'Department'
+            return (
+            <TouchableOpacity
+            key={type}
+            style={[styles.networkItem, scope === (type === 'school' ? 'campus' : type) && styles.networkItemActive]}
+            onPress={() => { setActiveGroup(null); setScope(type === 'school' ? 'campus' : type) }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: scope === (type === 'school' ? 'campus' : type) }}
+            accessibilityLabel={`View ${label} community`}
+            >
+            <Text style={[styles.networkLabel, scope === (type === 'school' ? 'campus' : type) && styles.networkLabelActive]}>{label}</Text>
+            <Text style={[styles.networkValue, scope === (type === 'school' ? 'campus' : type) && styles.networkValueActive]} numberOfLines={2}>{group?.name || 'Not available'}</Text>
+            {scope === (type === 'school' ? 'campus' : type) && <View style={styles.networkActiveMark} />}
+            </TouchableOpacity>
+            )
+            })}
+            </View>
+            </View>
+            
+            <View style={styles.feedHeadingRow}>
+            <Text style={styles.feedHeading}>Community intelligence</Text>
+            <Text style={styles.feedSubheading}>Choose a source</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scopeScroller} contentContainerStyle={styles.scopeContent}>
+            {([
+            { key: 'campus', label: 'Campus-wide', icon: 'business-outline' },
+            { key: 'faculty', label: 'Faculty', icon: 'school-outline' },
+            { key: 'department', label: 'Department', icon: 'people-outline' },
+            { key: 'cohort', label: 'My cohort', icon: 'chatbubbles-outline' },
+            ] as const).map((item) => (
+            <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }} accessibilityRole="button" accessibilityState={{ selected: scope === item.key }}>
+            <Ionicons name={item.icon as any} size={15} color={scope === item.key ? '#fff' : colors.textMuted} />
+            <Text style={[styles.scopeChipText, scope === item.key && styles.scopeChipTextActive]}>{item.label}</Text>
+            </TouchableOpacity>
+            ))}
+            </ScrollView>
+            
+            {activeGroup && <Text style={styles.activeGroupName}>{activeGroup.name}</Text>}
+            {['campus', 'faculty', 'department'].includes(scope) && !canPostHere && (
+            <Text style={styles.infoBanner}>Official updates in this space are published by authorised group administrators.</Text>
+            )}
+            <View style={styles.intelligenceSection}>
+              <View style={styles.intelligenceHeadingRow}>
+                <Ionicons name="calendar-outline" size={17} color={colors.primary} />
+                <Text style={styles.intelligenceHeading}>Academic intelligence</Text>
+                <TouchableOpacity onPress={() => router.push('/timetable')} style={styles.viewAllButton}>
+                  <Text style={styles.viewAllText}>Full timetable</Text>
+                  <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+              {intelligenceLoading ? (
+                <ActivityIndicator color={colors.primary} style={{ padding: 14 }} />
+              ) : (
+                <>
+                  <View style={styles.intelligenceCard}>
+                    <Text style={styles.intelligenceLabel}>TODAY&apos;S CLASSES</Text>
+                    {todayClasses.length ? todayClasses.slice(0, 3).map((entry) => (
+                      <View key={entry._id} style={styles.scheduleRow}>
+                        <View style={styles.scheduleTime}><Text style={styles.scheduleTimeText}>{entry.startTime}</Text></View>
+                        <View style={styles.scheduleDetails}>
+                          <Text style={styles.scheduleCourse}>{entry.courseCode} · {entry.courseTitle}</Text>
+                          <Text style={styles.scheduleMeta}>{entry.endTime}  ·  {entry.venue}</Text>
+                        </View>
+                      </View>
+                    )) : <Text style={styles.intelligenceEmpty}>No classes are listed for today.</Text>}
+                  </View>
+                  <View style={styles.intelligenceCard}>
+                    <Text style={styles.intelligenceLabel}>NEXT EXAMINATION</Text>
+                    {nextExam ? (
+                      <>
+                        <Text style={styles.examCourse}>{nextExam.courseCode} · {nextExam.courseTitle}</Text>
+                        <Text style={styles.scheduleMeta}>{new Date(nextExam.examDate).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}  ·  {nextExam.startTime}  ·  {nextExam.venue}</Text>
+                      </>
+                    ) : <Text style={styles.intelligenceEmpty}>No upcoming examination is published.</Text>}
+                  </View>
+                </>
+              )}
+            </View>
+
+            <View style={styles.intelligenceSection}>
+              <View style={styles.intelligenceHeadingRow}>
+                <Ionicons name="megaphone-outline" size={17} color={colors.primary} />
+                <Text style={styles.intelligenceHeading}>Official university updates</Text>
+              </View>
+              {announcements.length ? announcements.map((item) => (
+                <View key={item._id} style={styles.announcementCard}>
+                  <Text style={styles.announcementTitle}>{item.title}</Text>
+                  <Text style={styles.announcementBody} numberOfLines={3}>{item.body}</Text>
+                  <Text style={styles.announcementMeta}>{item.audience === 'all' ? 'Campus-wide' : item.audience === 'level' ? 'Level-specific' : item.audience === 'faculty' ? 'Faculty' : 'Department'} · {new Date(item.createdAt).toLocaleDateString()}</Text>
+                </View>
+              )) : <Text style={styles.intelligenceEmpty}>No official announcements are available for your academic scope.</Text>}
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.centered}>
+            {feedLoading ? (
+              <ActivityIndicator size="large" color={GREEN} />
+            ) : feedError ? (
+              <>
+                <Text style={styles.emptyText}>{feedError}</Text>
+                <TouchableOpacity
+                  onPress={() => loadHome(scope)}
+                  style={{ marginTop: 12 }}
+                >
+                  <Text style={{ color: colors.primary, fontWeight: '700' }}>
+                    Try again
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : !activeGroup ? (
+              <Text style={styles.emptyText}>Your membership for this community is not available. Refresh after your academic group has been assigned.</Text>
+            ) : (
+              <Text style={styles.emptyText}>Nothing posted here yet.</Text>
+            )}
+          </View>
+        }
         renderItem={({ item }) => (
           <View style={styles.postCard}>
             {item.isPinned && (
@@ -266,9 +608,24 @@ export default function HomeScreen() {
               </View>
             )}
             <View style={styles.postHeader}>
-              <Text style={styles.postAuthor}>{item.author?.displayName || 'FUASK Connect'}</Text>
-              {scope === 'cohort' && (
-                <TouchableOpacity onPress={() => messageAuthor(item.author)} style={styles.messageIcon}>
+              <View style={styles.postAuthorBlock}>
+                <View style={styles.postAvatar}>
+                  <Text style={styles.postAvatarText}>{getInitials(item.author?.displayName)}</Text>
+                </View>
+                <View style={styles.postAuthorDetails}>
+                  <Text style={styles.postAuthor}>{item.author?.displayName || 'FUASK Connect'}</Text>
+                  <Text style={styles.postMeta} numberOfLines={1}>
+                    {[item.author?.department, formatRelativeTime(item.createdAt)].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+              </View>
+              {scope === 'cohort' && item.author?._id && (
+                <TouchableOpacity
+                  onPress={() => messageAuthor(item.author)}
+                  style={styles.messageIcon}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Message ${item.author.displayName}`}
+                >
                   <Ionicons name="paper-plane-outline" size={16} color={GREEN} />
                 </TouchableOpacity>
               )}
@@ -314,7 +671,7 @@ export default function HomeScreen() {
             </View>
             <TextInput
               style={styles.composeInput}
-              placeholder={scope === 'campus' ? 'Post a campus-wide announcement' : 'Share something with your cohort'}
+              placeholder={`Share an update with ${activeGroup?.name || 'this community'}`}
               value={composeText}
               onChangeText={setComposeText}
               multiline
@@ -379,45 +736,111 @@ export default function HomeScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
-  appName: { fontSize: 16, fontWeight: '700', color: GREEN },
-  toggleRow: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: '#eee', borderRadius: 10, padding: 4, marginBottom: 8 },
-  toggleButton: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
-  toggleButtonActive: { backgroundColor: GREEN },
-  toggleText: { fontSize: 13, fontWeight: '600', color: '#666' },
-  toggleTextActive: { color: '#fff' },
-  infoBanner: { fontSize: 12, color: '#999', textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
-  feedList: { paddingHorizontal: 20, paddingBottom: 100 },
-  emptyText: { color: '#999', fontSize: 14, textAlign: 'center', marginTop: 40 },
-  postCard: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#eee' },
-  pinnedRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4 },
-  pinnedText: { fontSize: 11, color: GREEN, fontWeight: '700' },
-  postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  postAuthor: { fontSize: 13, fontWeight: '700', color: '#222' },
-  messageIcon: { padding: 4 },
-  postContent: { fontSize: 14, color: '#333', lineHeight: 20, marginBottom: 8 },
-  mediaRow: { marginBottom: 8 },
-  mediaImage: { width: 140, height: 140, borderRadius: 8, marginRight: 8 },
-  postActions: { flexDirection: 'row', gap: 20, marginTop: 4 },
-  actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  actionText: { fontSize: 12, color: '#888' },
-  fab: { position: 'absolute', bottom: 24, right: 24, width: 54, height: 54, borderRadius: 27, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', elevation: 4 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  modalCard: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#222' },
-  composeInput: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, minHeight: 90, textAlignVertical: 'top', fontSize: 14, marginBottom: 12 },
-  composeImagePreview: { width: 70, height: 70, borderRadius: 8, marginRight: 8 },
-  attachButton: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 },
-  attachButtonText: { color: GREEN, fontSize: 13, fontWeight: '600' },
-  submitButton: { backgroundColor: GREEN, borderRadius: 8, padding: 14, alignItems: 'center', marginBottom: 10 },
-  submitButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  commentRow: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
-  commentAuthor: { fontSize: 12, fontWeight: '700', color: '#222', marginBottom: 2 },
-  commentText: { fontSize: 13, color: '#444' },
-  commentInputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#eee' },
-  commentInput: { flex: 1, borderWidth: 1, borderColor: '#ccc', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, fontSize: 14 }
-})
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+    brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    brandMark: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    appName: { fontSize: 15, fontWeight: '800', color: colors.text, letterSpacing: -0.25 },
+    appDescriptor: { fontSize: 8, fontWeight: '700', letterSpacing: 1.05, color: colors.textMuted, marginTop: 2 },
+    heroWrap: { marginHorizontal: 18, marginTop: 5, marginBottom: 16, borderRadius: 22, shadowColor: '#102c24', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
+    heroCard: { minHeight: 226, borderRadius: 22, paddingHorizontal: 19, paddingTop: 17, paddingBottom: 15, overflow: 'hidden' },
+    heroGlow: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,0.07)', right: -65, top: -70 },
+    heroTopline: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 17 },
+    heroEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    heroEyebrowText: { color: '#d9f5e7', fontSize: 8, fontWeight: '800', letterSpacing: 1.05 },
+    heroDatePill: { backgroundColor: 'rgba(255,255,255,0.13)', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 5 },
+    heroDateText: { color: '#f0fff6', fontSize: 10, fontWeight: '700' },
+    heroGreeting: { color: '#d9f5e7', fontSize: 13, fontWeight: '500' },
+    heroName: { color: '#ffffff', fontSize: 29, lineHeight: 34, fontWeight: '800', letterSpacing: -0.7, marginTop: 1 },
+    heroDescription: { color: 'rgba(255,255,255,0.82)', fontSize: 12, marginTop: 5, letterSpacing: 0.1 },
+    heroIdentity: { color: '#e4f6ed', fontSize: 10, fontWeight: '600', marginTop: 9, maxWidth: '88%' },
+    heroDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.18)', marginTop: 16, marginBottom: 12 },
+    heroMetrics: { flexDirection: 'row', alignItems: 'center' },
+    heroMetric: { flex: 1 },
+    heroMetricValue: { color: '#ffffff', fontSize: 18, fontWeight: '800' },
+    heroMetricLabel: { color: '#d9f5e7', fontSize: 8, fontWeight: '700', letterSpacing: 0.55, marginTop: 2 },
+    heroMetricDivider: { width: 1, height: 27, backgroundColor: 'rgba(255,255,255,0.2)', marginHorizontal: 10 },
+    heroWatermark: { position: 'absolute', right: 8, top: 52 },
+    intelligenceSection: { marginBottom: 15 },
+    intelligenceHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
+    intelligenceHeading: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
+    viewAllButton: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    viewAllText: { color: colors.primary, fontSize: 11, fontWeight: '700' },
+    intelligenceCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, marginBottom: 9 },
+    intelligenceLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
+    scheduleRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderTopWidth: 1, borderTopColor: colors.border },
+    scheduleTime: { minWidth: 58, paddingRight: 8 },
+    scheduleTimeText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
+    scheduleDetails: { flex: 1 },
+    scheduleCourse: { color: colors.text, fontSize: 12, fontWeight: '700' },
+    scheduleMeta: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+    examCourse: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 3 },
+    intelligenceEmpty: { color: colors.textMuted, fontSize: 12, paddingVertical: 5 },
+    announcementCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, marginBottom: 9 },
+    announcementTitle: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 5 },
+    announcementBody: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+    announcementMeta: { color: colors.primary, fontSize: 10, fontWeight: '600', marginTop: 8 },
+    dashboardTitle: { fontSize: 21, fontWeight: '800', color: colors.text, marginBottom: 5 },
+    dashboardSubtitle: { fontSize: 13, lineHeight: 19, color: colors.textMuted },
+    networkCard: { marginHorizontal: 20, marginBottom: 18, padding: 16, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    networkHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 11 },
+    networkHeading: { fontSize: 13, fontWeight: '700', color: colors.text },
+    networkItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    networkItem: { width: '48%', minHeight: 68, padding: 11, borderRadius: 11, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: 'transparent', justifyContent: 'center' },
+    networkItemActive: { backgroundColor: colors.surface, borderColor: colors.primary },
+    networkLabel: { fontSize: 10, color: colors.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.45, marginBottom: 5 },
+    networkLabelActive: { color: colors.primary },
+    networkValue: { fontSize: 12, lineHeight: 17, color: colors.text, fontWeight: '600' },
+    networkValueActive: { color: colors.primary },
+    networkActiveMark: { position: 'absolute', top: 10, right: 10, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
+    feedHeadingRow: { paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 },
+    feedHeading: { fontSize: 15, fontWeight: '700', color: colors.text },
+    feedSubheading: { fontSize: 11, color: colors.textMuted },
+    scopeScroller: { flexGrow: 0, marginBottom: 8 },
+    scopeContent: { paddingHorizontal: 20, gap: 8 },
+    scopeChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+    scopeChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    scopeChipText: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
+    scopeChipTextActive: { color: '#fff' },
+    activeGroupName: { marginHorizontal: 20, marginBottom: 8, color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+    infoBanner: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
+    feedList: { paddingHorizontal: 20, paddingBottom: 100 },
+    emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 40 },
+    postCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
+    pinnedRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4 },
+    pinnedText: { fontSize: 11, color: colors.primary, fontWeight: '700' },
+    postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+    postAuthorBlock: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
+    postAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
+    postAvatarText: { color: colors.primary, fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
+    postAuthorDetails: { flex: 1, minWidth: 0 },
+    postAuthor: { fontSize: 13, fontWeight: '700', color: colors.text },
+    postMeta: { fontSize: 10, color: colors.textMuted, marginTop: 3 },
+    messageIcon: { padding: 8, borderRadius: 18, backgroundColor: colors.surfaceAlt },
+    postContent: { fontSize: 14, color: colors.text, lineHeight: 20, marginBottom: 8 },
+    mediaRow: { marginBottom: 8 },
+    mediaImage: { width: 140, height: 140, borderRadius: 8, marginRight: 8 },
+    postActions: { flexDirection: 'row', gap: 20, marginTop: 4 },
+    actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    actionText: { fontSize: 12, color: colors.textMuted },
+    fab: { position: 'absolute', bottom: 24, right: 24, width: 54, height: 54, borderRadius: 27, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', elevation: 4 },
+    modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+    modalCard: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
+    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+    modalTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+    composeInput: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, color: colors.text, borderRadius: 8, padding: 12, minHeight: 90, textAlignVertical: 'top', fontSize: 14, marginBottom: 12 },
+    composeImagePreview: { width: 70, height: 70, borderRadius: 8, marginRight: 8 },
+    attachButton: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 },
+    attachButtonText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
+    submitButton: { backgroundColor: colors.primary, borderRadius: 8, padding: 14, alignItems: 'center', marginBottom: 10 },
+    submitButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+    commentRow: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+    commentAuthor: { fontSize: 12, fontWeight: '700', color: colors.text, marginBottom: 2 },
+    commentText: { fontSize: 13, color: colors.textMuted },
+    commentInputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+    commentInput: { flex: 1, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, color: colors.text, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, fontSize: 14 }
+  })
+}
