@@ -30,12 +30,14 @@ function InteractiveSurface({
   children,
   style,
   onPress,
-  accessibilityLabel
+  accessibilityLabel,
+  accessibilityState
 }: {
   children: any
   style: any
   onPress?: () => void
   accessibilityLabel?: string
+  accessibilityState?: { selected?: boolean }
 }) {
   const scale = useRef(new Animated.Value(1)).current
   const animate = (toValue: number) => {
@@ -58,6 +60,7 @@ function InteractiveSurface({
         onHoverOut={() => animate(1)}
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={accessibilityLabel}
+        accessibilityState={accessibilityState}
       >
         {children}
       </Pressable>
@@ -449,7 +452,8 @@ export default function HomeScreen() {
     hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos'
   }).split(':')[0])
   const greeting = localHour < 12 ? 'Good morning,' : localHour < 17 ? 'Good afternoon,' : 'Good evening,'
-  const nowMinutes = localHour * 60 + currentDate.getMinutes()
+  const localMinute = Number(currentDate.toLocaleTimeString('en-GB', { minute: '2-digit', timeZone: 'Africa/Lagos' }))
+  const nowMinutes = localHour * 60 + localMinute
   const nextClass = todayClasses.find((entry) => timeToMinutes(entry.endTime) > nowMinutes) || null
   const nextClassStarts = nextClass ? timeToMinutes(nextClass.startTime) : Number.NaN
   const nextClassEnds = nextClass ? timeToMinutes(nextClass.endTime) : Number.NaN
@@ -545,18 +549,17 @@ export default function HomeScreen() {
             const group = groups.find((item) => item.type === type)
             const label = type === 'school' ? 'Campus' : type === 'cohort' ? 'Cohort' : type === 'faculty' ? 'Faculty' : 'Department'
             return (
-            <TouchableOpacity
+            <InteractiveSurface
             key={type}
             style={[styles.networkItem, scope === (type === 'school' ? 'campus' : type) && styles.networkItemActive]}
             onPress={() => { setActiveGroup(null); setScope(type === 'school' ? 'campus' : type) }}
-            accessibilityRole="button"
             accessibilityState={{ selected: scope === (type === 'school' ? 'campus' : type) }}
             accessibilityLabel={`View ${label} community`}
             >
             <Text style={[styles.networkLabel, scope === (type === 'school' ? 'campus' : type) && styles.networkLabelActive]}>{label}</Text>
             <Text style={[styles.networkValue, scope === (type === 'school' ? 'campus' : type) && styles.networkValueActive]} numberOfLines={2}>{group?.name || 'Not available'}</Text>
             {scope === (type === 'school' ? 'campus' : type) && <View style={styles.networkActiveMark} />}
-            </TouchableOpacity>
+            </InteractiveSurface>
             )
             })}
             </View>
@@ -573,10 +576,10 @@ export default function HomeScreen() {
             { key: 'department', label: 'Department', icon: 'people-outline' },
             { key: 'cohort', label: 'My cohort', icon: 'chatbubbles-outline' },
             ] as const).map((item) => (
-            <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }} accessibilityRole="button" accessibilityState={{ selected: scope === item.key }}>
+            <InteractiveSurface key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }} accessibilityState={{ selected: scope === item.key }}>
             <Ionicons name={item.icon as any} size={15} color={scope === item.key ? '#fff' : colors.textMuted} />
             <Text style={[styles.scopeChipText, scope === item.key && styles.scopeChipTextActive]}>{item.label}</Text>
-            </TouchableOpacity>
+            </InteractiveSurface>
             ))}
             </ScrollView>
             
