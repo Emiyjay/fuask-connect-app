@@ -44,20 +44,40 @@ function RootNavigator() {
 
       try {
         if (Platform.OS === 'web') {
+          let csrfResponse
           try {
-            const csrfResponse = await api.get('/auth/csrf')
-            const csrfToken = csrfResponse.data?.csrfToken
-            if (typeof csrfToken !== 'string' || csrfToken.length < 32) {
-              throw new Error('Browser session did not provide a valid CSRF token.')
+            csrfResponse = await api.get('/auth/csrf')
+          } catch (error: any) {
+            const status = error.response?.status
+            if (status === 401 || status === 403) {
+              await authStorage.clearSession()
+              if (!isPublicRoute) router.replace('/login')
             }
-            await authStorage.setCsrfToken(csrfToken)
+            // Network and server failures are transient: preserve the current
+            // route and do not erase in-memory session state.
+            return
+          }
 
+          const csrfToken = csrfResponse.data?.csrfToken
+          if (typeof csrfToken !== 'string' || csrfToken.length < 32) {
+            // Treat a malformed response as a protocol failure, not proof that
+            // the user's authenticated session has expired.
+            return
+          }
+
+          await authStorage.setCsrfToken(csrfToken)
+
+          try {
             const response = await api.get('/auth/me')
             if (response.data?.data) await authStorage.saveUser(response.data.data)
             if (isPublicRoute) router.replace('/home')
           } catch (error: any) {
-            await authStorage.clearSession()
-            if (!isPublicRoute) router.replace('/login')
+            const status = error.response?.status
+            if (status === 401 || status === 403) {
+              await authStorage.clearSession()
+              if (!isPublicRoute) router.replace('/login')
+            }
+            // Keep the route and cached in-memory profile on transient errors.
           }
           return
         }
