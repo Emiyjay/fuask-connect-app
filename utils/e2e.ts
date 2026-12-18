@@ -179,9 +179,8 @@ export function decryptV2Envelope(
 ) {
   const envelope = message.envelopes?.find(item => item.deviceId === myDeviceId)
   if (!envelope) return null
-  const senderKey = message.senderId.toString() === myUserId
-    ? myPublicKey
-    : senderDeviceKeys.find(key => key.deviceId === message.senderDeviceId)?.publicKey
+  const senderKey = senderDeviceKeys.find(key => key.deviceId === message.senderDeviceId)?.publicKey
+    || (message.senderId.toString() === myUserId ? myPublicKey : undefined)
   if (!senderKey) return null
   return decryptMessage(envelope.ciphertext, envelope.nonce, senderKey, mySecretKey)
 }
