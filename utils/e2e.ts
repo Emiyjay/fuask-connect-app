@@ -78,8 +78,8 @@ export async function ensureKeysRegistered(token: string | null | undefined, use
   if (Platform.OS === 'web') {
     throw new Error('Browser device registration is disabled until secure browser key storage is implemented.')
   }
-  const { publicKey } = await getOrCreateKeyPair()
-  const deviceId = await getOrCreateDeviceId()
+  const { publicKey } = await getOrCreateKeyPair(userId, token)
+  const deviceId = await getOrCreateDeviceId(userId)
   const headers = await authStorage.getAuthHeaders(token)
 
   // Preserve the legacy v1 key without overwriting it. A 409 means this
@@ -150,13 +150,14 @@ function encryptForDevice(plaintext: string, recipientPublicKey: string, senderS
 export async function createV2MessagePayload(
   receiverId: string,
   plaintext: string,
-  token?: string | null
+  token: string | null | undefined,
+  senderUserId: string
 ) {
   if (Platform.OS === 'web') {
     throw new Error('Browser v2 messaging is disabled until its WebCrypto/IndexedDB adapter is implemented.')
   }
-  const identity = await ensureKeysRegistered(token)
-  const pair = await getOrCreateKeyPair()
+  const identity = await ensureKeysRegistered(token, senderUserId)
+  const pair = await getOrCreateKeyPair(senderUserId, token)
   const [senderSet, recipientSet] = await Promise.all([
     getDeviceKeySet(null, token),
     getDeviceKeySet(receiverId, token)
