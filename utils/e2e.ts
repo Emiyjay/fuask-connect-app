@@ -11,39 +11,70 @@ const PUBLIC_KEY_STORE = 'e2e_public_key'
 const DEVICE_ID_STORE = 'e2e_device_id'
 const publicKeyCache: Record<string, string> = {}
 
-export async function getOrCreateKeyPair() {
+function accountKey(userId: string, suffix: string) {
+  if (!/^[a-fA-F0-9]{24}$/.test(userId)) {
+    throw new Error('A valid authenticated account ID is required for device key storage.')
+  }
+  return `fuask_e2e_${userId.toLowerCase()}_${suffix}`
+}
+
+export async function getOrCreateKeyPair(userId: string, token?: string | null) {
   if (Platform.OS === 'web') {
     throw new Error('End-to-end messaging is not enabled in this browser yet. Your private key has not been stored in browser storage.')
   }
-  const secretKey = await SecureStore.getItemAsync(SECRET_KEY_STORE)
-  const publicKey = await SecureStore.getItemAsync(PUBLIC_KEY_STORE)
+  const secretStoreKey = accountKey(userId, 'secret_key')
+  const publicStoreKey = accountKey(userId, 'public_key')
+  const secretKey = await SecureStore.getItemAsync(secretStoreKey)
+  const publicKey = await SecureStore.getItemAsync(publicStoreKey)
   if (secretKey && publicKey) return { secretKey, publicKey }
   if (secretKey || publicKey) {
-    throw new Error('Secure messaging key storage is incomplete. The existing key was preserved; use the verified recovery process before continuing.')
+    throw new Error('This account has incomplete secure messaging key storage. Existing key material was preserved; use verified recovery before continuing.')
   }
+
+  // Migrate the old app-wide key only when the server confirms it belongs to
+  // this account. Never reuse one account's private key for another login.
+  let serverLegacyPublicKey: string | null = null
+  try {
+    const response = await api.get(`/messages/public-key/${encodeURIComponent(userId)}`, {
+      headers: await authStorage.getAuthHeaders(token)
+    })
+    serverLegacyPublicKey = response.data?.data?.publicKey || null
+  } catch (error: any) {
+    if (error?.response?.status !== 404) throw error
+  }
+
+  const legacySecret = await SecureStore.getItemAsync(SECRET_KEY_STORE)
+  const legacyPublic = await SecureStore.getItemAsync(PUBLIC_KEY_STORE)
+  if (serverLegacyPublicKey && legacySecret && legacyPublic && serverLegacyPublicKey === legacyPublic) {
+    await SecureStore.setItemAsync(secretStoreKey, legacySecret)
+    await SecureStore.setItemAsync(publicStoreKey, legacyPublic)
+    return { secretKey: legacySecret, publicKey: legacyPublic }
+  }
+
   const pair = nacl.box.keyPair()
   const next = { secretKey: encodeBase64(pair.secretKey), publicKey: encodeBase64(pair.publicKey) }
-  await SecureStore.setItemAsync(SECRET_KEY_STORE, next.secretKey)
-  await SecureStore.setItemAsync(PUBLIC_KEY_STORE, next.publicKey)
+  await SecureStore.setItemAsync(secretStoreKey, next.secretKey)
+  await SecureStore.setItemAsync(publicStoreKey, next.publicKey)
   return next
 }
 
-export async function getOrCreateDeviceId() {
+export async function getOrCreateDeviceId(userId: string) {
   if (Platform.OS === 'web') {
     throw new Error('Browser device identity is unavailable until the WebCrypto/IndexedDB adapter is approved.')
   }
-  const existing = await SecureStore.getItemAsync(DEVICE_ID_STORE)
+  const storeKey = accountKey(userId, 'device_id')
+  const existing = await SecureStore.getItemAsync(storeKey)
   if (existing && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) return existing
   if (existing) {
     throw new Error('Stored device identity is invalid. It was preserved for recovery instead of being overwritten.')
   }
   const bytes = nacl.randomBytes(24)
-  const deviceId = encodeBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
-  await SecureStore.setItemAsync(DEVICE_ID_STORE, deviceId)
+  const deviceId = encodeBase64(bytes).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
+  await SecureStore.setItemAsync(storeKey, deviceId)
   return deviceId
 }
 
-export async function ensureKeysRegistered(token?: string | null) {
+export async function ensureKeysRegistered(token: string | null | undefined, userId: string) {
   if (Platform.OS === 'web') {
     throw new Error('Browser device registration is disabled until secure browser key storage is implemented.')
   }
