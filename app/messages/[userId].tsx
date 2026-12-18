@@ -38,7 +38,7 @@ export default function ConversationScreen() {
   }
 
   const loadThread = useCallback(async () => {
-    const token = await getToken(); if (!token || !userId) return
+    const token = await getToken(); if ((!token && Platform.OS !== 'web') || !userId) return
     const pair = await getOrCreateKeyPair()
     await ensureKeysRegistered(token)
 
@@ -51,7 +51,7 @@ export default function ConversationScreen() {
     const theirPublicKey = await getTheirPublicKey(userId, token)
     if (!theirPublicKey) { setSecureReady(false); return }
     setSecureReady(true)
-    const res = await api.get(`/messages/${userId}`, { headers: { Authorization: `Bearer ${token}` } })
+    const res = await api.get(`/messages/${userId}`, { headers: await authStorage.getAuthHeaders(token) })
     const raw: Message[] = res.data.data || []
     setMessages(raw.map(message => {
       const mine = message.senderId.toString() === myId
@@ -76,7 +76,7 @@ export default function ConversationScreen() {
 
   async function handleBlock() {
     if (!userId || blockLoading) return
-    const token = await getToken(); if (!token) return
+    const token = await getToken(); if (!token && Platform.OS !== 'web') return
     setActionsOpen(false)
     const action = blocked ? 'unblock' : 'block'
     Alert.alert(
@@ -91,11 +91,11 @@ export default function ConversationScreen() {
             setBlockLoading(true)
             try {
               if (action === 'block') {
-                await api.post(`/messages/${userId}/block`, {}, { headers: { Authorization: `Bearer ${token}` } })
+                await api.post(`/messages/${userId}/block`, {}, { headers: await authStorage.getAuthHeaders(token) })
                 setBlocked(true)
                 Alert.alert('User blocked', 'Messages from this user will remain blocked until you unblock them.')
               } else {
-                await api.delete(`/messages/${userId}/block`, { headers: { Authorization: `Bearer ${token}` } })
+                await api.delete(`/messages/${userId}/block`, { headers: await authStorage.getAuthHeaders(token) })
                 setBlocked(false)
                 Alert.alert('User unblocked', 'You can message this user again.')
               }
@@ -120,13 +120,13 @@ export default function ConversationScreen() {
 
   async function submitReport() {
     if (!reportMessage || !userId || !reportContent.trim() || reporting) return
-    const token = await getToken(); if (!token) return
+    const token = await getToken(); if (!token && Platform.OS !== 'web') return
     setReporting(true)
     try {
       await api.post(`/messages/${reportMessage._id}/report`, {
         disclosedContent: reportContent.trim(),
         reason: reportReason.trim()
-      }, { headers: { Authorization: `Bearer ${token}` } })
+      }, { headers: await authStorage.getAuthHeaders(token) })
       setReportOpen(false)
       setReportMessage(null)
       setReportContent('')
@@ -140,7 +140,7 @@ export default function ConversationScreen() {
 
   async function handleSend() {
     const value = text.trim(); if (!value || !userId || sending) return
-    const token = await getToken(); if (!token) return
+    const token = await getToken(); if (!token && Platform.OS !== 'web') return
     setSending(true)
     try {
       const pair = await getOrCreateKeyPair()
@@ -148,7 +148,7 @@ export default function ConversationScreen() {
       const theirPublicKey = await getTheirPublicKey(userId, token)
       if (!theirPublicKey) throw new Error('This user has not enabled secure messaging yet.')
       const encrypted = encryptForBoth(value, theirPublicKey, pair.publicKey, pair.secretKey)
-      await api.post('/messages', { receiverId: userId, ...encrypted }, { headers: { Authorization: `Bearer ${token}` } })
+      await api.post('/messages', { receiverId: userId, ...encrypted }, { headers: await authStorage.getAuthHeaders(token) })
       setText('')
       await loadThread()
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
