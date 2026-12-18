@@ -33,8 +33,10 @@ async function createOrLoadKeyPair(userId: string, token?: string | null) {
     throw new Error('This account has incomplete secure messaging key storage. Existing key material was preserved; use verified recovery before continuing.')
   }
 
-  // Migrate the old app-wide key only when the server confirms it belongs to
-  // this account. Never reuse one account's private key for another login.
+  // The former app-wide key was not scoped to an account. A matching server
+  // public key proves registration, but cannot prove that the private key was
+  // never shared with another account on this installation. Do not silently
+  // copy that key into an account-scoped slot.
   let serverLegacyPublicKey: string | null = null
   try {
     const response = await api.get(`/messages/public-key/${encodeURIComponent(userId)}`, {
@@ -44,16 +46,8 @@ async function createOrLoadKeyPair(userId: string, token?: string | null) {
   } catch (error: any) {
     if (error?.response?.status !== 404) throw error
   }
-
-  const legacySecret = await SecureStore.getItemAsync(SECRET_KEY_STORE)
-  const legacyPublic = await SecureStore.getItemAsync(PUBLIC_KEY_STORE)
   if (serverLegacyPublicKey) {
-    if (!legacySecret || !legacyPublic || serverLegacyPublicKey !== legacyPublic) {
-      throw new Error('This account has an existing server-registered messaging key, but its matching local private key could not be verified. Existing history and key material were preserved; restore the original device backup or complete verified recovery before creating a replacement key.')
-    }
-    await SecureStore.setItemAsync(secretStoreKey, legacySecret)
-    await SecureStore.setItemAsync(publicStoreKey, legacyPublic)
-    return { secretKey: legacySecret, publicKey: legacyPublic }
+    throw new Error('This account has a previously registered messaging key from the older shared-key system. Its private key cannot be safely assigned to this account automatically. Existing key material and message history were not changed; use the verified account-key migration process before continuing.')
   }
 
   const pair = nacl.box.keyPair()
