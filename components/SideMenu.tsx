@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal, Alert } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import api from '../config/api'
 import { authStorage } from '../utils/authStorage'
+import { logoutCurrentSession } from '../utils/logout'
 
 const GREEN = '#1a7a3c'
 const WIDTH = Dimensions.get('window').width * 0.78
@@ -30,16 +30,13 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
   }, [visible])
 
   async function handleLogout() {
-    const token = await authStorage.getToken()
-    try {
-      if (token) await api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } })
-    } catch {
-      // Always clear this device's session, even if the network is unavailable.
-    } finally {
-      await authStorage.clearSession()
-      onClose()
-      router.replace('/login')
+    const loggedOut = await logoutCurrentSession()
+    if (!loggedOut) {
+      Alert.alert('Logout not completed', 'FUASK Connect could not revoke this browser session. Check your connection and try again.')
+      return
     }
+    onClose()
+    router.replace('/login')
   }
 
   if (!visible) return null

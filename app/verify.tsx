@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Platform } from 'react-native'
 import { Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import api from '../config/api'
@@ -24,9 +25,14 @@ export default function VerifyScreen() {
     setLoading(true)
     try {
       const response = await api.post('/auth/verify', { email, otp })
-      const { token, data } = response.data
-      if (!token || !data) throw new Error('Verification succeeded but no session was returned.')
-      await authStorage.saveSession(token, data)
+      const { token, csrfToken, data } = response.data
+      if (!data) throw new Error('Verification succeeded but no session was returned.')
+      if (Platform.OS === 'web') {
+        await authStorage.saveBrowserSession(csrfToken, data)
+      } else {
+        if (!token) throw new Error('Verification succeeded but no native session token was returned.')
+        await authStorage.saveSession(token, data)
+      }
       router.replace('/home')
     } catch (error: any) {
       const message = error.response?.data?.error || error.message || 'Verification failed. Check your connection.'

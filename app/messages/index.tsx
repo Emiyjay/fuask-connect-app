@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Modal, TextInput } from 'react-native'
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Modal, TextInput, Platform } from 'react-native'
 import { useRouter } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 import { ensureKeysRegistered } from '../../utils/e2e'
@@ -22,16 +22,20 @@ export default function ConversationsListScreen() {
   const [searching, setSearching] = useState(false)
 
   const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+    if (Platform.OS === 'web') return null
+    const token = await authStorage.getToken()
     if (!token) { router.replace('/login'); return null }
     return token
   }
 
   const loadConversations = useCallback(async () => {
-    const token = await getToken(); if (!token) return
+    const token = await getToken(); if (!token && Platform.OS !== 'web') return
     try {
-      await ensureKeysRegistered(token)
-      const res = await api.get('/messages/conversations', { headers: { Authorization: `Bearer ${token}` } })
+      const currentUser = await authStorage.getUser<any>()
+      const accountId = currentUser?.id || currentUser?._id
+      if (!accountId) throw new Error('The authenticated account could not be identified for secure device registration.')
+      await ensureKeysRegistered(token, String(accountId))
+      const res = await api.get('/messages/conversations', { headers: await authStorage.getAuthHeaders(token) })
       setConversations(res.data.data || [])
     } catch { Alert.alert('Error', 'Could not load your messages.') }
   }, [])
@@ -52,10 +56,10 @@ export default function ConversationsListScreen() {
   useEffect(() => {
     const timer = setTimeout(async () => {
       if (query.trim().length < 2) { setUsers([]); return }
-      const token = await getToken(); if (!token) return
+      const token = await getToken(); if (!token && Platform.OS !== 'web') return
       setSearching(true)
       try {
-        const res = await api.get(`/message-directory/search?q=${encodeURIComponent(query.trim())}`, { headers: { Authorization: `Bearer ${token}` } })
+        const res = await api.get(`/message-directory/search?q=${encodeURIComponent(query.trim())}`, { headers: await authStorage.getAuthHeaders(token) })
         setUsers(res.data.data || [])
       } catch { setUsers([]) } finally { setSearching(false) }
     }, 350)

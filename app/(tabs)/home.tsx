@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { ensureKeysRegistered } from '../../utils/crypto'
 import {
   AppState, View, Text, StyleSheet, TouchableOpacity, FlatList, Image, Animated,
   ActivityIndicator, RefreshControl, Modal, TextInput, ScrollView, Alert
@@ -266,16 +265,6 @@ export default function HomeScreen() {
   }, [getToken])
 
   useEffect(() => {
-    authStorage.getToken().then((token) => {
-      if (token) {
-        ensureKeysRegistered(token).catch((error) => {
-          console.warn('Key registration failed:', error)
-        })
-      }
-    }).catch((error) => {
-      console.warn('Could not check session:', error)
-    })
-
     loadHome(scope)
     loadDashboardIntelligence()
 
