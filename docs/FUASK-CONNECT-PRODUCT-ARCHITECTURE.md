@@ -219,7 +219,8 @@ Do not display these as live dashboard metrics until telemetry is implemented, d
 - The messaging implementation includes a native multi-device v2 envelope path and a separate legacy crypto module.
 - The v2 design document explicitly states that production approval is blocked by key verification UX, context binding, independent cryptographic review, device recovery and staging tests.
 - Browser end-to-end messaging is deliberately disabled pending a reviewed browser key-storage implementation.
-- The Home screen currently imports `ensureKeysRegistered` from `utils/crypto.ts`; that module maintains an app-wide key slot separate from account-scoped `utils/e2e.ts`. This duplicate registration path is a security consolidation blocker and must not be treated as the approved v2 key lifecycle.
+- The Home screen's automatic call to the legacy `utils/crypto.ts` registration path has been removed. The legacy module remains in the repository and all remaining import/call sites still require a complete audit before retirement.
+- V2 device registration now uses only `/messages/device-keys`; the account-wide `/messages/public-key` write is not part of the v2 registration path. The legacy endpoint remains read-only for migration detection and historical compatibility.
 - The frontend security work is in a draft pull request. Coordinated backend changes are also draft; this document does not imply either has been merged or deployed.
 
 ## 11. Definition of done for every feature
