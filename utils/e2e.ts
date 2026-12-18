@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 import { authStorage } from './authStorage'
 import api from '../config/api'
+import { getLegacyKeyMigrationAction } from './legacyKeyMigration'
 
 const SECRET_KEY_STORE = 'e2e_secret_key'
 const PUBLIC_KEY_STORE = 'e2e_public_key'
@@ -46,7 +47,7 @@ async function createOrLoadKeyPair(userId: string, token?: string | null) {
   } catch (error: any) {
     if (error?.response?.status !== 404) throw error
   }
-  if (serverLegacyPublicKey) {
+  if (getLegacyKeyMigrationAction(serverLegacyPublicKey) === 'require-recovery') {
     throw new Error('This account has a previously registered messaging key from the older shared-key system. Its private key cannot be safely assigned to this account automatically. Existing key material and message history were not changed; use the verified account-key migration process before continuing.')
   }
 
