@@ -81,8 +81,10 @@ export type DeviceKeySet = {
   data: PublicDeviceKey[]
 }
 
-export async function getDeviceKeySet(userId: string | null, token?: string | null): Promise<DeviceKeySet> {
-  const path = userId ? `/messages/device-keys/user/${encodeURIComponent(userId)}` : '/messages/device-keys'
+export async function getDeviceKeySet(userId: string | null, token?: string | null, includeRevoked = false): Promise<DeviceKeySet> {
+  const path = userId
+    ? `/messages/device-keys/user/${encodeURIComponent(userId)}${includeRevoked ? '?includeRevoked=true' : ''}`
+    : '/messages/device-keys'
   const response = await api.get(path, { headers: await authStorage.getAuthHeaders(token) })
   const revision = response.data?.revision
   const data = response.data?.data
@@ -120,11 +122,12 @@ export async function createV2MessagePayload(
   if (!senderSet.data.length || !recipientSet.data.length) {
     throw new Error('Both accounts need an active registered device before secure messaging can begin.')
   }
-  const senderDevice = senderSet.data.find(key => key.deviceId === identity.deviceId && key.status !== 'revoked')
+  const activeSenderKeys = senderSet.data.filter(key => key.status === 'active')
+  const senderDevice = activeSenderKeys.find(key => key.deviceId === identity.deviceId)
   if (!senderDevice || senderDevice.publicKey !== pair.publicKey) {
     throw new Error('This installation is not an active registered messaging device.')
   }
-  const keys = [...senderSet.data, ...recipientSet.data]
+  const keys = [...activeSenderKeys, ...recipientSet.data]
   if (keys.length > 20) {
     throw new Error('This conversation has more than 20 active devices. Contact support before sending.')
   }
