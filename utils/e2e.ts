@@ -51,9 +51,14 @@ export async function ensureKeysRegistered(token?: string | null) {
   const deviceId = await getOrCreateDeviceId()
   const headers = await authStorage.getAuthHeaders(token)
 
-  // Preserve the v1 public-key registration for legacy conversations. A conflict
-  // is not bypassed: it signals a legacy key mismatch requiring verified recovery.
-  await api.put('/messages/public-key', { publicKey }, { headers })
+  // Preserve the legacy v1 key without overwriting it. A 409 means this
+  // installation has a different key from the account's historical v1 key;
+  // v2 device registration can proceed without destroying that history.
+  try {
+    await api.put('/messages/public-key', { publicKey }, { headers })
+  } catch (error: any) {
+    if (error?.response?.status !== 409) throw error
+  }
   await api.post('/messages/device-keys', {
     deviceId,
     protocol: 'nacl-box-v1',
