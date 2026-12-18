@@ -39,8 +39,8 @@ export default function ConversationScreen() {
 
   const loadThread = useCallback(async () => {
     const token = await getToken(); if ((!token && Platform.OS !== 'web') || !userId) return
-    const pair = await getOrCreateKeyPair()
-    await ensureKeysRegistered(token)
+    const pair = await getOrCreateKeyPair(myId || '', token)
+    await ensureKeysRegistered(token, myId || '')
 
     try {
       const blockRes = await api.get(`/messages/${userId}/block`, { headers: await authStorage.getAuthHeaders(token) })
@@ -52,7 +52,7 @@ export default function ConversationScreen() {
       getTheirPublicKey(userId, token).catch(() => null),
       getDeviceKeySet(null, token),
       getDeviceKeySet(userId, token, true).catch(() => ({ revision: 0, data: [] })),
-      getOrCreateDeviceId()
+      getOrCreateDeviceId(myId || '')
     ])
     const senderKeys = peerSet.data
     const ownDeviceActive = ownSet.data.some(key => key.deviceId === deviceId && key.status === 'active')
@@ -164,7 +164,7 @@ export default function ConversationScreen() {
     const token = await getToken(); if (!token && Platform.OS !== 'web') return
     setSending(true)
     try {
-      const payload = await createV2MessagePayload(userId, value, token)
+      const payload = await createV2MessagePayload(userId, value, token, myId || '')
       await api.post('/messages/v2', payload, { headers: await authStorage.getAuthHeaders(token) })
       setText('')
       await loadThread()
