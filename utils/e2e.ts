@@ -1,6 +1,6 @@
 import 'react-native-get-random-values'
 import nacl from 'tweetnacl'
-import { encodeBase64 } from 'tweetnacl-util'
+import { encodeBase64, decodeBase64, decodeUTF8, encodeUTF8 } from 'tweetnacl-util'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 import { authStorage } from './authStorage'
@@ -163,7 +163,7 @@ export async function getDeviceKeySet(userId: string | null, token?: string | nu
   return { revision, data }
 }
 
-import { encryptForDevice, decryptMessage, decryptV2Envelope } from './e2eCrypto'
+import { encryptForDevice } from './e2eCrypto'
 export { decryptMessage, decryptV2Envelope } from './e2eCrypto'
 
 export async function createV2MessagePayload(
@@ -239,11 +239,3 @@ export function encryptForBoth(plaintext: string, theirPublicKeyB64: string, myP
   }
 }
 
-export function decryptMessage(ciphertextB64: string, nonceB64: string, theirPublicKeyB64: string, mySecretKeyB64: string) {
-  try {
-    const opened = nacl.box.open(decodeBase64(ciphertextB64), decodeBase64(nonceB64), decodeBase64(theirPublicKeyB64), decodeBase64(mySecretKeyB64))
-    return opened ? encodeUTF8(opened) : null
-  } catch {
-    return null
-  }
-}
