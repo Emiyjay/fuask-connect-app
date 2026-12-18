@@ -10,6 +10,8 @@ const SECRET_KEY_STORE = 'e2e_secret_key'
 const PUBLIC_KEY_STORE = 'e2e_public_key'
 const DEVICE_ID_STORE = 'e2e_device_id'
 const publicKeyCache: Record<string, string> = {}
+const keyPairPromises: Record<string, Promise<{ secretKey: string; publicKey: string }>> = {}
+const deviceIdPromises: Record<string, Promise<string>> = {}
 
 function accountKey(userId: string, suffix: string) {
   if (!/^[a-fA-F0-9]{24}$/.test(userId)) {
@@ -18,7 +20,7 @@ function accountKey(userId: string, suffix: string) {
   return `fuask_e2e_${userId.toLowerCase()}_${suffix}`
 }
 
-export async function getOrCreateKeyPair(userId: string, token?: string | null) {
+async function createOrLoadKeyPair(userId: string, token?: string | null) {
   if (Platform.OS === 'web') {
     throw new Error('End-to-end messaging is not enabled in this browser yet. Your private key has not been stored in browser storage.')
   }
@@ -58,7 +60,18 @@ export async function getOrCreateKeyPair(userId: string, token?: string | null) 
   return next
 }
 
-export async function getOrCreateDeviceId(userId: string) {
+export function getOrCreateKeyPair(userId: string, token?: string | null) {
+  const key = userId.toLowerCase()
+  if (!keyPairPromises[key]) {
+    keyPairPromises[key] = createOrLoadKeyPair(userId, token).catch(error => {
+      delete keyPairPromises[key]
+      throw error
+    })
+  }
+  return keyPairPromises[key]
+}
+
+async function createOrLoadDeviceId(userId: string) {
   if (Platform.OS === 'web') {
     throw new Error('Browser device identity is unavailable until the WebCrypto/IndexedDB adapter is approved.')
   }
@@ -72,6 +85,17 @@ export async function getOrCreateDeviceId(userId: string) {
   const deviceId = encodeBase64(bytes).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
   await SecureStore.setItemAsync(storeKey, deviceId)
   return deviceId
+}
+
+export function getOrCreateDeviceId(userId: string) {
+  const key = userId.toLowerCase()
+  if (!deviceIdPromises[key]) {
+    deviceIdPromises[key] = createOrLoadDeviceId(userId).catch(error => {
+      delete deviceIdPromises[key]
+      throw error
+    })
+  }
+  return deviceIdPromises[key]
 }
 
 export async function ensureKeysRegistered(token: string | null | undefined, userId: string) {
