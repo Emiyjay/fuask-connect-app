@@ -6,7 +6,7 @@ Status: initial native v2 client and backend support are implemented on coordina
 
 - Backend stores versioned nacl-box-v1 multi-device envelopes and validates the complete active device set against transactional revision fences.
 - Native clients now create account-scoped SecureStore key pairs and stable per-account installation IDs, register device public keys, encrypt a separate envelope for every active sender and recipient device, and dispatch reads by message version.
-- Legacy v1 message fields and the legacy public key are retained. Existing app-wide keys are copied into account-scoped storage only when the server confirms that the public key belongs to the currently authenticated account. A mismatched legacy key is never overwritten.
+- Legacy v1 message fields and the legacy public key are retained. Automatic migration of any existing app-wide key is blocked: a matching server public key cannot prove that the local private key was never shared across accounts. Accounts with a registered legacy public key require a separately verified migration/recovery flow. New device keys are created only when no legacy server key is registered.
 - Revoked public keys can be retrieved for historical decryption, but revoked devices are excluded from new outgoing envelopes.
 - Browser messaging remains deliberately disabled. No browser private key is written to Web Storage.
 - This is an initial compatibility implementation, not a completed audited cryptographic protocol. It does not yet provide forward secrecy, post-quantum security, authenticated key verification, cryptographic context binding, or recovery for lost devices. Do not enable production v2 messaging until these gaps are resolved and independently reviewed.
