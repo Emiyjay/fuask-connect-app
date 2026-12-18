@@ -31,7 +31,7 @@ export async function ensureKeysRegistered(token?: string | null) {
 
 export async function getTheirPublicKey(userId: string, token?: string | null) {
   if (publicKeyCache[userId]) return publicKeyCache[userId]
-  const res = await api.get(`/messages/public-key/${userId}`, { headers: { Authorization: `Bearer ${token}` } })
+  const res = await api.get(`/messages/public-key/${userId}`, { headers: await authStorage.getAuthHeaders(token) })
   const key = res.data?.data?.publicKey
   if (key) publicKeyCache[userId] = key
   return key || null
