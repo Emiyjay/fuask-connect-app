@@ -163,16 +163,8 @@ export async function getDeviceKeySet(userId: string | null, token?: string | nu
   return { revision, data }
 }
 
-function encryptForDevice(plaintext: string, recipientPublicKey: string, senderSecretKey: string) {
-  const nonce = nacl.randomBytes(nacl.box.nonceLength)
-  const ciphertext = nacl.box(
-    decodeUTF8(plaintext),
-    nonce,
-    decodeBase64(recipientPublicKey),
-    decodeBase64(senderSecretKey)
-  )
-  return { nonce: encodeBase64(nonce), ciphertext: encodeBase64(ciphertext) }
-}
+import { encryptForDevice, decryptMessage, decryptV2Envelope } from './e2eCrypto'
+export { decryptMessage, decryptV2Envelope } from './e2eCrypto'
 
 export async function createV2MessagePayload(
   receiverId: string,
@@ -223,33 +215,6 @@ export async function createV2MessagePayload(
     recipientDeviceKeySetVersion: recipientSet.revision,
     envelopes
   }
-}
-
-export function decryptV2Envelope(
-  message: {
-    senderId: string
-    senderDeviceId: string
-    senderKeyFingerprint: string
-    envelopes: Array<{ deviceId: string; keyFingerprint: string; nonce: string; ciphertext: string }>
-  },
-  myDeviceId: string,
-  myDeviceFingerprint: string,
-  mySecretKey: string,
-  senderDeviceKeys: PublicDeviceKey[]
-) {
-  const envelope = message.envelopes?.find(item => item.deviceId === myDeviceId)
-  if (!envelope || envelope.keyFingerprint !== myDeviceFingerprint) return null
-  if (!/^[a-f0-9]{64}$/.test(message.senderKeyFingerprint)) return null
-
-  // Envelope fingerprint identifies the recipient key; the message-level
-  // sender fingerprint independently identifies the sender's encryption key.
-  const senderKey = senderDeviceKeys.find(key =>
-    key.deviceId === message.senderDeviceId &&
-    key.protocol === 'nacl-box-v1' &&
-    key.fingerprint === message.senderKeyFingerprint
-  )
-  if (!senderKey) return null
-  return decryptMessage(envelope.ciphertext, envelope.nonce, senderKey.publicKey, mySecretKey)
 }
 
 export async function getTheirPublicKey(userId: string, token?: string | null) {
