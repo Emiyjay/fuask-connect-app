@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Platform } from 'react-native'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
 import { Link, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -24,8 +25,12 @@ export default function LoginScreen() {
     setLoading(true)
     try {
       const response = await api.post('/auth/login', { identifier, password })
-      const { token, data } = response.data
-      await authStorage.saveSession(token, data)
+      const { token, csrfToken, data } = response.data
+      if (Platform.OS === 'web') {
+        await authStorage.saveBrowserSession(csrfToken, data)
+      } else {
+        await authStorage.saveSession(token, data)
+      }
       router.replace('/home')
     } catch (error: any) {
       const message = error.response?.data?.error || 'Something went wrong. Check your connection.'
