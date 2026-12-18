@@ -53,6 +53,31 @@ test('v2 decrypt binds both the local recipient envelope and sender device finge
   assert.equal(decryptV2Envelope({ ...message, senderKeyFingerprint: fingerprint(8) }, 'recipient_device_identifier', fingerprint(5), encodeBase64(recipient.secretKey), senderDirectory), null)
   assert.equal(decryptV2Envelope(message, 'unknown_device_identifier', fingerprint(5), encodeBase64(recipient.secretKey), senderDirectory), null)
   assert.equal(decryptV2Envelope(message, 'recipient_device_identifier', fingerprint(5), encodeBase64(recipient.secretKey), []), null)
+
+  assert.equal(decryptV2Envelope(
+    { ...message, senderDeviceId: 'different_sender_device' },
+    'recipient_device_identifier',
+    fingerprint(5),
+    encodeBase64(recipient.secretKey),
+    senderDirectory
+  ), null)
+  assert.equal(decryptV2Envelope(
+    message,
+    'recipient_device_identifier',
+    fingerprint(5),
+    encodeBase64(recipient.secretKey),
+    [{ ...senderDirectory[0], protocol: 'unsupported-protocol' }]
+  ), null)
+  assert.equal(decryptV2Envelope(
+    { ...message, senderKeyFingerprint: 'not-a-fingerprint' },
+    'recipient_device_identifier',
+    fingerprint(5),
+    encodeBase64(recipient.secretKey),
+    senderDirectory
+  ), null)
+
+  const tampered = { ...message, envelopes: [{ ...message.envelopes[0], ciphertext: encrypted.ciphertext.slice(0, -4) + 'AAAA' }] }
+  assert.equal(decryptV2Envelope(tampered, 'recipient_device_identifier', fingerprint(5), encodeBase64(recipient.secretKey), senderDirectory), null)
 })
 
 test('legacy v1 box decryption remains compatible', () => {
