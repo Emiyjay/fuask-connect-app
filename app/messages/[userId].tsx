@@ -40,7 +40,7 @@ export default function ConversationScreen() {
   const loadThread = useCallback(async () => {
     const token = await getToken(); if ((!token && Platform.OS !== 'web') || !userId) return
     const pair = await getOrCreateKeyPair()
-    const identity = await ensureKeysRegistered(token)
+    await ensureKeysRegistered(token)
 
     try {
       const blockRes = await api.get(`/messages/${userId}/block`, { headers: await authStorage.getAuthHeaders(token) })
