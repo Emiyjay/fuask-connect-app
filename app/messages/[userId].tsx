@@ -51,11 +51,13 @@ export default function ConversationScreen() {
     const [theirPublicKey, ownSet, peerSet, deviceId] = await Promise.all([
       getTheirPublicKey(userId, token).catch(() => null),
       getDeviceKeySet(null, token),
-      getDeviceKeySet(userId, token).catch(() => ({ revision: 0, data: [] })),
+      getDeviceKeySet(userId, token, true).catch(() => ({ revision: 0, data: [] })),
       getOrCreateDeviceId()
     ])
     const senderKeys = peerSet.data
-    setSecureReady(Boolean(theirPublicKey || senderKeys.length))
+    const ownDeviceActive = ownSet.data.some(key => key.deviceId === deviceId && key.status === 'active')
+    const peerDeviceActive = senderKeys.some(key => key.status !== 'revoked')
+    setSecureReady(ownDeviceActive && peerDeviceActive)
     const res = await api.get(`/messages/${userId}`, { headers: await authStorage.getAuthHeaders(token) })
     const raw: Message[] = res.data.data || []
     setMessages(raw.map(message => {
