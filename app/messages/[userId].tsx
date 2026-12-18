@@ -4,10 +4,10 @@ import { useLocalSearchParams, useRouter, Stack } from 'expo-router'
 import { authStorage } from '../../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
-import { ensureKeysRegistered, getOrCreateKeyPair, getTheirPublicKey, encryptForBoth, decryptMessage } from '../../utils/e2e'
+import { ensureKeysRegistered, getOrCreateKeyPair, getTheirPublicKey, getDeviceKeySet, getOrCreateDeviceId, createV2MessagePayload, decryptV2Envelope, decryptMessage } from '../../utils/e2e'
 
 const GREEN = '#1a7a3c'
-type Message = { _id: string; senderId: string; receiverId: string; ciphertext: string; nonce: string; senderCiphertext?: string | null; senderNonce?: string | null; createdAt: string }
+type Message = { _id: string; senderId: string; receiverId: string; ciphertext?: string; nonce?: string; senderCiphertext?: string | null; senderNonce?: string | null; encryptionVersion?: number; senderDeviceId?: string; envelopes?: Array<{ deviceId: string; keyFingerprint: string; nonce: string; ciphertext: string }>; createdAt: string }
 type DisplayMessage = Message & { plainText: string; decryptionFailed?: boolean }
 
 export default function ConversationScreen() {
@@ -40,7 +40,7 @@ export default function ConversationScreen() {
   const loadThread = useCallback(async () => {
     const token = await getToken(); if ((!token && Platform.OS !== 'web') || !userId) return
     const pair = await getOrCreateKeyPair()
-    await ensureKeysRegistered(token)
+    const identity = await ensureKeysRegistered(token)
 
     try {
       const blockRes = await api.get(`/messages/${userId}/block`, { headers: await authStorage.getAuthHeaders(token) })
@@ -48,16 +48,35 @@ export default function ConversationScreen() {
     } catch {
       // Block status is auxiliary; the conversation can still load.
     }
-    const theirPublicKey = await getTheirPublicKey(userId, token)
-    if (!theirPublicKey) { setSecureReady(false); return }
-    setSecureReady(true)
+    const [theirPublicKey, ownSet, peerSet, deviceId] = await Promise.all([
+      getTheirPublicKey(userId, token).catch(() => null),
+      getDeviceKeySet(null, token),
+      getDeviceKeySet(userId, token).catch(() => ({ revision: 0, data: [] })),
+      getOrCreateDeviceId()
+    ])
+    const senderKeys = peerSet.data
+    setSecureReady(Boolean(theirPublicKey || senderKeys.length))
     const res = await api.get(`/messages/${userId}`, { headers: await authStorage.getAuthHeaders(token) })
     const raw: Message[] = res.data.data || []
     setMessages(raw.map(message => {
       const mine = message.senderId.toString() === myId
-      const cipher = mine ? message.senderCiphertext : message.ciphertext
-      const nonce = mine ? message.senderNonce : message.nonce
-      const plainText = cipher && nonce ? (mine ? decryptMessage(cipher, nonce, pair.publicKey, pair.secretKey) : decryptMessage(cipher, nonce, theirPublicKey, pair.secretKey)) : null
+      let plainText: string | null = null
+      if (message.encryptionVersion === 2 && message.senderDeviceId && Array.isArray(message.envelopes)) {
+        plainText = decryptV2Envelope(
+          message as Required<Pick<Message, 'senderId' | 'senderDeviceId' | 'envelopes'>>,
+          myId || '',
+          deviceId,
+          pair.publicKey,
+          pair.secretKey,
+          mine ? ownSet.data : senderKeys
+        )
+      } else {
+        const cipher = mine ? message.senderCiphertext : message.ciphertext
+        const nonce = mine ? message.senderNonce : message.nonce
+        plainText = cipher && nonce
+          ? (mine ? decryptMessage(cipher, nonce, pair.publicKey, pair.secretKey) : (theirPublicKey ? decryptMessage(cipher, nonce, theirPublicKey, pair.secretKey) : null))
+          : null
+      }
       return {
         ...message,
         plainText: plainText || 'Unable to decrypt this message on this device.',
@@ -143,12 +162,8 @@ export default function ConversationScreen() {
     const token = await getToken(); if (!token && Platform.OS !== 'web') return
     setSending(true)
     try {
-      const pair = await getOrCreateKeyPair()
-      await ensureKeysRegistered(token)
-      const theirPublicKey = await getTheirPublicKey(userId, token)
-      if (!theirPublicKey) throw new Error('This user has not enabled secure messaging yet.')
-      const encrypted = encryptForBoth(value, theirPublicKey, pair.publicKey, pair.secretKey)
-      await api.post('/messages', { receiverId: userId, ...encrypted }, { headers: await authStorage.getAuthHeaders(token) })
+      const payload = await createV2MessagePayload(userId, value, token)
+      await api.post('/messages/v2', payload, { headers: await authStorage.getAuthHeaders(token) })
       setText('')
       await loadThread()
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
