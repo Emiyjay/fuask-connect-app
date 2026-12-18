@@ -29,7 +29,7 @@ export default function ConversationsListScreen() {
   }
 
   const loadConversations = useCallback(async () => {
-    const token = await getToken(); if (!token) return
+    const token = await getToken(); if (!token && Platform.OS !== 'web') return
     try {
       await ensureKeysRegistered(token)
       const res = await api.get('/messages/conversations', { headers: await authStorage.getAuthHeaders(token) })
@@ -53,10 +53,10 @@ export default function ConversationsListScreen() {
   useEffect(() => {
     const timer = setTimeout(async () => {
       if (query.trim().length < 2) { setUsers([]); return }
-      const token = await getToken(); if (!token) return
+      const token = await getToken(); if (!token && Platform.OS !== 'web') return
       setSearching(true)
       try {
-        const res = await api.get(`/message-directory/search?q=${encodeURIComponent(query.trim())}`, { headers: { Authorization: `Bearer ${token}` } })
+        const res = await api.get(`/message-directory/search?q=${encodeURIComponent(query.trim())}`, { headers: await authStorage.getAuthHeaders(token) })
         setUsers(res.data.data || [])
       } catch { setUsers([]) } finally { setSearching(false) }
     }, 350)
