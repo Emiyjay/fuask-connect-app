@@ -1,6 +1,15 @@
 # FUASK Connect Messaging Key Version 2 — Design and Migration Gates
 
-Status: design only. No protocol, key records, user keys, or stored messages have been changed.
+Status: initial native v2 client and backend support are implemented on coordinated draft branches. The implementation is not approved for production: protocol context binding, key verification UX, cryptographic review, device recovery, and end-to-end staging tests remain outstanding.
+
+## 0. Current implementation status
+
+- Backend stores versioned nacl-box-v1 multi-device envelopes and validates the complete active device set against transactional revision fences.
+- Native clients now create account-scoped SecureStore key pairs and stable per-account installation IDs, register device public keys, encrypt a separate envelope for every active sender and recipient device, and dispatch reads by message version.
+- Legacy v1 message fields and the legacy public key are retained. Existing app-wide keys are copied into account-scoped storage only when the server confirms that the public key belongs to the currently authenticated account. A mismatched legacy key is never overwritten.
+- Revoked public keys can be retrieved for historical decryption, but revoked devices are excluded from new outgoing envelopes.
+- Browser messaging remains deliberately disabled. No browser private key is written to Web Storage.
+- This is an initial compatibility implementation, not a completed audited cryptographic protocol. It does not yet provide forward secrecy, post-quantum security, authenticated key verification, cryptographic context binding, or recovery for lost devices. Do not enable production v2 messaging until these gaps are resolved and independently reviewed.
 
 ## 1. Current implementation findings
 
