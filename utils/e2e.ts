@@ -104,14 +104,10 @@ export async function ensureKeysRegistered(token: string | null | undefined, use
   const deviceId = await getOrCreateDeviceId(userId)
   const headers = await authStorage.getAuthHeaders(token)
 
-  // Preserve the legacy v1 key without overwriting it. A 409 means this
-  // installation has a different key from the account's historical v1 key;
-  // v2 device registration can proceed without destroying that history.
-  try {
-    await api.put('/messages/public-key', { publicKey }, { headers })
-  } catch (error: any) {
-    if (error?.response?.status !== 409) throw error
-  }
+  // V2 devices are registered only through the device-key directory.
+  // Do not write the new device identity into the legacy account-wide v1 key
+  // endpoint: that endpoint cannot represent multiple independently scoped
+  // devices and could create misleading legacy identity state.
   const registered = await api.get('/messages/device-keys', { headers })
   const existing = (registered.data?.data || []).find((key: PublicDeviceKey) => key.deviceId === deviceId)
   if (existing) {
