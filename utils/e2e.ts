@@ -8,6 +8,7 @@ import api from '../config/api'
 
 const SECRET_KEY_STORE = 'e2e_secret_key'
 const PUBLIC_KEY_STORE = 'e2e_public_key'
+const DEVICE_ID_STORE = 'e2e_device_id'
 const publicKeyCache: Record<string, string> = {}
 
 export async function getOrCreateKeyPair() {
@@ -17,6 +18,9 @@ export async function getOrCreateKeyPair() {
   const secretKey = await SecureStore.getItemAsync(SECRET_KEY_STORE)
   const publicKey = await SecureStore.getItemAsync(PUBLIC_KEY_STORE)
   if (secretKey && publicKey) return { secretKey, publicKey }
+  if (secretKey || publicKey) {
+    throw new Error('Secure messaging key storage is incomplete. The existing key was preserved; use the verified recovery process before continuing.')
+  }
   const pair = nacl.box.keyPair()
   const next = { secretKey: encodeBase64(pair.secretKey), publicKey: encodeBase64(pair.publicKey) }
   await SecureStore.setItemAsync(SECRET_KEY_STORE, next.secretKey)
@@ -24,9 +28,143 @@ export async function getOrCreateKeyPair() {
   return next
 }
 
+export async function getOrCreateDeviceId() {
+  if (Platform.OS === 'web') {
+    throw new Error('Browser device identity is unavailable until the WebCrypto/IndexedDB adapter is approved.')
+  }
+  const existing = await SecureStore.getItemAsync(DEVICE_ID_STORE)
+  if (existing && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) return existing
+  if (existing) {
+    throw new Error('Stored device identity is invalid. It was preserved for recovery instead of being overwritten.')
+  }
+  const bytes = nacl.randomBytes(24)
+  const deviceId = encodeBase64(bytes).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
+  await SecureStore.setItemAsync(DEVICE_ID_STORE, deviceId)
+  return deviceId
+}
+
 export async function ensureKeysRegistered(token?: string | null) {
+  if (Platform.OS === 'web') {
+    throw new Error('Browser device registration is disabled until secure browser key storage is implemented.')
+  }
   const { publicKey } = await getOrCreateKeyPair()
-  await api.put('/messages/public-key', { publicKey }, { headers: await authStorage.getAuthHeaders(token) })
+  const deviceId = await getOrCreateDeviceId()
+  const headers = await authStorage.getAuthHeaders(token)
+
+  // Preserve the v1 public-key registration for legacy conversations. A conflict
+  // is not bypassed: it signals a legacy key mismatch requiring verified recovery.
+  await api.put('/messages/public-key', { publicKey }, { headers })
+  await api.post('/messages/device-keys', {
+    deviceId,
+    protocol: 'nacl-box-v1',
+    publicKey,
+    label: Platform.OS === 'ios' ? 'iOS device' : 'Android device'
+  }, { headers })
+  return { deviceId, publicKey }
+}
+
+export type PublicDeviceKey = {
+  deviceId: string
+  protocol: 'nacl-box-v1'
+  publicKey: string
+  fingerprint: string
+  status?: 'active' | 'revoked'
+}
+
+export type DeviceKeySet = {
+  revision: number
+  data: PublicDeviceKey[]
+}
+
+export async function getDeviceKeySet(userId: string | null, token?: string | null): Promise<DeviceKeySet> {
+  const path = userId ? `/messages/device-keys/user/${encodeURIComponent(userId)}` : '/messages/device-keys'
+  const response = await api.get(path, { headers: await authStorage.getAuthHeaders(token) })
+  const revision = response.data?.revision
+  const data = response.data?.data
+  if (!Number.isSafeInteger(revision) || revision < 0 || !Array.isArray(data)) {
+    throw new Error('The server returned an invalid device-key set.')
+  }
+  return { revision, data }
+}
+
+function encryptForDevice(plaintext: string, recipientPublicKey: string, senderSecretKey: string) {
+  const nonce = nacl.randomBytes(nacl.box.nonceLength)
+  const ciphertext = nacl.box(
+    decodeUTF8(plaintext),
+    nonce,
+    decodeBase64(recipientPublicKey),
+    decodeBase64(senderSecretKey)
+  )
+  return { nonce: encodeBase64(nonce), ciphertext: encodeBase64(ciphertext) }
+}
+
+export async function createV2MessagePayload(
+  receiverId: string,
+  plaintext: string,
+  token?: string | null
+) {
+  if (Platform.OS === 'web') {
+    throw new Error('Browser v2 messaging is disabled until its WebCrypto/IndexedDB adapter is implemented.')
+  }
+  const identity = await ensureKeysRegistered(token)
+  const pair = await getOrCreateKeyPair()
+  const [senderSet, recipientSet] = await Promise.all([
+    getDeviceKeySet(null, token),
+    getDeviceKeySet(receiverId, token)
+  ])
+  if (!senderSet.data.length || !recipientSet.data.length) {
+    throw new Error('Both accounts need an active registered device before secure messaging can begin.')
+  }
+  const senderDevice = senderSet.data.find(key => key.deviceId === identity.deviceId && key.status !== 'revoked')
+  if (!senderDevice || senderDevice.publicKey !== pair.publicKey) {
+    throw new Error('This installation is not an active registered messaging device.')
+  }
+  const keys = [...senderSet.data, ...recipientSet.data]
+  if (keys.length > 20) {
+    throw new Error('This conversation has more than 20 active devices. Contact support before sending.')
+  }
+  const seen = new Set<string>()
+  const envelopes = keys.map(key => {
+    if (seen.has(key.deviceId)) throw new Error('A device identifier collision was detected. Sending was stopped.')
+    seen.add(key.deviceId)
+    const encrypted = encryptForDevice(plaintext, key.publicKey, pair.secretKey)
+    return {
+      deviceId: key.deviceId,
+      keyFingerprint: key.fingerprint,
+      nonce: encrypted.nonce,
+      ciphertext: encrypted.ciphertext
+    }
+  })
+  return {
+    encryptionVersion: 2,
+    protocol: 'nacl-box-v1',
+    receiverId,
+    senderDeviceId: identity.deviceId,
+    senderDeviceKeySetVersion: senderSet.revision,
+    recipientDeviceKeySetVersion: recipientSet.revision,
+    envelopes
+  }
+}
+
+export function decryptV2Envelope(
+  message: {
+    senderId: string
+    senderDeviceId: string
+    envelopes: Array<{ deviceId: string; nonce: string; ciphertext: string }>
+  },
+  myUserId: string,
+  myDeviceId: string,
+  myPublicKey: string,
+  mySecretKey: string,
+  senderDeviceKeys: PublicDeviceKey[]
+) {
+  const envelope = message.envelopes?.find(item => item.deviceId === myDeviceId)
+  if (!envelope) return null
+  const senderKey = message.senderId.toString() === myUserId
+    ? myPublicKey
+    : senderDeviceKeys.find(key => key.deviceId === message.senderDeviceId)?.publicKey
+  if (!senderKey) return null
+  return decryptMessage(envelope.ciphertext, envelope.nonce, senderKey, mySecretKey)
 }
 
 export async function getTheirPublicKey(userId: string, token?: string | null) {
