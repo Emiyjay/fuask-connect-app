@@ -1,6 +1,6 @@
 import 'react-native-get-random-values'
 import nacl from 'tweetnacl'
-import { encodeBase64, decodeBase64, encodeUTF8, decodeUTF8 } from 'tweetnacl-util'
+import { encodeBase64 } from 'tweetnacl-util'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 import { authStorage } from './authStorage'
