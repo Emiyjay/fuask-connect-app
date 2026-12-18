@@ -215,6 +215,7 @@ export async function createV2MessagePayload(
     protocol: 'nacl-box-v1',
     receiverId,
     senderDeviceId: identity.deviceId,
+    senderKeyFingerprint: senderDevice.fingerprint,
     senderDeviceKeySetVersion: senderSet.revision,
     recipientDeviceKeySetVersion: recipientSet.revision,
     envelopes
@@ -225,24 +226,24 @@ export function decryptV2Envelope(
   message: {
     senderId: string
     senderDeviceId: string
+    senderKeyFingerprint: string
     envelopes: Array<{ deviceId: string; keyFingerprint: string; nonce: string; ciphertext: string }>
   },
-  _myUserId: string,
   myDeviceId: string,
-  _myPublicKey: string,
+  myDeviceFingerprint: string,
   mySecretKey: string,
   senderDeviceKeys: PublicDeviceKey[]
 ) {
   const envelope = message.envelopes?.find(item => item.deviceId === myDeviceId)
-  if (!envelope || !/^[a-f0-9]{64}$/.test(envelope.keyFingerprint)) return null
+  if (!envelope || envelope.keyFingerprint !== myDeviceFingerprint) return null
+  if (!/^[a-f0-9]{64}$/.test(message.senderKeyFingerprint)) return null
 
-  // Resolve the exact sender device record and bind decryption to the
-  // fingerprint carried by the envelope. Never fall back to an unverified
-  // account-wide legacy key for a version 2 message.
+  // Envelope fingerprint identifies the recipient key; the message-level
+  // sender fingerprint independently identifies the sender's encryption key.
   const senderKey = senderDeviceKeys.find(key =>
     key.deviceId === message.senderDeviceId &&
     key.protocol === 'nacl-box-v1' &&
-    key.fingerprint === envelope.keyFingerprint
+    key.fingerprint === message.senderKeyFingerprint
   )
   if (!senderKey) return null
   return decryptMessage(envelope.ciphertext, envelope.nonce, senderKey.publicKey, mySecretKey)
