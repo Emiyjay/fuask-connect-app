@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Alert, RefreshControl, Modal } from 'react-native'
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 import { ensureKeysRegistered, getOrCreateKeyPair, getTheirPublicKey, encryptForBoth, decryptMessage } from '../../utils/e2e'
@@ -31,7 +31,8 @@ export default function ConversationScreen() {
   const [reporting, setReporting] = useState(false)
 
   const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+    if (Platform.OS === 'web') return null
+    const token = await authStorage.getToken()
     if (!token) { router.replace('/login'); return null }
     return token
   }
@@ -42,7 +43,7 @@ export default function ConversationScreen() {
     await ensureKeysRegistered(token)
 
     try {
-      const blockRes = await api.get(`/messages/${userId}/block`, { headers: { Authorization: `Bearer ${token}` } })
+      const blockRes = await api.get(`/messages/${userId}/block`, { headers: await authStorage.getAuthHeaders(token) })
       setBlocked(Boolean(blockRes.data?.data?.blocked))
     } catch {
       // Block status is auxiliary; the conversation can still load.
@@ -66,8 +67,8 @@ export default function ConversationScreen() {
   }, [userId, myId])
 
   useEffect(() => {
-    SecureStore.getItemAsync('user').then(raw => {
-      if (raw) { const parsed = JSON.parse(raw); setMyId(parsed?.id || parsed?._id || null) }
+    authStorage.getUser<any>().then(user => {
+      if (user) setMyId(user?.id || user?._id || null)
     })
   }, [])
 
