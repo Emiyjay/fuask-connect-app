@@ -47,7 +47,10 @@ async function createOrLoadKeyPair(userId: string, token?: string | null) {
 
   const legacySecret = await SecureStore.getItemAsync(SECRET_KEY_STORE)
   const legacyPublic = await SecureStore.getItemAsync(PUBLIC_KEY_STORE)
-  if (serverLegacyPublicKey && legacySecret && legacyPublic && serverLegacyPublicKey === legacyPublic) {
+  if (serverLegacyPublicKey) {
+    if (!legacySecret || !legacyPublic || serverLegacyPublicKey !== legacyPublic) {
+      throw new Error('This account has an existing server-registered messaging key, but its matching local private key could not be verified. Existing history and key material were preserved; restore the original device backup or complete verified recovery before creating a replacement key.')
+    }
     await SecureStore.setItemAsync(secretStoreKey, legacySecret)
     await SecureStore.setItemAsync(publicStoreKey, legacyPublic)
     return { secretKey: legacySecret, publicKey: legacyPublic }
