@@ -59,12 +59,23 @@ export async function ensureKeysRegistered(token?: string | null) {
   } catch (error: any) {
     if (error?.response?.status !== 409) throw error
   }
-  await api.post('/messages/device-keys', {
-    deviceId,
-    protocol: 'nacl-box-v1',
-    publicKey,
-    label: Platform.OS === 'ios' ? 'iOS device' : 'Android device'
-  }, { headers })
+  const registered = await api.get('/messages/device-keys', { headers })
+  const existing = (registered.data?.data || []).find((key: PublicDeviceKey) => key.deviceId === deviceId)
+  if (existing) {
+    if (existing.status !== 'active') {
+      throw new Error('This device key has been revoked and cannot be reactivated. Register a new installation through the verified recovery process.')
+    }
+    if (existing.publicKey !== publicKey) {
+      throw new Error('The server has a different key for this device identity. Key replacement is blocked pending verified recovery.')
+    }
+  } else {
+    await api.post('/messages/device-keys', {
+      deviceId,
+      protocol: 'nacl-box-v1',
+      publicKey,
+      label: Platform.OS === 'ios' ? 'iOS device' : 'Android device'
+    }, { headers })
+  }
   return { deviceId, publicKey }
 }
 
