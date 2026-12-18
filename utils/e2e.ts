@@ -2,6 +2,8 @@ import 'react-native-get-random-values'
 import nacl from 'tweetnacl'
 import { encodeBase64, decodeBase64, encodeUTF8, decodeUTF8 } from 'tweetnacl-util'
 import * as SecureStore from 'expo-secure-store'
+import { Platform } from 'react-native'
+import { authStorage } from './authStorage'
 import api from '../config/api'
 
 const SECRET_KEY_STORE = 'e2e_secret_key'
@@ -9,6 +11,9 @@ const PUBLIC_KEY_STORE = 'e2e_public_key'
 const publicKeyCache: Record<string, string> = {}
 
 export async function getOrCreateKeyPair() {
+  if (Platform.OS === 'web') {
+    throw new Error('End-to-end messaging is not enabled in this browser yet. Your private key has not been stored in browser storage.')
+  }
   const secretKey = await SecureStore.getItemAsync(SECRET_KEY_STORE)
   const publicKey = await SecureStore.getItemAsync(PUBLIC_KEY_STORE)
   if (secretKey && publicKey) return { secretKey, publicKey }
@@ -19,12 +24,12 @@ export async function getOrCreateKeyPair() {
   return next
 }
 
-export async function ensureKeysRegistered(token: string) {
+export async function ensureKeysRegistered(token?: string | null) {
   const { publicKey } = await getOrCreateKeyPair()
-  await api.put('/messages/public-key', { publicKey }, { headers: { Authorization: `Bearer ${token}` } })
+  await api.put('/messages/public-key', { publicKey }, { headers: await authStorage.getAuthHeaders(token) })
 }
 
-export async function getTheirPublicKey(userId: string, token: string) {
+export async function getTheirPublicKey(userId: string, token?: string | null) {
   if (publicKeyCache[userId]) return publicKeyCache[userId]
   const res = await api.get(`/messages/public-key/${userId}`, { headers: { Authorization: `Bearer ${token}` } })
   const key = res.data?.data?.publicKey
