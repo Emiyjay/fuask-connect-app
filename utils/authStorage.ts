@@ -41,6 +41,11 @@ async function removeItem(key: string) {
 export const authStorage = {
   getToken: () => getItem(TOKEN_KEY),
   getCsrfToken: async () => Platform.OS === 'web' ? browserCsrfToken : null,
+  getAuthHeaders: async (token?: string | null) => {
+    if (Platform.OS === 'web') return {}
+    const bearerToken = token || await SecureStore.getItemAsync(TOKEN_KEY)
+    return bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}
+  },
   setCsrfToken: async (token: string) => {
     if (Platform.OS === 'web') browserCsrfToken = token
   },
