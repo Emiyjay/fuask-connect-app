@@ -38,7 +38,7 @@ export async function getOrCreateDeviceId() {
     throw new Error('Stored device identity is invalid. It was preserved for recovery instead of being overwritten.')
   }
   const bytes = nacl.randomBytes(24)
-  const deviceId = encodeBase64(bytes).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
+  const deviceId = encodeBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
   await SecureStore.setItemAsync(DEVICE_ID_STORE, deviceId)
   return deviceId
 }
