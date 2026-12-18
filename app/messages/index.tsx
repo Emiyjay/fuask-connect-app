@@ -31,7 +31,10 @@ export default function ConversationsListScreen() {
   const loadConversations = useCallback(async () => {
     const token = await getToken(); if (!token && Platform.OS !== 'web') return
     try {
-      await ensureKeysRegistered(token)
+      const currentUser = await authStorage.getUser<any>()
+      const accountId = currentUser?.id || currentUser?._id
+      if (!accountId) throw new Error('The authenticated account could not be identified for secure device registration.')
+      await ensureKeysRegistered(token, String(accountId))
       const res = await api.get('/messages/conversations', { headers: await authStorage.getAuthHeaders(token) })
       setConversations(res.data.data || [])
     } catch { Alert.alert('Error', 'Could not load your messages.') }
