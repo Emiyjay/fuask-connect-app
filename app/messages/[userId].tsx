@@ -7,7 +7,7 @@ import api from '../../config/api'
 import { ensureKeysRegistered, getOrCreateKeyPair, getTheirPublicKey, getDeviceKeySet, getOrCreateDeviceId, createV2MessagePayload, decryptV2Envelope, decryptMessage } from '../../utils/e2e'
 
 const GREEN = '#1a7a3c'
-type Message = { _id: string; senderId: string; receiverId: string; ciphertext?: string; nonce?: string; senderCiphertext?: string | null; senderNonce?: string | null; encryptionVersion?: number; senderDeviceId?: string; envelopes?: Array<{ deviceId: string; keyFingerprint: string; nonce: string; ciphertext: string }>; createdAt: string }
+type Message = { _id: string; senderId: string; receiverId: string; ciphertext?: string; nonce?: string; senderCiphertext?: string | null; senderNonce?: string | null; encryptionVersion?: number; senderDeviceId?: string; senderKeyFingerprint?: string; envelopes?: Array<{ deviceId: string; keyFingerprint: string; nonce: string; ciphertext: string }>; createdAt: string }
 type DisplayMessage = Message & { plainText: string; decryptionFailed?: boolean }
 
 export default function ConversationScreen() {
@@ -55,7 +55,8 @@ export default function ConversationScreen() {
       getOrCreateDeviceId(myId || '')
     ])
     const senderKeys = peerSet.data
-    const ownDeviceActive = ownSet.data.some(key => key.deviceId === deviceId && key.status === 'active')
+    const ownDeviceKey = ownSet.data.find(key => key.deviceId === deviceId && key.status === 'active')
+    const ownDeviceActive = Boolean(ownDeviceKey)
     const peerDeviceActive = senderKeys.some(key => key.status !== 'revoked')
     setSecureReady(ownDeviceActive && peerDeviceActive)
     const res = await api.get(`/messages/${userId}`, { headers: await authStorage.getAuthHeaders(token) })
@@ -65,10 +66,9 @@ export default function ConversationScreen() {
       let plainText: string | null = null
       if (message.encryptionVersion === 2 && message.senderDeviceId && Array.isArray(message.envelopes)) {
         plainText = decryptV2Envelope(
-          message as Required<Pick<Message, 'senderId' | 'senderDeviceId' | 'envelopes'>>,
-          myId || '',
+          message as Required<Pick<Message, 'senderId' | 'senderDeviceId' | 'senderKeyFingerprint' | 'envelopes'>>,
           deviceId,
-          pair.publicKey,
+          ownDeviceKey?.fingerprint || '',
           pair.secretKey,
           mine ? ownSet.data : senderKeys
         )
