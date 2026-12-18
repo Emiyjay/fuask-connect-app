@@ -1,6 +1,6 @@
 # Browser Session and Messaging-Key Security Plan
 
-Status: engineering proposal and verified findings; no runtime behavior changed by this document.
+Status: staged implementation in progress; browser auth transport is partially implemented on this branch. Messaging-key migration and full browser integration remain outstanding.
 
 ## Scope and verified findings
 
@@ -8,7 +8,7 @@ The current frontend has a native/web storage split in `utils/authStorage.ts`:
 
 - iOS and Android use Expo SecureStore for the bearer token and cached profile.
 - Web uses `localStorage` for both values.
-- The browser bearer token is therefore readable by JavaScript executing in the application origin. A successful same-origin XSS can steal it and replay it until expiry or revocation. HttpOnly cookies are not currently implemented by the inspected backend login flow.
+- The browser bearer token is therefore readable by JavaScript executing in the application origin. A successful same-origin XSS can steal it and replay it until expiry or revocation. The backend cookie-session implementation is available in the separate draft backend PR #14; it has not been merged or deployed.
 
 The inspected messaging implementations also persist raw TweetNaCl secret-key material:
 
