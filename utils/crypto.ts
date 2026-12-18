@@ -8,20 +8,18 @@ import api from '../config/api'
 const SECRET_KEY_STORE = 'e2e_secret_key'
 const PUBLIC_KEY_STORE = 'e2e_public_key'
 
-// SecureStore is available on native platforms, but not in the browser.
-// Keep web messaging keys persistent with localStorage so the same key pair
-// survives reloads; continue using SecureStore on iOS and Android.
+// Browser messaging remains disabled until the reviewed WebCrypto/IndexedDB
+// adapter is implemented. Never persist raw private keys in Web Storage.
 async function getStoredKey(key: string): Promise<string | null> {
   if (Platform.OS === 'web') {
-    return localStorage.getItem(key)
+    throw new Error('Browser end-to-end messaging is not enabled. No browser private key was read or created.')
   }
   return SecureStore.getItemAsync(key)
 }
 
 async function setStoredKey(key: string, value: string): Promise<void> {
   if (Platform.OS === 'web') {
-    localStorage.setItem(key, value)
-    return
+    throw new Error('Browser end-to-end messaging is not enabled. Private keys cannot be stored in browser Web Storage.')
   }
   await SecureStore.setItemAsync(key, value)
 }
@@ -32,6 +30,12 @@ export async function getOrCreateKeyPair(): Promise<{ publicKey: string; secretK
 
   if (existingSecret && existingPublic) {
     return { publicKey: existingPublic, secretKey: existingSecret }
+  }
+
+  // Do not silently replace a partially present key pair. It may be needed
+  // to decrypt historical messages and must be handled by an explicit recovery flow.
+  if (existingSecret || existingPublic) {
+    throw new Error('The stored messaging key pair is incomplete. Key recovery is required; existing key material was not changed.')
   }
 
   const keyPair = nacl.box.keyPair()
@@ -49,7 +53,7 @@ export async function ensureKeysRegistered(token: string) {
   try {
     await api.put('/messages/public-key', { publicKey }, { headers: { Authorization: `Bearer ${token}` } })
   } catch {
-    // Non-fatal — a failure here surfaces later as a clear send/receive error instead of silently.
+    // Non-fatal — registration failure is surfaced by subsequent key lookup/send.
   }
 }
 
