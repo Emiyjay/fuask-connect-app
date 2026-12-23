@@ -13,7 +13,7 @@ type PickerMode = 'faculty' | 'department' | null
 
 function isValidEmailAddress(value: string): boolean {
   const email = value.trim()
-  if (!email || email.length > 254 || /\\s/.test(email)) return false
+  if (!email || email.length > 254 || /\s/.test(email)) return false
   const parts = email.split('@')
   if (parts.length !== 2) return false
   const [local, domain] = parts
