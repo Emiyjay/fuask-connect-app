@@ -478,7 +478,32 @@ export default function HomeScreen() {
             </View>
             </LinearGradient>
             </Animated.View>
-            
+
+            <View style={styles.quickAccessSection}>
+              <View style={styles.quickAccessHeadingRow}>
+                <Text style={styles.quickAccessHeading}>Quick access</Text>
+                <Text style={styles.quickAccessHint}>Your campus essentials</Text>
+              </View>
+              <View style={styles.quickAccessGrid}>
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/timetable')} accessibilityRole="button">
+                  <View style={styles.quickAccessIcon}><Ionicons name="calendar-outline" size={20} color={colors.primary} /></View>
+                  <Text style={styles.quickAccessLabel}>Timetable</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/learn')} accessibilityRole="button">
+                  <View style={styles.quickAccessIcon}><Ionicons name="book-outline" size={20} color={colors.primary} /></View>
+                  <Text style={styles.quickAccessLabel}>Learning</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/clubs')} accessibilityRole="button">
+                  <View style={styles.quickAccessIcon}><Ionicons name="people-outline" size={20} color={colors.primary} /></View>
+                  <Text style={styles.quickAccessLabel}>Communities</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/market')} accessibilityRole="button">
+                  <View style={styles.quickAccessIcon}><Ionicons name="storefront-outline" size={20} color={colors.primary} /></View>
+                  <Text style={styles.quickAccessLabel}>Marketplace</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             <View style={styles.networkCard}>
             <View style={styles.networkHeadingRow}>
             <Ionicons name="git-network-outline" size={17} color={colors.primary} />
@@ -784,6 +809,14 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     heroMetricLabel: { color: '#d9f5e7', fontSize: 8, fontWeight: '700', letterSpacing: 0.55, marginTop: 2 },
     heroMetricDivider: { width: 1, height: 27, backgroundColor: 'rgba(255,255,255,0.2)', marginHorizontal: 10 },
     heroWatermark: { position: 'absolute', right: 8, top: 52 },
+    quickAccessSection: { marginHorizontal: 20, marginBottom: 18 },
+    quickAccessHeadingRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 },
+    quickAccessHeading: { fontSize: 14, fontWeight: '800', color: colors.text },
+    quickAccessHint: { fontSize: 10, color: colors.textMuted, fontWeight: '600' },
+    quickAccessGrid: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+    quickAccessItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 82, paddingVertical: 10, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    quickAccessIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
+    quickAccessLabel: { fontSize: 10, fontWeight: '700', color: colors.text, textAlign: 'center' },
     intelligenceSection: { marginBottom: 15 },
     intelligenceHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
     intelligenceHeading: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
