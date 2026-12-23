@@ -1,4 +1,3 @@
-
 import PasswordStrengthMeter from '../components/PasswordStrengthMeter'
 import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
@@ -22,6 +21,7 @@ export default function RegisterScreen() {
   const [feedback, setFeedback] = useState('')
 
   async function handleRegister() {
+    if (loading) return
     if (!displayName || !matricNumber || !email || !password) {
       setFeedback('Please complete all fields before creating your account.')
       return
@@ -49,74 +49,37 @@ export default function RegisterScreen() {
       <Logo />
       <Text style={styles.title}>Get Started With FUASK Connect</Text>
       <Text style={styles.subtitle}>Create an account to connect with other FUASK students, share ideas, and access the right information and materials.</Text>
-
       <Text style={styles.sectionLabel}>Kindly Fill In Your School Details</Text>
-
       <TextInput style={styles.input} placeholder="Full name" value={displayName} onChangeText={value => { setDisplayName(value); setFeedback('') }} editable={!loading} />
-      <TextInput
-        style={styles.input}
-        placeholder="Matric number"
-        value={matricNumber}
-        onChangeText={value => { setMatricNumber(value); setFeedback('') }}
-        editable={!loading}
-        autoCapitalize="characters"
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        value={email}
-        onChangeText={value => { setEmail(value); setFeedback('') }}
-        editable={!loading}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-
+      <TextInput style={styles.input} placeholder="Matric number" value={matricNumber} onChangeText={value => { setMatricNumber(value); setFeedback('') }} editable={!loading} autoCapitalize="characters" />
+      <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={value => { setEmail(value); setFeedback('') }} editable={!loading} autoCapitalize="none" keyboardType="email-address" />
       <View style={styles.passwordWrapper}>
-        <TextInput
-          style={styles.passwordInput}
-          placeholder="Create password"
-          value={password}
-          onChangeText={value => { setPassword(value); setFeedback('') }}
-          secureTextEntry={!showPassword}
-          editable={!loading}
-        />
-        <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
+        <TextInput style={styles.passwordInput} placeholder="Create password" value={password} onChangeText={value => { setPassword(value); setFeedback('') }} secureTextEntry={!showPassword} editable={!loading} />
+        <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton} disabled={loading}>
           <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={22} color="#666" />
         </TouchableOpacity>
       </View>
-     <PasswordStrengthMeter password={password} />
+      <PasswordStrengthMeter password={password} />
       <Text style={styles.hint}>Contain not less than 8 characters, having uppercase, lowercase, number, and symbol</Text>
- 
       <View style={styles.checkboxRow}>
-        <TouchableOpacity
-          style={styles.checkbox}
-          onPress={() => setAgreedToTerms(!agreedToTerms)}
-        >
+        <TouchableOpacity style={styles.checkbox} onPress={() => setAgreedToTerms(!agreedToTerms)} disabled={loading}>
           {agreedToTerms && <View style={styles.checkboxInner} />}
         </TouchableOpacity>
         <Text style={styles.checkboxText}>
           I agree to the{' '}
-          <Link href="/privacy" asChild>
-            <Text style={styles.checkboxLink}>Privacy Policy</Text>
-          </Link>
+          <Link href="/privacy" asChild><Text style={styles.checkboxLink}>Privacy Policy</Text></Link>
           {' '}and{' '}
-          <Link href="/terms" asChild>
-            <Text style={styles.checkboxLink}>Terms of Service</Text>
-          </Link>
+          <Link href="/terms" asChild><Text style={styles.checkboxLink}>Terms of Service</Text></Link>
         </Text>
       </View>
-
       {!!feedback && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
-
       <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={loading}>
         {loading ? <><ActivityIndicator color="#fff" /><Text style={styles.buttonText}> Creating account…</Text></> : <Text style={styles.buttonText}>Sign Up</Text>}
       </TouchableOpacity>
-      
-       <TouchableOpacity onPress={() => router.push({ pathname: '/verify', params: { email } })} style={styles.resendEntry}>
+      <TouchableOpacity onPress={() => router.push({ pathname: '/verify', params: { email: email.trim().toLowerCase() } })} style={styles.resendEntry} disabled={loading}>
         <Text style={styles.resendEntryText}>Already registered but didn&apos;t get a code? Resend OTP</Text>
       </TouchableOpacity>
-
-      <TouchableOpacity onPress={() => router.replace('/login')} style={styles.backRow}>
+      <TouchableOpacity onPress={() => router.replace('/login')} style={styles.backRow} disabled={loading}>
         <Text style={styles.backText}>Already have an account? <Text style={styles.backLink}>Log In</Text></Text>
       </TouchableOpacity>
     </AuthBackground>
@@ -146,4 +109,3 @@ const styles = StyleSheet.create({
   checkboxText: { flex: 1, fontSize: 13, color: '#555', lineHeight: 19 },
   checkboxLink: { color: GREEN, fontWeight: '600' }
 })
-
