@@ -168,6 +168,8 @@ export default function StudentDirectory() {
 }
 
 function StudentCard({ student }: { student: Student }) {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const verified = student.isVerified
   const status = student.accountStatus || 'active'
 
