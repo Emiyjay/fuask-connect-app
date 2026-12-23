@@ -11,6 +11,19 @@ import { FUASK_FACULTIES } from '../data/fuask-academic-catalogue'
 
 type PickerMode = 'faculty' | 'department' | null
 
+function isValidEmailAddress(value: string): boolean {
+  const email = value.trim()
+  if (!email || email.length > 254 || /\\s/.test(email)) return false
+  const parts = email.split('@')
+  if (parts.length !== 2) return false
+  const [local, domain] = parts
+  if (!local || local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false
+  if (!/^[A-Za-z0-9.!#$%&'*+/=?^_{|}~-]+$/.test(local)) return false
+  const labels = domain.split('.')
+  if (labels.length < 2 || labels.some(label => !label || label.length > 63 || !/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label))) return false
+  return /^[A-Za-z]{2,63}$/.test(labels[labels.length - 1])
+}
+
 export default function RegisterScreen() {
   const { colors } = useAppTheme()
   const styles = createStyles(colors)
@@ -41,6 +54,10 @@ export default function RegisterScreen() {
     if (loading) return
     if (!displayName.trim() || !matricNumber.trim() || !facultyId || !departmentName || !email.trim() || !password) {
       setFeedback('Please complete all fields, including your faculty and department.')
+      return
+    }
+    if (!isValidEmailAddress(email)) {
+      setFeedback('Enter a valid email address, such as name@example.com.')
       return
     }
     if (!selectedDepartment?.matricFacultyCode || !selectedDepartment?.matricDepartmentCode) {
