@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
+import { useAppTheme } from '../context/ThemeContext'
 import { View, Animated, StyleSheet, Dimensions, ScrollView } from 'react-native'
 
 const { width, height } = Dimensions.get('window')
@@ -9,6 +10,7 @@ const WATERMARK_OPACITY = 0.1
 const SLIDES = [require('../assets/images/logo.png')]
 
 export default function AuthBackground({ children }: { children: ReactNode }) {
+  const { colors } = useAppTheme()
   const [index, setIndex] = useState(0)
   const opacity = useRef(new Animated.Value(WATERMARK_OPACITY)).current
 
@@ -24,7 +26,7 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
       <Animated.Image source={SLIDES[index]} style={[styles.bgImage, { opacity }]} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {children}
