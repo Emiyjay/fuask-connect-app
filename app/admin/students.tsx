@@ -90,7 +90,7 @@ export default function StudentDirectory() {
   }
 
   if (loading) {
-    return <View style={styles.centered}><ActivityIndicator size="large" color={GREEN} /></View>
+    return <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
   }
 
   return (
@@ -149,7 +149,7 @@ export default function StudentDirectory() {
       <FlatList
         data={students}
         keyExtractor={item => item.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[GREEN]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}
         contentContainerStyle={students.length === 0 ? styles.emptyList : styles.list}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => <StudentCard student={item} />}
@@ -179,7 +179,7 @@ function StudentCard({ student }: { student: Student }) {
       <View style={styles.cardMain}>
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={1}>{student.displayName}</Text>
-          {verified && <Ionicons name="checkmark-circle" size={17} color={GREEN} />}
+          {verified && <Ionicons name="checkmark-circle" size={17} color={colors.primary} />}
         </View>
         <Text style={styles.matric}>{student.matricNumber || 'No matric number'}</Text>
         <Text style={styles.meta}>{student.department || 'Department'} · {student.level ? String(student.level) + 'L' : 'Level unavailable'}</Text>
