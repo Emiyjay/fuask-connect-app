@@ -43,7 +43,7 @@ export default function RegisterScreen() {
 
   const selectedFaculty = FUASK_FACULTIES.find(item => item.id === facultyId)
   const selectedDepartment = selectedFaculty?.departments.find(item => item.name === departmentName)
-  const generatedMatricNumber = selectedDepartment?.matricFacultyCode && selectedDepartment?.matricDepartmentCode && /^\\d{4}$/.test(serialNumber) && Number(serialNumber) > 0 && enrollmentYear
+  const generatedMatricNumber = selectedDepartment?.matricFacultyCode && selectedDepartment?.matricDepartmentCode && /^[0-9]{4}$/.test(serialNumber) && Number(serialNumber) > 0 && enrollmentYear
     ? `FUAS/${selectedDepartment.matricFacultyCode}/${selectedDepartment.matricDepartmentCode}/${enrollmentYear.slice(-2)}/${serialNumber}`
     : ''
   const pickerOptions = pickerMode === 'year'
