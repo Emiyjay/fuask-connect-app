@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, 
 import * as SecureStore from 'expo-secure-store'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
+import { useAppTheme } from '../../context/ThemeContext'
 
 const GREEN = '#1a7a3c'
 
@@ -15,6 +16,8 @@ type ClubItem = {
 }
 
 export default function ClubsScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const [myClubs, setMyClubs] = useState<ClubItem[]>([])
   const [discover, setDiscover] = useState<ClubItem[]>([])
@@ -147,19 +150,21 @@ export default function ClubsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   content: { padding: 20, paddingBottom: 60 },
-  title: { fontSize: 22, fontWeight: '700', color: '#222', marginBottom: 20 },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 16 },
-  emptyText: { color: '#999', fontSize: 14, fontStyle: 'italic' },
-  card: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: '#eee' },
+  title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 20 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 16 },
+  emptyText: { color: colors.textMuted, fontSize: 14, fontStyle: 'italic' },
+  card: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   cardMain: { flex: 1 },
-  cardTitle: { fontSize: 15, fontWeight: '600', color: '#222', marginBottom: 2 },
-  cardSubtitle: { fontSize: 12, color: '#999', textTransform: 'capitalize' },
+  cardTitle: { fontSize: 15, fontWeight: '600', color: colors.text, marginBottom: 2 },
+  cardSubtitle: { fontSize: 12, color: colors.textMuted, textTransform: 'capitalize' },
   adminBadge: { backgroundColor: GREEN, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  adminBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  adminBadgeText: { color: colors.surface, fontSize: 11, fontWeight: '700' },
   joinButton: { backgroundColor: GREEN, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16 },
-  joinButtonText: { color: '#fff', fontSize: 12, fontWeight: '700' }
-})
+  joinButtonText: { color: colors.surface, fontSize: 12, fontWeight: '700' }
+  })
+}
