@@ -1,3 +1,4 @@
+import { useAppTheme } from '../../context/ThemeContext'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -6,7 +7,6 @@ import * as DocumentPicker from 'expo-document-picker'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 
-const GREEN = '#1a7a3c'
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const LEVELS = ['100L', '200L', '300L', '400L', '500L']
 
@@ -15,6 +15,8 @@ type ExamItem = { _id: string; level: string; courseCode: string; courseTitle: s
 type DocItem = { _id: string; level: string; fileUrl: string; updatedAt?: string }
 
 export default function HODTimetableScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const [classes, setClasses] = useState<ClassItem[]>([])
   const [exams, setExams] = useState<ExamItem[]>([])
@@ -152,44 +154,46 @@ export default function HODTimetableScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 18, paddingBottom: 60 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.surface },
   back: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 14 },
-  backText: { color: GREEN, fontWeight: '600' },
-  title: { fontSize: 25, fontWeight: '800', color: '#202124' },
-  subtitle: { color: '#6b7280', marginTop: 5, marginBottom: 16, lineHeight: 20 },
+  backText: { color: colors.primary, fontWeight: '600' },
+  title: { fontSize: 25, fontWeight: '800', color: colors.text },
+  subtitle: { color: colors.textMuted, marginTop: 5, marginBottom: 16, lineHeight: 20 },
   levels: { gap: 8, paddingBottom: 14 },
-  levelChip: { borderWidth: 1, borderColor: '#d8dde3', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#fff' },
-  levelChipActive: { backgroundColor: GREEN, borderColor: GREEN },
-  levelText: { color: '#555', fontWeight: '700', fontSize: 12 },
+  levelChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface },
+  levelChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  levelText: { color: colors.text, fontWeight: '700', fontSize: 12 },
   levelTextActive: { color: '#fff' },
   tabs: { flexDirection: 'row', backgroundColor: '#e9edf0', borderRadius: 10, padding: 3, marginBottom: 14 },
   tab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
-  tabActive: { backgroundColor: '#fff' },
+  tabActive: { backgroundColor: colors.surface },
   tabText: { fontSize: 12, fontWeight: '700', color: '#687078' },
-  tabTextActive: { color: GREEN },
-  card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e5e7eb', marginBottom: 18 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: '#222', marginBottom: 12 },
-  help: { color: '#666', fontSize: 13, lineHeight: 19, marginBottom: 14 },
-  input: { backgroundColor: '#f8f9fa', borderWidth: 1, borderColor: '#e1e5e9', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 10, fontSize: 14, color: '#222' },
+  tabTextActive: { color: colors.primary },
+  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 18 },
+  cardTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 12 },
+  help: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 14 },
+  input: { backgroundColor: '#f8f9fa', borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 10, fontSize: 14, color: colors.text },
   row: { flexDirection: 'row', gap: 8 },
   half: { flex: 1 },
   smallChip: { borderWidth: 1, borderColor: '#ddd', borderRadius: 15, paddingHorizontal: 11, paddingVertical: 7, marginRight: 6, marginBottom: 10 },
-  smallChipActive: { backgroundColor: '#eaf5ee', borderColor: GREEN },
-  smallChipText: { fontSize: 11, color: '#666', fontWeight: '700' },
-  smallChipTextActive: { color: GREEN },
-  primary: { backgroundColor: GREEN, borderRadius: 9, alignItems: 'center', paddingVertical: 13, marginTop: 2 },
+  smallChipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  smallChipText: { fontSize: 11, color: colors.textMuted, fontWeight: '700' },
+  smallChipTextActive: { color: colors.primary },
+  primary: { backgroundColor: colors.primary, borderRadius: 9, alignItems: 'center', paddingVertical: 13, marginTop: 2 },
   primaryText: { color: '#fff', fontWeight: '800' },
   upload: { borderWidth: 1, borderColor: '#b9d8c3', borderStyle: 'dashed', borderRadius: 10, padding: 18, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9 },
-  uploadText: { color: GREEN, fontWeight: '800' },
-  success: { color: GREEN, fontSize: 12, marginTop: 10, textAlign: 'center' },
-  listTitle: { fontSize: 16, fontWeight: '800', color: '#222', marginBottom: 9 },
-  item: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 9, borderWidth: 1, borderColor: '#e8eaed', flexDirection: 'row', alignItems: 'center' },
+  uploadText: { color: colors.primary, fontWeight: '800' },
+  success: { color: colors.primary, fontSize: 12, marginTop: 10, textAlign: 'center' },
+  listTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 9 },
+  item: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 9, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center' },
   itemMain: { flex: 1, paddingRight: 10 },
-  code: { color: GREEN, fontWeight: '800', fontSize: 12 },
-  itemTitle: { color: '#222', fontWeight: '700', marginTop: 2 },
-  meta: { color: '#70757a', fontSize: 12, marginTop: 5 },
+  code: { color: colors.primary, fontWeight: '800', fontSize: 12 },
+  itemTitle: { color: colors.text, fontWeight: '700', marginTop: 2 },
+  meta: { color: colors.textMuted, fontSize: 12, marginTop: 5 },
   empty: { color: '#8a8f94', textAlign: 'center', paddingVertical: 25, lineHeight: 19 }
-})
+  })
+}
