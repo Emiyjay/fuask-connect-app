@@ -4,8 +4,8 @@ import { Stack } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
+import { useAppTheme } from '../context/ThemeContext'
 
-const GREEN = '#1a7a3c'
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 type ClassEntry = {
@@ -43,6 +43,8 @@ function formatDate(value: string) {
 }
 
 export default function TimetableScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const [classes, setClasses] = useState<ClassEntry[]>([])
   const [exams, setExams] = useState<ExamEntry[]>([])
   const [document, setDocument] = useState<TimetableDocument | null>(null)
@@ -87,7 +89,7 @@ export default function TimetableScreen() {
   )
 
   if (loading) {
-    return <View style={styles.centered}><ActivityIndicator size="large" color={GREEN} /></View>
+    return <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
   }
 
   return (
@@ -95,7 +97,7 @@ export default function TimetableScreen() {
       <Stack.Screen options={{ title: 'Timetable' }} />
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[GREEN]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}
       >
         <View style={styles.hero}>
           <View style={styles.heroIcon}><Ionicons name="calendar-outline" size={24} color="#fff" /></View>
@@ -174,12 +176,12 @@ export default function TimetableScreen() {
 
         {document?.fileUrl && (
           <TouchableOpacity style={styles.documentButton} onPress={() => Linking.openURL(document.fileUrl!)} accessibilityRole="button">
-            <Ionicons name="document-attach-outline" size={20} color={GREEN} />
+            <Ionicons name="document-attach-outline" size={20} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <Text style={styles.documentTitle}>Official timetable document</Text>
               <Text style={styles.documentText}>Open the latest document uploaded by your department.</Text>
             </View>
-            <Ionicons name="open-outline" size={18} color={GREEN} />
+            <Ionicons name="open-outline" size={18} color={colors.primary} />
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -187,40 +189,42 @@ export default function TimetableScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   content: { padding: 20, paddingBottom: 40 },
-  hero: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#e8e8e8', marginBottom: 16 },
-  heroIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  hero: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },
+  heroIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   heroCopy: { flex: 1 },
-  title: { fontSize: 21, fontWeight: '800', color: '#202020' },
-  subtitle: { fontSize: 13, color: '#777', marginTop: 3 },
+  title: { fontSize: 21, fontWeight: '800', color: colors.text },
+  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 3 },
   dayRow: { gap: 8, paddingBottom: 8 },
-  dayButton: { minWidth: 58, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e5e5e5', alignItems: 'center' },
-  dayButtonActive: { backgroundColor: GREEN, borderColor: GREEN },
-  dayText: { fontSize: 13, fontWeight: '700', color: '#666' },
+  dayButton: { minWidth: 58, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
+  dayButtonActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  dayText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
   dayTextActive: { color: '#fff' },
-  sectionTitle: { fontSize: 17, fontWeight: '800', color: '#222', marginTop: 18, marginBottom: 10 },
-  classCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#e8e8e8' },
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.text, marginTop: 18, marginBottom: 10 },
+  classCard: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   timeColumn: { width: 70, borderRightWidth: 1, borderRightColor: '#eee', marginRight: 14, justifyContent: 'center' },
-  time: { fontSize: 12, fontWeight: '700', color: GREEN },
+  time: { fontSize: 12, fontWeight: '700', color: colors.primary },
   timeDivider: { color: '#bbb', fontSize: 10, marginVertical: 2 },
   classMain: { flex: 1 },
-  courseCode: { fontSize: 14, fontWeight: '800', color: GREEN },
-  courseTitle: { fontSize: 14, fontWeight: '600', color: '#333', marginTop: 3, marginBottom: 8 },
+  courseCode: { fontSize: 14, fontWeight: '800', color: colors.primary },
+  courseTitle: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 3, marginBottom: 8 },
   metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 },
-  metaText: { flex: 1, fontSize: 12, color: '#777' },
-  emptyCard: { backgroundColor: '#fff', borderRadius: 14, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#e8e8e8' },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: '#444', marginTop: 8 },
-  emptyText: { fontSize: 12, color: '#888', textAlign: 'center', marginTop: 5, lineHeight: 18 },
-  examCard: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#e8e8e8' },
+  metaText: { flex: 1, fontSize: 12, color: colors.textMuted },
+  emptyCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 8 },
+  emptyText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 5, lineHeight: 18 },
+  examCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   examTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   urgency: { backgroundColor: '#eaf5ee', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
   urgencyRed: { backgroundColor: '#fdecea' },
   urgencyYellow: { backgroundColor: '#fff5d9' },
   urgencyText: { fontSize: 10, fontWeight: '800', color: '#555' },
-  documentButton: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, padding: 14, marginTop: 8, borderWidth: 1, borderColor: '#dcebe1' },
-  documentTitle: { fontSize: 14, fontWeight: '700', color: '#333' },
-  documentText: { fontSize: 11, color: '#888', marginTop: 3 }
-})
+  documentButton: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginTop: 8, borderWidth: 1, borderColor: '#dcebe1' },
+  documentTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  documentText: { fontSize: 11, color: colors.textMuted, marginTop: 3 }
+  })
+}

@@ -1,6 +1,9 @@
+import { useAppTheme } from '../context/ThemeContext'
 import { ScrollView, Text, StyleSheet } from 'react-native'
 
 export default function TermsScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Terms of Service</Text>
@@ -41,11 +44,13 @@ export default function TermsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
   content: { padding: 20, paddingBottom: 60 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#222', marginBottom: 4 },
-  updated: { fontSize: 12, color: '#999', marginBottom: 24 },
+  title: { fontSize: 24, fontWeight: 'bold', color: colors.text, marginBottom: 4 },
+  updated: { fontSize: 12, color: colors.textMuted, marginBottom: 24 },
   heading: { fontSize: 16, fontWeight: '700', color: '#1a7a3c', marginTop: 20, marginBottom: 8 },
-  body: { fontSize: 14, color: '#444', lineHeight: 21 }
-})
+  body: { fontSize: 14, color: colors.text, lineHeight: 21 }
+  })
+}

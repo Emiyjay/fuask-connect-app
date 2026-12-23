@@ -12,8 +12,8 @@ import { useRouter } from 'expo-router'
 import api from '../../config/api'
 import SideMenu from '../../components/SideMenu'
 import { useAppTheme } from '../../context/ThemeContext'
+import SafeRemoteImage from '../../components/SafeRemoteImage'
 
-const GREEN = '#1a7a3c'
 
 function getInitials(name?: string) {
   return (name || 'FUASK Connect')
@@ -191,7 +191,10 @@ export default function HomeScreen() {
 
       if (classesResult.status === 'fulfilled') {
         const entries: ClassEntry[] = classesResult.value.data?.data || []
-        const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase()
+        const today = new Date().toLocaleDateString('en-US', {
+          weekday: 'long',
+          timeZone: 'Africa/Lagos'
+        }).toLowerCase()
         setTodayClasses(entries
           .filter((entry) => entry.dayOfWeek?.toLowerCase() === today)
           .sort((a, b) => a.startTime.localeCompare(b.startTime)))
@@ -201,10 +204,16 @@ export default function HomeScreen() {
       }
 
       if (examsResult.status === 'fulfilled') {
-        const now = new Date()
+        const dateKey = (value: string) => new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Africa/Lagos',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date(value))
+        const todayKey = dateKey(new Date().toISOString())
         const upcoming: ExamEntry[] = (examsResult.value.data?.data || [])
-          .filter((exam: ExamEntry) => new Date(exam.examDate).getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
-          .sort((a: ExamEntry, b: ExamEntry) => new Date(a.examDate).getTime() - new Date(b.examDate).getTime())
+          .filter((exam: ExamEntry) => dateKey(exam.examDate) >= todayKey)
+          .sort((a: ExamEntry, b: ExamEntry) => dateKey(a.examDate).localeCompare(dateKey(b.examDate)))
         setNextExam(upcoming[0] || null)
       } else {
         setNextExam(null)
@@ -390,7 +399,7 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={GREEN} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     )
   }
@@ -429,7 +438,7 @@ export default function HomeScreen() {
         data={posts}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.feedList}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GREEN]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
         ListHeaderComponent={
           <View>
             <Animated.View style={[styles.heroWrap, {
@@ -478,7 +487,32 @@ export default function HomeScreen() {
             </View>
             </LinearGradient>
             </Animated.View>
-            
+
+            <View style={styles.quickAccessSection}>
+              <View style={styles.quickAccessHeadingRow}>
+                <Text style={styles.quickAccessHeading}>Quick access</Text>
+                <Text style={styles.quickAccessHint}>Your campus essentials</Text>
+              </View>
+              <View style={styles.quickAccessGrid}>
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/timetable')} accessibilityRole="button">
+                  <View style={styles.quickAccessIcon}><Ionicons name="calendar-outline" size={20} color={colors.primary} /></View>
+                  <Text style={styles.quickAccessLabel}>Timetable</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/learn')} accessibilityRole="button">
+                  <View style={styles.quickAccessIcon}><Ionicons name="book-outline" size={20} color={colors.primary} /></View>
+                  <Text style={styles.quickAccessLabel}>Learning</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/clubs')} accessibilityRole="button">
+                  <View style={styles.quickAccessIcon}><Ionicons name="people-outline" size={20} color={colors.primary} /></View>
+                  <Text style={styles.quickAccessLabel}>Communities</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/market')} accessibilityRole="button">
+                  <View style={styles.quickAccessIcon}><Ionicons name="storefront-outline" size={20} color={colors.primary} /></View>
+                  <Text style={styles.quickAccessLabel}>Marketplace</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             <View style={styles.networkCard}>
             <View style={styles.networkHeadingRow}>
             <Ionicons name="git-network-outline" size={17} color={colors.primary} />
@@ -599,7 +633,7 @@ export default function HomeScreen() {
         ListEmptyComponent={
           <View style={styles.centered}>
             {feedLoading ? (
-              <ActivityIndicator size="large" color={GREEN} />
+              <ActivityIndicator size="large" color={colors.primary} />
             ) : feedError ? (
               <>
                 <Text style={styles.emptyText}>{feedError}</Text>
@@ -623,7 +657,7 @@ export default function HomeScreen() {
           <View style={styles.postCard}>
             {item.isPinned && (
               <View style={styles.pinnedRow}>
-                <Ionicons name="pin" size={12} color={GREEN} />
+                <Ionicons name="pin" size={12} color={colors.primary} />
                 <Text style={styles.pinnedText}>Pinned</Text>
               </View>
             )}
@@ -646,7 +680,7 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Message ${item.author.displayName}`}
                 >
-                  <Ionicons name="paper-plane-outline" size={16} color={GREEN} />
+                  <Ionicons name="paper-plane-outline" size={16} color={colors.primary} />
                 </TouchableOpacity>
               )}
             </View>
@@ -654,7 +688,7 @@ export default function HomeScreen() {
             {item.media?.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mediaRow}>
                 {item.media.map((m, i) => (
-                  <Image key={i} source={{ uri: m.url }} style={styles.mediaImage} />
+                  <SafeRemoteImage key={i} uri={m.url} style={styles.mediaImage} />
                 ))}
               </ScrollView>
             )}
@@ -704,7 +738,7 @@ export default function HomeScreen() {
               </ScrollView>
             )}
             <TouchableOpacity style={styles.attachButton} onPress={pickImages}>
-              <Ionicons name="image-outline" size={18} color={GREEN} />
+              <Ionicons name="image-outline" size={18} color={colors.primary} />
               <Text style={styles.attachButtonText}>Add photos (up to 5)</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.submitButton} onPress={handlePost} disabled={posting}>
@@ -724,7 +758,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
             {commentsLoading ? (
-              <ActivityIndicator color={GREEN} style={{ marginTop: 30 }} />
+              <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} />
             ) : (
               <FlatList
                 data={comments}
@@ -746,7 +780,7 @@ export default function HomeScreen() {
                 onChangeText={setCommentText}
               />
               <TouchableOpacity onPress={handleAddComment}>
-                <Ionicons name="send" size={22} color={GREEN} />
+                <Ionicons name="send" size={22} color={colors.primary} />
               </TouchableOpacity>
             </View>
           </View>
@@ -784,6 +818,14 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     heroMetricLabel: { color: '#d9f5e7', fontSize: 8, fontWeight: '700', letterSpacing: 0.55, marginTop: 2 },
     heroMetricDivider: { width: 1, height: 27, backgroundColor: 'rgba(255,255,255,0.2)', marginHorizontal: 10 },
     heroWatermark: { position: 'absolute', right: 8, top: 52 },
+    quickAccessSection: { marginHorizontal: 20, marginBottom: 18 },
+    quickAccessHeadingRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 },
+    quickAccessHeading: { fontSize: 14, fontWeight: '800', color: colors.text },
+    quickAccessHint: { fontSize: 10, color: colors.textMuted, fontWeight: '600' },
+    quickAccessGrid: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+    quickAccessItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 82, paddingVertical: 10, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    quickAccessIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
+    quickAccessLabel: { fontSize: 10, fontWeight: '700', color: colors.text, textAlign: 'center' },
     intelligenceSection: { marginBottom: 15 },
     intelligenceHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
     intelligenceHeading: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },

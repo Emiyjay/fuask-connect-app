@@ -1,3 +1,4 @@
+import { useAppTheme } from '../context/ThemeContext'
 import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -6,9 +7,10 @@ import api from '../config/api'
 import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 
-const GREEN = '#1a7a3c'
 
 export default function ForgotPasswordScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const [step, setStep] = useState<'request' | 'reset'>('request')
   const [email, setEmail] = useState('')
@@ -121,21 +123,23 @@ export default function ForgotPasswordScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 8, color: '#222' },
-  subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 28 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: '#fff' },
-  passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, marginBottom: 6, backgroundColor: '#fff' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 8, color: colors.text },
+  subtitle: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginBottom: 28 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: colors.surface },
+  passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 8, marginBottom: 6, backgroundColor: colors.surface },
   passwordInput: { flex: 1, padding: 14, fontSize: 16 },
   eyeButton: { paddingHorizontal: 12 },
-  hint: { fontSize: 12, color: '#888', marginBottom: 16 },
-  feedback: { backgroundColor: '#eef4ff', borderWidth: 1, borderColor: '#b7c9ed', borderRadius: 8, padding: 12, marginTop: 16 },
-  feedbackText: { color: '#263238', fontSize: 13, lineHeight: 19 },
-  button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center' },
+  hint: { fontSize: 12, color: colors.textMuted, marginBottom: 16 },
+  feedback: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, marginTop: 16 },
+  feedbackText: { color: colors.text, fontSize: 13, lineHeight: 19 },
+  button: { backgroundColor: colors.primary, borderRadius: 8, padding: 16, alignItems: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   secondaryButton: { alignItems: 'center', padding: 12, marginTop: 8 },
-  secondaryButtonText: { color: GREEN, fontSize: 14, fontWeight: '600' },
+  secondaryButtonText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
   backRow: { marginTop: 20, alignItems: 'center' },
-  backText: { color: '#666', fontSize: 14 },
-  backLink: { color: GREEN, fontWeight: 'bold' }
-})
+  backText: { color: colors.textMuted, fontSize: 14 },
+  backLink: { color: colors.primary, fontWeight: 'bold' }
+  })
+}

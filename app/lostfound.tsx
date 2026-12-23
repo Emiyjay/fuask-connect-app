@@ -5,8 +5,9 @@ import * as SecureStore from 'expo-secure-store'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
+import SafeRemoteImage from '../components/SafeRemoteImage'
+import { useAppTheme } from '../context/ThemeContext'
 
-const GREEN = '#1a7a3c'
 
 type Item = {
   _id: string
@@ -24,6 +25,8 @@ type Item = {
 const CATEGORIES = ['all', 'electronics', 'documents', 'clothing', 'keys', 'books', 'other']
 
 export default function LostFoundScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const [items, setItems] = useState<Item[]>([])
   const [filter, setFilter] = useState<'all' | 'lost' | 'found'>('all')
   const [category, setCategory] = useState('all')
@@ -111,12 +114,12 @@ export default function LostFoundScreen() {
     } catch (err: any) { Alert.alert('Could not update item', err.response?.data?.error || 'Something went wrong.') }
   }
 
-  if (loading) return <View style={styles.centered}><ActivityIndicator size="large" color={GREEN} /></View>
+  if (loading) return <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
 
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: 'Lost & Found' }} />
-      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[GREEN]} />}>
+      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}>
         <View style={styles.hero}>
           <View style={styles.heroIcon}><Ionicons name="search-outline" size={24} color="#fff" /></View>
           <View style={{ flex: 1 }}>
@@ -156,7 +159,7 @@ export default function LostFoundScreen() {
           </View>
         ) : visibleItems.map((item) => (
           <View style={styles.card} key={item._id}>
-            {item.imageUrl ? <Image source={{ uri: item.imageUrl }} style={styles.itemImage} /> : null}
+            {item.imageUrl ? <SafeRemoteImage uri={item.imageUrl} style={styles.itemImage} iconName="image-outline" /> : null}
             <View style={styles.cardBody}>
               <View style={styles.cardTop}>
                 <View style={[styles.typeBadge, item.type === 'found' && styles.foundBadge]}>
@@ -170,7 +173,7 @@ export default function LostFoundScreen() {
               {!!item.category && <View style={styles.meta}><Ionicons name="pricetag-outline" size={14} color="#777" /><Text style={styles.metaText}>{item.category}</Text></View>}
               {!!item.reporterId && <Text style={styles.reporter}>Reported by {typeof item.reporterId === 'object' ? item.reporterId.displayName || 'FUASK member' : 'FUASK member'}</Text>}
               <TouchableOpacity style={styles.resolveButton} onPress={() => resolve(item)}>
-                <Ionicons name="checkmark-circle-outline" size={16} color={GREEN} />
+                <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
                 <Text style={styles.resolveText}>Mark as resolved</Text>
               </TouchableOpacity>
             </View>
@@ -192,7 +195,7 @@ export default function LostFoundScreen() {
               {CATEGORIES.slice(1).map((value) => <TouchableOpacity key={value} style={[styles.categoryButton, itemCategory === value && styles.categoryActive]} onPress={() => setItemCategory(value)}><Text style={[styles.categoryText, itemCategory === value && styles.categoryTextActive]}>{value[0].toUpperCase() + value.slice(1)}</Text></TouchableOpacity>)}
             </ScrollView>
             {image ? <Image source={{ uri: image }} style={styles.preview} /> : null}
-            <TouchableOpacity style={styles.attachButton} onPress={pickImage}><Ionicons name="image-outline" size={18} color={GREEN} /><Text style={styles.attachText}>{image ? 'Change photo' : 'Add photo'}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.attachButton} onPress={pickImage}><Ionicons name="image-outline" size={18} color={colors.primary} /><Text style={styles.attachText}>{image ? 'Change photo' : 'Add photo'}</Text></TouchableOpacity>
             <TouchableOpacity style={styles.submitButton} onPress={submit} disabled={posting}>{posting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Publish report</Text>}</TouchableOpacity>
           </View>
         </View>
@@ -201,19 +204,21 @@ export default function LostFoundScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   content: { padding: 20, paddingBottom: 40 },
-  hero: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 16, padding: 15, borderWidth: 1, borderColor: '#e8e8e8', marginBottom: 14 },
-  heroIcon: { width: 46, height: 46, borderRadius: 13, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
-  title: { fontSize: 20, fontWeight: '800', color: '#222' }, subtitle: { fontSize: 12, color: '#777', marginTop: 3 },
-  addButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: '#e5e5e5', borderRadius: 12, paddingHorizontal: 12, marginBottom: 10 },
+  hero: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 16, padding: 15, borderWidth: 1, borderColor: colors.border, marginBottom: 14 },
+  heroIcon: { width: 46, height: 46, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
+  title: { fontSize: 20, fontWeight: '800', color: colors.text }, subtitle: { fontSize: 12, color: colors.textMuted, marginTop: 3 },
+  addButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, marginBottom: 10 },
   searchInput: { flex: 1, paddingVertical: 11, paddingHorizontal: 8, fontSize: 13 },
-  filterRow: { gap: 8, paddingBottom: 8 }, filterButton: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e5e5e5' }, filterActive: { backgroundColor: GREEN, borderColor: GREEN }, filterText: { fontSize: 12, fontWeight: '700', color: '#666' }, filterTextActive: { color: '#fff' },
-  categoryRow: { gap: 7, paddingBottom: 8 }, categoryButton: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: '#f0f1f2' }, categoryActive: { backgroundColor: '#dcebe1' }, categoryText: { fontSize: 11, color: '#666', fontWeight: '600' }, categoryTextActive: { color: GREEN },
-  emptyCard: { backgroundColor: '#fff', borderRadius: 14, padding: 30, alignItems: 'center', marginTop: 12, borderWidth: 1, borderColor: '#e8e8e8' }, emptyTitle: { fontSize: 15, fontWeight: '700', color: '#444', marginTop: 8 }, emptyText: { fontSize: 12, color: '#888', textAlign: 'center', marginTop: 5 },
-  card: { backgroundColor: '#fff', borderRadius: 14, overflow: 'hidden', marginTop: 10, borderWidth: 1, borderColor: '#e8e8e8' }, itemImage: { width: '100%', height: 170 }, cardBody: { padding: 14 }, cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, typeBadge: { backgroundColor: '#fdecea', borderRadius: 15, paddingHorizontal: 9, paddingVertical: 4 }, foundBadge: { backgroundColor: '#eaf5ee' }, typeText: { fontSize: 9, fontWeight: '800', color: '#555' }, date: { fontSize: 10, color: '#999' }, itemTitle: { fontSize: 16, fontWeight: '800', color: '#222', marginTop: 9 }, description: { fontSize: 13, color: '#555', lineHeight: 19, marginTop: 5 }, meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 7 }, metaText: { fontSize: 12, color: '#777', flex: 1 }, reporter: { fontSize: 11, color: '#999', marginTop: 9 }, resolveButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, marginTop: 12 }, resolveText: { fontSize: 12, fontWeight: '700', color: GREEN },
-  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }, modal: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '90%' }, modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }, modalTitle: { fontSize: 18, fontWeight: '800', color: '#222' }, typeRow: { flexDirection: 'row', gap: 8, marginBottom: 10 }, typeButton: { flex: 1, borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 11, alignItems: 'center' }, typeButtonActive: { backgroundColor: GREEN, borderColor: GREEN }, typeButtonText: { fontSize: 12, fontWeight: '700', color: '#666' }, typeButtonTextActive: { color: '#fff' }, input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 11, paddingHorizontal: 13, paddingVertical: 11, fontSize: 13, marginBottom: 9 }, multiline: { minHeight: 80, textAlignVertical: 'top' }, preview: { width: '100%', height: 130, borderRadius: 10, marginBottom: 8 }, attachButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, padding: 11, borderWidth: 1, borderColor: '#dcebe1', borderRadius: 10, marginBottom: 9 }, attachText: { fontSize: 12, fontWeight: '700', color: GREEN }, submitButton: { backgroundColor: GREEN, borderRadius: 11, paddingVertical: 13, alignItems: 'center' }, submitText: { color: '#fff', fontWeight: '800', fontSize: 13 }
-})
+  filterRow: { gap: 8, paddingBottom: 8 }, filterButton: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, filterActive: { backgroundColor: colors.primary, borderColor: colors.primary }, filterText: { fontSize: 12, fontWeight: '700', color: colors.textMuted }, filterTextActive: { color: '#fff' },
+  categoryRow: { gap: 7, paddingBottom: 8 }, categoryButton: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: '#f0f1f2' }, categoryActive: { backgroundColor: '#dcebe1' }, categoryText: { fontSize: 11, color: colors.textMuted, fontWeight: '600' }, categoryTextActive: { color: colors.primary },
+  emptyCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 30, alignItems: 'center', marginTop: 12, borderWidth: 1, borderColor: colors.border }, emptyTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 8 }, emptyText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 5 },
+  card: { backgroundColor: colors.surface, borderRadius: 14, overflow: 'hidden', marginTop: 10, borderWidth: 1, borderColor: colors.border }, itemImage: { width: '100%', height: 170 }, cardBody: { padding: 14 }, cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, typeBadge: { backgroundColor: '#fdecea', borderRadius: 15, paddingHorizontal: 9, paddingVertical: 4 }, foundBadge: { backgroundColor: '#eaf5ee' }, typeText: { fontSize: 9, fontWeight: '800', color: colors.text }, date: { fontSize: 10, color: colors.textMuted }, itemTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 9 }, description: { fontSize: 13, color: colors.text, lineHeight: 19, marginTop: 5 }, meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 7 }, metaText: { fontSize: 12, color: colors.textMuted, flex: 1 }, reporter: { fontSize: 11, color: colors.textMuted, marginTop: 9 }, resolveButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, marginTop: 12 }, resolveText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }, modal: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '90%' }, modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }, modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text }, typeRow: { flexDirection: 'row', gap: 8, marginBottom: 10 }, typeButton: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 11, alignItems: 'center' }, typeButtonActive: { backgroundColor: colors.primary, borderColor: colors.primary }, typeButtonText: { fontSize: 12, fontWeight: '700', color: colors.textMuted }, typeButtonTextActive: { color: '#fff' }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 11, fontSize: 13, marginBottom: 9 }, multiline: { minHeight: 80, textAlignVertical: 'top' }, preview: { width: '100%', height: 130, borderRadius: 10, marginBottom: 8 }, attachButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, padding: 11, borderWidth: 1, borderColor: '#dcebe1', borderRadius: 10, marginBottom: 9 }, attachText: { fontSize: 12, fontWeight: '700', color: colors.primary }, submitButton: { backgroundColor: colors.primary, borderRadius: 11, paddingVertical: 13, alignItems: 'center' }, submitText: { color: '#fff', fontWeight: '800', fontSize: 13 }
+  })
+}

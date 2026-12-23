@@ -1,3 +1,4 @@
+import { useAppTheme } from '../../context/ThemeContext'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -5,7 +6,6 @@ import * as SecureStore from 'expo-secure-store'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 
-const GREEN = '#1a7a3c'
 
 type Role = 'hod' | 'dean' | 'super_admin' | string
 
@@ -23,6 +23,8 @@ type Student = {
 const STATUS_FILTERS = ['all', 'active', 'suspended', 'withdrawn', 'expelled'] as const
 
 export default function StudentDirectory() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const [role, setRole] = useState<Role>('')
   const [students, setStudents] = useState<Student[]>([])
@@ -88,7 +90,7 @@ export default function StudentDirectory() {
   }
 
   if (loading) {
-    return <View style={styles.centered}><ActivityIndicator size="large" color={GREEN} /></View>
+    return <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
   }
 
   return (
@@ -147,7 +149,7 @@ export default function StudentDirectory() {
       <FlatList
         data={students}
         keyExtractor={item => item.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[GREEN]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}
         contentContainerStyle={students.length === 0 ? styles.emptyList : styles.list}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => <StudentCard student={item} />}
@@ -166,6 +168,8 @@ export default function StudentDirectory() {
 }
 
 function StudentCard({ student }: { student: Student }) {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const verified = student.isVerified
   const status = student.accountStatus || 'active'
 
@@ -177,7 +181,7 @@ function StudentCard({ student }: { student: Student }) {
       <View style={styles.cardMain}>
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={1}>{student.displayName}</Text>
-          {verified && <Ionicons name="checkmark-circle" size={17} color={GREEN} />}
+          {verified && <Ionicons name="checkmark-circle" size={17} color={colors.primary} />}
         </View>
         <Text style={styles.matric}>{student.matricNumber || 'No matric number'}</Text>
         <Text style={styles.meta}>{student.department || 'Department'} · {student.level ? String(student.level) + 'L' : 'Level unavailable'}</Text>
@@ -192,39 +196,41 @@ function StudentCard({ student }: { student: Student }) {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  header: { paddingTop: 58, paddingHorizontal: 18, paddingBottom: 14, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#e8ece9' },
-  kicker: { color: GREEN, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#202522', fontSize: 21, fontWeight: '800', marginTop: 2 },
-  subtitle: { color: '#888', fontSize: 11, marginTop: 3 },
-  countBadge: { backgroundColor: '#eaf5ee', borderRadius: 16, minWidth: 34, paddingHorizontal: 9, paddingVertical: 7, alignItems: 'center' },
-  countText: { color: GREEN, fontSize: 12, fontWeight: '800' },
-  searchBox: { margin: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: '#dfe5e1', borderRadius: 11, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
-  searchInput: { flex: 1, color: '#222', fontSize: 13, paddingVertical: 11, marginLeft: 8 },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  header: { paddingTop: 58, paddingHorizontal: 18, paddingBottom: 14, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border },
+  kicker: { color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800', marginTop: 2 },
+  subtitle: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+  countBadge: { backgroundColor: colors.primarySoft, borderRadius: 16, minWidth: 34, paddingHorizontal: 9, paddingVertical: 7, alignItems: 'center' },
+  countText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
+  searchBox: { margin: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 11, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
+  searchInput: { flex: 1, color: colors.text, fontSize: 13, paddingVertical: 11, marginLeft: 8 },
   filters: { flexDirection: 'row', paddingHorizontal: 14, gap: 7, marginBottom: 10 },
-  filter: { borderWidth: 1, borderColor: '#dfe5e1', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 11, paddingVertical: 7 },
-  filterActive: { backgroundColor: GREEN, borderColor: GREEN },
-  filterText: { color: '#666', fontSize: 10, fontWeight: '700' },
+  filter: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 15, paddingHorizontal: 11, paddingVertical: 7 },
+  filterActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  filterText: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
   filterTextActive: { color: '#fff' },
   list: { padding: 14, paddingTop: 4, paddingBottom: 30 },
   emptyList: { flexGrow: 1, padding: 30, justifyContent: 'center' },
-  card: { backgroundColor: '#fff', borderRadius: 13, borderWidth: 1, borderColor: '#e8ece9', padding: 14, marginBottom: 10, flexDirection: 'row' },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#eaf5ee', alignItems: 'center', justifyContent: 'center', marginRight: 11 },
-  avatarText: { color: GREEN, fontSize: 16, fontWeight: '800' },
+  card: { backgroundColor: colors.surface, borderRadius: 13, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 10, flexDirection: 'row' },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
+  avatarText: { color: colors.primary, fontSize: 16, fontWeight: '800' },
   cardMain: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  name: { color: '#222', fontSize: 14, fontWeight: '800', flexShrink: 1 },
-  matric: { color: '#555', fontSize: 11, marginTop: 3, fontWeight: '600' },
-  meta: { color: '#888', fontSize: 11, marginTop: 3 },
+  name: { color: colors.text, fontSize: 14, fontWeight: '800', flexShrink: 1 },
+  matric: { color: colors.text, fontSize: 11, marginTop: 3, fontWeight: '600' },
+  meta: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
   statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 8 },
-  statusPill: { backgroundColor: '#eaf5ee', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
-  statusPillMuted: { backgroundColor: '#f1f1f1' },
-  statusText: { color: GREEN, fontSize: 9, fontWeight: '800', textTransform: 'uppercase' },
-  statusTextMuted: { color: '#777' },
-  verificationText: { color: '#888', fontSize: 9 },
+  statusPill: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  statusPillMuted: { backgroundColor: colors.surfaceAlt },
+  statusText: { color: colors.primary, fontSize: 9, fontWeight: '800', textTransform: 'uppercase' },
+  statusTextMuted: { color: colors.textMuted },
+  verificationText: { color: colors.textMuted, fontSize: 9 },
   empty: { alignItems: 'center' },
-  emptyTitle: { color: '#333', fontSize: 15, fontWeight: '800', marginTop: 10 },
-  emptyText: { color: '#999', fontSize: 11, textAlign: 'center', lineHeight: 17, marginTop: 4 }
-})
+  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '800', marginTop: 10 },
+  emptyText: { color: colors.textMuted, fontSize: 11, textAlign: 'center', lineHeight: 17, marginTop: 4 }
+  })
+}

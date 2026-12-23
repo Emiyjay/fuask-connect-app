@@ -4,8 +4,8 @@ import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
 import { authStorage } from '../utils/authStorage'
+import { useAppTheme } from '../context/ThemeContext'
 
-const GREEN = '#1a7a3c'
 const WIDTH = Dimensions.get('window').width * 0.78
 
 const ITEMS = [
@@ -17,6 +17,8 @@ const ITEMS = [
 
 export default function SideMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const router = useRouter()
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const slideAnim = useRef(new Animated.Value(-WIDTH)).current
   const [role, setRole] = useState('')
 
@@ -60,7 +62,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
                 accessibilityLabel={item.label}
                 onPress={() => { onClose(); router.push(item.route as any) }}
               >
-                <Ionicons name={item.icon as any} size={20} color={GREEN} style={styles.rowIcon} />
+                <Ionicons name={item.icon as any} size={20} color={colors.primary} style={styles.rowIcon} />
                 <Text style={styles.rowLabel}>{item.label}</Text>
               </TouchableOpacity>
             ))}
@@ -71,7 +73,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
                 accessibilityLabel="Command Center"
                 onPress={() => { onClose(); router.push('/admin' as any) }}
               >
-                <Ionicons name="grid-outline" size={20} color={GREEN} style={styles.rowIcon} />
+                <Ionicons name="grid-outline" size={20} color={colors.primary} style={styles.rowIcon} />
                 <Text style={styles.rowLabel}>Command Center</Text>
               </TouchableOpacity>
             )}
@@ -82,7 +84,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
                 accessibilityLabel="Student Directory"
                 onPress={() => { onClose(); router.push('/admin/students' as any) }}
               >
-                <Ionicons name="people-outline" size={20} color={GREEN} style={styles.rowIcon} />
+                <Ionicons name="people-outline" size={20} color={colors.primary} style={styles.rowIcon} />
                 <Text style={styles.rowLabel}>Student Directory</Text>
               </TouchableOpacity>
             )}
@@ -93,7 +95,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
                 accessibilityLabel="Timetable Publisher"
                 onPress={() => { onClose(); router.push('/hod/timetable' as any) }}
               >
-                <Ionicons name="create-outline" size={20} color={GREEN} style={styles.rowIcon} />
+                <Ionicons name="create-outline" size={20} color={colors.primary} style={styles.rowIcon} />
                 <Text style={styles.rowLabel}>Timetable Publisher</Text>
               </TouchableOpacity>
             )}
@@ -108,11 +110,13 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
   )
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', flexDirection: 'row' },
-  panel: { width: WIDTH, height: '100%', backgroundColor: '#fff', paddingTop: 60, paddingHorizontal: 20 },
-  panelTitle: { fontSize: 18, fontWeight: '700', color: GREEN, marginBottom: 24 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
+  panel: { width: WIDTH, height: '100%', backgroundColor: colors.surface, paddingTop: 60, paddingHorizontal: 20 },
+  panelTitle: { fontSize: 18, fontWeight: '700', color: colors.primary, marginBottom: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
   rowIcon: { marginRight: 14 },
-  rowLabel: { fontSize: 15, color: '#333', fontWeight: '500' }
-})
+  rowLabel: { fontSize: 15, color: colors.text, fontWeight: '500' }
+  })
+}

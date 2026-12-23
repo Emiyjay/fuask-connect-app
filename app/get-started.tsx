@@ -1,8 +1,8 @@
+import { useAppTheme } from '../context/ThemeContext'
 import { View, Text, StyleSheet, TouchableOpacity, Image, Alert } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 
-const GREEN = '#1a7a3c'
 
 const FEATURES = [
   { key: 'verified', icon: 'shield-checkmark-outline', label: 'Verified Identity' },
@@ -11,6 +11,8 @@ const FEATURES = [
 ] as const
 
 export default function LandingScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
 
   return (
@@ -23,7 +25,7 @@ export default function LandingScreen() {
         {FEATURES.map((f) => (
           <View key={f.key} style={styles.featureItem}>
             <View style={styles.featureIconCircle}>
-              <Ionicons name={f.icon as any} size={22} color={GREEN} />
+              <Ionicons name={f.icon as any} size={22} color={colors.primary} />
             </View>
             <Text style={styles.featureLabel}>{f.label}</Text>
           </View>
@@ -48,20 +50,22 @@ export default function LandingScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
   logo: { width: 90, height: 90, marginBottom: 16 },
-  title: { fontSize: 26, fontWeight: '800', color: '#222', marginBottom: 4 },
-  tagline: { fontSize: 14, color: '#777', marginBottom: 32 },
+  title: { fontSize: 26, fontWeight: '800', color: colors.text, marginBottom: 4 },
+  tagline: { fontSize: 14, color: colors.textMuted, marginBottom: 32 },
   featureRow: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginBottom: 40 },
   featureItem: { alignItems: 'center', flex: 1 },
-  featureIconCircle: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#eaf5ee', alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  featureLabel: { fontSize: 11, color: '#555', textAlign: 'center', fontWeight: '600' },
-  primaryButton: { backgroundColor: GREEN, borderRadius: 8, paddingVertical: 16, width: '100%', alignItems: 'center', marginBottom: 12 },
+  featureIconCircle: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  featureLabel: { fontSize: 11, color: colors.text, textAlign: 'center', fontWeight: '600' },
+  primaryButton: { backgroundColor: colors.primary, borderRadius: 8, paddingVertical: 16, width: '100%', alignItems: 'center', marginBottom: 12 },
   primaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  outlineButton: { borderWidth: 1.5, borderColor: GREEN, borderRadius: 8, paddingVertical: 16, width: '100%', alignItems: 'center' },
-  outlineButtonText: { color: GREEN, fontSize: 16, fontWeight: '700' },
+  outlineButton: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: 8, paddingVertical: 16, width: '100%', alignItems: 'center' },
+  outlineButtonText: { color: colors.primary, fontSize: 16, fontWeight: '700' },
   loginRow: { marginTop: 24 },
-  loginText: { color: '#666', fontSize: 14 },
-  loginLink: { color: GREEN, fontWeight: '700' }
-})
+  loginText: { color: colors.textMuted, fontSize: 14 },
+  loginLink: { color: colors.primary, fontWeight: '700' }
+  })
+}
