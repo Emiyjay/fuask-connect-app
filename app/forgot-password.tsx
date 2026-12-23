@@ -19,6 +19,7 @@ export default function ForgotPasswordScreen() {
   const [feedback, setFeedback] = useState('')
 
   async function handleRequestCode() {
+    if (loading) return
     if (!email) {
       setFeedback('Enter your email address first.')
       return
@@ -37,6 +38,7 @@ export default function ForgotPasswordScreen() {
   }
 
   async function handleResetPassword() {
+    if (loading) return
     if (!otp || !newPassword) {
       setFeedback('Enter the 6-digit code and your new password.')
       return
