@@ -1,7 +1,7 @@
 
 import PasswordStrengthMeter from '../components/PasswordStrengthMeter'
 import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
 import { Link, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
@@ -19,24 +19,26 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [agreedToTerms, setAgreedToTerms] = useState(false)
+  const [feedback, setFeedback] = useState('')
 
   async function handleRegister() {
     if (!displayName || !matricNumber || !email || !password) {
-      Alert.alert('Missing info', 'Please fill in every field')
+      setFeedback('Please complete all fields before creating your account.')
       return
     }
     if (!agreedToTerms) {
-      Alert.alert('Agreement required', 'Please agree to the Privacy Policy and Terms of Service to continue')
+      setFeedback('Please agree to the Privacy Policy and Terms of Service to continue.')
       return
     }
     setLoading(true)
+    setFeedback('Creating your account. Please wait…')
     try {
       await api.post('/auth/register/student', { displayName, matricNumber, email, password })
-      Alert.alert('Account created!', 'Check your email for a 6-digit verification code.')
-      router.push({ pathname: '/verify', params: { email } })
+      setFeedback('Account created. Taking you to email verification…')
+      router.push({ pathname: '/verify', params: { email: email.trim().toLowerCase() } })
     } catch (error: any) {
       const message = error.response?.data?.error || 'Something went wrong. Check your connection.'
-      Alert.alert('Registration failed', message)
+      setFeedback(message)
     } finally {
       setLoading(false)
     }
@@ -50,19 +52,21 @@ export default function RegisterScreen() {
 
       <Text style={styles.sectionLabel}>Kindly Fill In Your School Details</Text>
 
-      <TextInput style={styles.input} placeholder="Full name" value={displayName} onChangeText={setDisplayName} />
+      <TextInput style={styles.input} placeholder="Full name" value={displayName} onChangeText={value => { setDisplayName(value); setFeedback('') }} editable={!loading} />
       <TextInput
         style={styles.input}
         placeholder="Matric number"
         value={matricNumber}
-        onChangeText={setMatricNumber}
+        onChangeText={value => { setMatricNumber(value); setFeedback('') }}
+        editable={!loading}
         autoCapitalize="characters"
       />
       <TextInput
         style={styles.input}
         placeholder="Email"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={value => { setEmail(value); setFeedback('') }}
+        editable={!loading}
         autoCapitalize="none"
         keyboardType="email-address"
       />
@@ -72,8 +76,9 @@ export default function RegisterScreen() {
           style={styles.passwordInput}
           placeholder="Create password"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={value => { setPassword(value); setFeedback('') }}
           secureTextEntry={!showPassword}
+          editable={!loading}
         />
         <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
           <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={22} color="#666" />
@@ -101,8 +106,10 @@ export default function RegisterScreen() {
         </Text>
       </View>
 
+      {!!feedback && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
+
       <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign Up</Text>}
+        {loading ? <><ActivityIndicator color="#fff" /><Text style={styles.buttonText}> Creating account…</Text></> : <Text style={styles.buttonText}>Sign Up</Text>}
       </TouchableOpacity>
       
        <TouchableOpacity onPress={() => router.push({ pathname: '/verify', params: { email } })} style={styles.resendEntry}>
@@ -125,6 +132,7 @@ const styles = StyleSheet.create({
   passwordInput: { flex: 1, padding: 14, fontSize: 16 },
   eyeButton: { paddingHorizontal: 12 },
   hint: { fontSize: 12, color: '#888', marginBottom: 24 },
+  feedback: { color: '#263238', backgroundColor: '#eef4ff', borderWidth: 1, borderColor: '#b7c9ed', borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 13, lineHeight: 19 },
   button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   resendEntry: { marginTop: 18, alignItems: 'center' },
