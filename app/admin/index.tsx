@@ -305,6 +305,8 @@ export default function AdminDashboard() {
 }
 
 function Stat({ label, value, icon }: { label: string; value: number; icon: keyof typeof Ionicons.glyphMap }) {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   return (
     <View style={styles.stat}>
       <Ionicons name={icon} size={18} color={colors.primary} />
