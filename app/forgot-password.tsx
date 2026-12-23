@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
@@ -16,36 +16,41 @@ export default function ForgotPasswordScreen() {
   const [newPassword, setNewPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [feedback, setFeedback] = useState('')
 
   async function handleRequestCode() {
+    if (loading) return
     if (!email) {
-      Alert.alert('Missing email', 'Enter your email first')
+      setFeedback('Enter your email address first.')
       return
     }
     setLoading(true)
+    setFeedback('Sending your password reset request…')
     try {
-      await api.post('/auth/forgot-password', { email })
-      Alert.alert('Check your email', 'If that email is registered, a reset code has been sent.')
+      const response = await api.post('/auth/forgot-password', { email })
+      setFeedback(response.data?.message || 'If that email is registered, a reset code may be sent. Check your inbox and spam folder; if it does not arrive, try again later.')
       setStep('reset')
     } catch (error: any) {
-      Alert.alert('Something went wrong', error.response?.data?.error || 'Try again shortly')
+      setFeedback(error.response?.data?.error || 'We could not request a reset code. Check your connection and try again.')
     } finally {
       setLoading(false)
     }
   }
 
   async function handleResetPassword() {
+    if (loading) return
     if (!otp || !newPassword) {
-      Alert.alert('Missing info', 'Enter the code and your new password')
+      setFeedback('Enter the 6-digit code and your new password.')
       return
     }
     setLoading(true)
+    setFeedback('Resetting your password…')
     try {
       await api.post('/auth/reset-password', { email, otp, newPassword })
-      Alert.alert('Password reset!', 'Please log in with your new password.')
+      setFeedback('Password reset successful. Taking you to login…')
       router.replace('/login')
     } catch (error: any) {
-      Alert.alert('Reset failed', error.response?.data?.error || 'Check your code and try again')
+      setFeedback(error.response?.data?.error || 'Password reset failed. Check your code and try again.')
     } finally {
       setLoading(false)
     }
@@ -63,7 +68,8 @@ export default function ForgotPasswordScreen() {
             style={styles.input}
             placeholder="Email"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={value => { setEmail(value); setFeedback('') }}
+            editable={!loading}
             autoCapitalize="none"
             keyboardType="email-address"
           />
@@ -78,7 +84,8 @@ export default function ForgotPasswordScreen() {
             style={styles.input}
             placeholder="6-digit code"
             value={otp}
-            onChangeText={setOtp}
+            onChangeText={value => { setOtp(value); setFeedback('') }}
+            editable={!loading}
             keyboardType="number-pad"
             maxLength={6}
           />
@@ -87,7 +94,8 @@ export default function ForgotPasswordScreen() {
               style={styles.passwordInput}
               placeholder="New password"
               value={newPassword}
-              onChangeText={setNewPassword}
+              onChangeText={value => { setNewPassword(value); setFeedback('') }}
+              editable={!loading}
               secureTextEntry={!showPassword}
             />
             <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
@@ -98,10 +106,15 @@ export default function ForgotPasswordScreen() {
           <TouchableOpacity style={styles.button} onPress={handleResetPassword} disabled={loading}>
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Reset Password</Text>}
           </TouchableOpacity>
+          <TouchableOpacity style={styles.secondaryButton} onPress={handleRequestCode} disabled={loading}>
+            <Text style={styles.secondaryButtonText}>{loading ? 'Working…' : 'Didn’t receive a code? Resend'}</Text>
+          </TouchableOpacity>
         </>
       )}
 
-      <TouchableOpacity onPress={() => router.back()} style={styles.backRow}>
+      {!!feedback && <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.feedback}><Text style={styles.feedbackText}>{feedback}</Text></View>}
+
+      <TouchableOpacity onPress={() => router.back()} style={styles.backRow} disabled={loading}>
         <Text style={styles.backText}>Back to <Text style={styles.backLink}>Log In</Text></Text>
       </TouchableOpacity>
     </AuthBackground>
@@ -116,8 +129,12 @@ const styles = StyleSheet.create({
   passwordInput: { flex: 1, padding: 14, fontSize: 16 },
   eyeButton: { paddingHorizontal: 12 },
   hint: { fontSize: 12, color: '#888', marginBottom: 16 },
+  feedback: { backgroundColor: '#eef4ff', borderWidth: 1, borderColor: '#b7c9ed', borderRadius: 8, padding: 12, marginTop: 16 },
+  feedbackText: { color: '#263238', fontSize: 13, lineHeight: 19 },
   button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  secondaryButton: { alignItems: 'center', padding: 12, marginTop: 8 },
+  secondaryButtonText: { color: GREEN, fontSize: 14, fontWeight: '600' },
   backRow: { marginTop: 20, alignItems: 'center' },
   backText: { color: '#666', fontSize: 14 },
   backLink: { color: GREEN, fontWeight: 'bold' }
