@@ -13,7 +13,6 @@ import api from '../../config/api'
 import SideMenu from '../../components/SideMenu'
 import { useAppTheme } from '../../context/ThemeContext'
 
-const GREEN = '#1a7a3c'
 
 function getInitials(name?: string) {
   return (name || 'FUASK Connect')
@@ -390,7 +389,7 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={GREEN} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     )
   }
@@ -429,7 +428,7 @@ export default function HomeScreen() {
         data={posts}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.feedList}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GREEN]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
         ListHeaderComponent={
           <View>
             <Animated.View style={[styles.heroWrap, {
@@ -624,7 +623,7 @@ export default function HomeScreen() {
         ListEmptyComponent={
           <View style={styles.centered}>
             {feedLoading ? (
-              <ActivityIndicator size="large" color={GREEN} />
+              <ActivityIndicator size="large" color={colors.primary} />
             ) : feedError ? (
               <>
                 <Text style={styles.emptyText}>{feedError}</Text>
@@ -648,7 +647,7 @@ export default function HomeScreen() {
           <View style={styles.postCard}>
             {item.isPinned && (
               <View style={styles.pinnedRow}>
-                <Ionicons name="pin" size={12} color={GREEN} />
+                <Ionicons name="pin" size={12} color={colors.primary} />
                 <Text style={styles.pinnedText}>Pinned</Text>
               </View>
             )}
@@ -671,7 +670,7 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Message ${item.author.displayName}`}
                 >
-                  <Ionicons name="paper-plane-outline" size={16} color={GREEN} />
+                  <Ionicons name="paper-plane-outline" size={16} color={colors.primary} />
                 </TouchableOpacity>
               )}
             </View>
@@ -729,7 +728,7 @@ export default function HomeScreen() {
               </ScrollView>
             )}
             <TouchableOpacity style={styles.attachButton} onPress={pickImages}>
-              <Ionicons name="image-outline" size={18} color={GREEN} />
+              <Ionicons name="image-outline" size={18} color={colors.primary} />
               <Text style={styles.attachButtonText}>Add photos (up to 5)</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.submitButton} onPress={handlePost} disabled={posting}>
@@ -749,7 +748,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
             {commentsLoading ? (
-              <ActivityIndicator color={GREEN} style={{ marginTop: 30 }} />
+              <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} />
             ) : (
               <FlatList
                 data={comments}
@@ -771,7 +770,7 @@ export default function HomeScreen() {
                 onChangeText={setCommentText}
               />
               <TouchableOpacity onPress={handleAddComment}>
-                <Ionicons name="send" size={22} color={GREEN} />
+                <Ionicons name="send" size={22} color={colors.primary} />
               </TouchableOpacity>
             </View>
           </View>
