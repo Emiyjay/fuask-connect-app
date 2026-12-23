@@ -104,7 +104,7 @@ export default function HODTimetableScreen() {
   const visibleExams = useMemo(() => exams.filter(item => item.level === level), [exams, level])
   const visibleDoc = documents.find(item => item.level === level)
 
-  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={GREEN} /></View>
+  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>
 
   return (
     <FlatList
@@ -112,10 +112,10 @@ export default function HODTimetableScreen() {
       contentContainerStyle={styles.content}
       data={section === 'classes' ? visibleClasses : section === 'exams' ? visibleExams : []}
       keyExtractor={(item: any) => item._id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await load() } finally { setRefreshing(false) } }} colors={[GREEN]} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await load() } finally { setRefreshing(false) } }} colors={[colors.primary]} />}
       ListHeaderComponent={
         <View>
-          <TouchableOpacity style={styles.back} onPress={() => router.back()}><Ionicons name="arrow-back" size={20} color={GREEN} /><Text style={styles.backText}>Back</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.back} onPress={() => router.back()}><Ionicons name="arrow-back" size={20} color={colors.primary} /><Text style={styles.backText}>Back</Text></TouchableOpacity>
           <Text style={styles.title}>Timetable Publisher</Text>
           <Text style={styles.subtitle}>Manage and publish your department&apos;s academic schedule.</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levels}>{LEVELS.map(item => <TouchableOpacity key={item} style={[styles.levelChip, level === item && styles.levelChipActive]} onPress={() => setLevel(item)}><Text style={[styles.levelText, level === item && styles.levelTextActive]}>{item}</Text></TouchableOpacity>)}</ScrollView>
@@ -142,7 +142,7 @@ export default function HODTimetableScreen() {
           {section === 'documents' && <View style={styles.card}>
             <Text style={styles.cardTitle}>Official timetable PDF · {level}</Text>
             <Text style={styles.help}>{visibleDoc ? 'A document is already published for this level. Uploading another PDF replaces the active document.' : 'Upload the official PDF students should see for this level.'}</Text>
-            <TouchableOpacity style={styles.upload} disabled={busy} onPress={uploadDocument}><Ionicons name="cloud-upload-outline" size={22} color={GREEN} /><Text style={styles.uploadText}>{busy ? 'Uploading…' : visibleDoc ? 'Replace Official PDF' : 'Upload Official PDF'}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.upload} disabled={busy} onPress={uploadDocument}><Ionicons name="cloud-upload-outline" size={22} color={colors.primary} /><Text style={styles.uploadText}>{busy ? 'Uploading…' : visibleDoc ? 'Replace Official PDF' : 'Upload Official PDF'}</Text></TouchableOpacity>
             {visibleDoc && <Text style={styles.success}>Published document available for {level}.</Text>}
           </View>}
           <Text style={styles.listTitle}>{section === 'classes' ? `Published classes · ${level}` : section === 'exams' ? `Published exams · ${level}` : 'Document status'}</Text>
@@ -168,7 +168,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   levelChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   levelText: { color: colors.text, fontWeight: '700', fontSize: 12 },
   levelTextActive: { color: '#fff' },
-  tabs: { flexDirection: 'row', backgroundColor: '#e9edf0', borderRadius: 10, padding: 3, marginBottom: 14 },
+  tabs: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 3, marginBottom: 14 },
   tab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
   tabActive: { backgroundColor: colors.surface },
   tabText: { fontSize: 12, fontWeight: '700', color: '#687078' },
@@ -176,7 +176,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 18 },
   cardTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 12 },
   help: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 14 },
-  input: { backgroundColor: '#f8f9fa', borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 10, fontSize: 14, color: colors.text },
+  input: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 10, fontSize: 14, color: colors.text },
   row: { flexDirection: 'row', gap: 8 },
   half: { flex: 1 },
   smallChip: { borderWidth: 1, borderColor: '#ddd', borderRadius: 15, paddingHorizontal: 11, paddingVertical: 7, marginRight: 6, marginBottom: 10 },
