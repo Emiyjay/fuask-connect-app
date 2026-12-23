@@ -1,3 +1,4 @@
+import { useAppTheme } from '../../context/ThemeContext'
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, TextInput } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -5,7 +6,6 @@ import * as SecureStore from 'expo-secure-store'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 
-const GREEN = '#1a7a3c'
 
 type Role = 'hod' | 'dpr' | 'dean' | 'super_admin' | string
 type User = { displayName?: string; role?: Role; department?: string }
@@ -26,6 +26,8 @@ type Stats = {
 }
 
 export default function AdminDashboard() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
   const [stats, setStats] = useState<Stats | null>(null)
@@ -312,55 +314,57 @@ function Stat({ label, value, icon }: { label: string; value: number; icon: keyo
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, paddingBottom: 60 },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  header: { backgroundColor: '#fff', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#e8ece9', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
-  kicker: { color: GREEN, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#202522', fontSize: 24, fontWeight: '800', marginTop: 3 },
-  subtitle: { color: '#777', fontSize: 12, marginTop: 5, maxWidth: 250 },
-  roleBadge: { alignSelf: 'flex-start', backgroundColor: GREEN, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  header: { backgroundColor: colors.surface, borderRadius: 16, padding: 18, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+  kicker: { color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  title: { color: colors.text, fontSize: 24, fontWeight: '800', marginTop: 3 },
+  subtitle: { color: colors.textMuted, fontSize: 12, marginTop: 5, maxWidth: 250 },
+  roleBadge: { alignSelf: 'flex-start', backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
   roleText: { color: '#fff', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
-  stat: { width: '31%', minWidth: 95, backgroundColor: '#fff', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#e8ece9' },
-  statValue: { color: '#202522', fontSize: 20, fontWeight: '800', marginTop: 5 },
-  statLabel: { color: '#888', fontSize: 10, marginTop: 2 },
+  stat: { width: '31%', minWidth: 95, backgroundColor: colors.surface, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: colors.border },
+  statValue: { color: colors.text, fontSize: 20, fontWeight: '800', marginTop: 5 },
+  statLabel: { color: colors.textMuted, fontSize: 10, marginTop: 2 },
   grid: { gap: 12, marginBottom: 16 },
-  card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e8ece9' },
-  cardTitle: { color: '#222', fontSize: 16, fontWeight: '800', marginTop: 10 },
-  cardText: { color: '#777', fontSize: 12, lineHeight: 18, marginTop: 4 },
-  action: { color: GREEN, fontSize: 12, fontWeight: '800', marginTop: 12 },
-  section: { backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e8ece9', marginBottom: 16 },
+  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: colors.border },
+  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 10 },
+  cardText: { color: colors.textMuted, fontSize: 12, lineHeight: 18, marginTop: 4 },
+  action: { color: colors.primary, fontSize: 12, fontWeight: '800', marginTop: 12 },
+  section: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sectionTitle: { color: '#222', fontSize: 16, fontWeight: '800' },
-  sectionSubtitle: { color: '#888', fontSize: 11, marginTop: 3 },
-  input: { borderWidth: 1, borderColor: '#dfe5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, color: '#222', fontSize: 13, marginBottom: 10, backgroundColor: '#fafcfb' },
+  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  sectionSubtitle: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, color: colors.text, fontSize: 13, marginBottom: 10, backgroundColor: colors.surfaceAlt },
   bodyInput: { minHeight: 110 },
-  publishButton: { backgroundColor: GREEN, borderRadius: 10, alignItems: 'center', paddingVertical: 12 },
+  publishButton: { backgroundColor: colors.primary, borderRadius: 10, alignItems: 'center', paddingVertical: 12 },
   publishText: { color: '#fff', fontWeight: '800', fontSize: 12 },
-  count: { backgroundColor: '#eaf5ee', color: GREEN, minWidth: 30, textAlign: 'center', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5, fontWeight: '800' },
+  count: { backgroundColor: colors.primarySoft, color: colors.primary, minWidth: 30, textAlign: 'center', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5, fontWeight: '800' },
   empty: { alignItems: 'center', paddingVertical: 24 },
-  emptyTitle: { color: '#333', fontWeight: '700', marginTop: 8 },
-  emptyText: { color: '#999', fontSize: 12, marginTop: 3 },
+  emptyTitle: { color: colors.text, fontWeight: '700', marginTop: 8 },
+  emptyText: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
   business: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#f0f0f0', paddingTop: 14, marginTop: 4 },
-  businessIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#eaf5ee', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  businessIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   businessMain: { flex: 1 },
-  businessName: { color: '#222', fontWeight: '800', fontSize: 14 },
-  businessMeta: { color: '#777', fontSize: 11, marginTop: 3 },
-  businessSubmitter: { color: '#aaa', fontSize: 10, marginTop: 3 },
+  businessName: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  businessMeta: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+  businessSubmitter: { color: colors.textMuted, fontSize: 10, marginTop: 3 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 9 },
-  approve: { backgroundColor: GREEN, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
+  approve: { backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
   approveText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   reject: { borderWidth: 1, borderColor: '#e4b7b2', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
   rejectText: { color: '#b33a2f', fontSize: 11, fontWeight: '800' },
   auditToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 2 },
   auditRow: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#f0f0f0', paddingTop: 12, marginTop: 12 },
-  auditIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#eaf5ee', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  auditAction: { color: '#333', fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
-  auditMeta: { color: '#777', fontSize: 10, marginTop: 2 },
-  auditTime: { color: '#aaa', fontSize: 9, marginTop: 2 },
-  principle: { backgroundColor: '#eef7f1', borderRadius: 14, padding: 15, flexDirection: 'row', gap: 10 },
+  auditIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  auditAction: { color: colors.text, fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
+  auditMeta: { color: colors.textMuted, fontSize: 10, marginTop: 2 },
+  auditTime: { color: colors.textMuted, fontSize: 9, marginTop: 2 },
+  principle: { backgroundColor: colors.primarySoft, borderRadius: 14, padding: 15, flexDirection: 'row', gap: 10 },
   principleTitle: { color: '#245b38', fontWeight: '800', fontSize: 13 },
-  principleText: { color: '#547060', fontSize: 11, lineHeight: 17, marginTop: 3 }
-})
+  principleText: { color: colors.textMuted, fontSize: 11, lineHeight: 17, marginTop: 3 }
+  })
+}
