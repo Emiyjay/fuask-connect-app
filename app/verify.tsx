@@ -57,7 +57,7 @@ export default function VerifyScreen() {
     setFeedback({ type: 'info', message: 'Requesting a new verification code…' })
     try {
       const response = await api.post('/auth/resend-otp', { email: normalizedEmail })
-      setFeedback({ type: 'success', message: response.data?.message || 'If your account needs verification, a new code has been requested. Check your inbox and spam folder.' })
+      setFeedback({ type: 'info', message: response.data?.message || 'If an unverified account exists, a new code may be sent. Check your inbox and spam folder; if it does not arrive, try again later.' })
     } catch (error: any) {
       setFeedback({ type: 'error', message: error.response?.data?.error || 'We could not request a new code. Check your connection and try again.' })
     } finally {
