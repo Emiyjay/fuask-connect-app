@@ -18,6 +18,7 @@ export default function LoginScreen() {
   const [feedback, setFeedback] = useState('')
 
   async function handleLogin() {
+    if (loading) return
     if (!identifier || !password) {
       setFeedback('Enter your matric number or email address and password.')
       return
