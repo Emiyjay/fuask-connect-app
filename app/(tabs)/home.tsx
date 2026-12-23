@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router'
 import api from '../../config/api'
 import SideMenu from '../../components/SideMenu'
 import { useAppTheme } from '../../context/ThemeContext'
+import SafeRemoteImage from '../../components/SafeRemoteImage'
 
 
 function getInitials(name?: string) {
@@ -687,7 +688,7 @@ export default function HomeScreen() {
             {item.media?.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mediaRow}>
                 {item.media.map((m, i) => (
-                  <Image key={i} source={{ uri: m.url }} style={styles.mediaImage} />
+                  <SafeRemoteImage key={i} uri={m.url} style={styles.mediaImage} />
                 ))}
               </ScrollView>
             )}
