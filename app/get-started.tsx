@@ -25,7 +25,7 @@ export default function LandingScreen() {
         {FEATURES.map((f) => (
           <View key={f.key} style={styles.featureItem}>
             <View style={styles.featureIconCircle}>
-              <Ionicons name={f.icon as any} size={22} color={GREEN} />
+              <Ionicons name={f.icon as any} size={22} color={colors.primary} />
             </View>
             <Text style={styles.featureLabel}>{f.label}</Text>
           </View>
