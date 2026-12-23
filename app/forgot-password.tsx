@@ -106,6 +106,9 @@ export default function ForgotPasswordScreen() {
           <TouchableOpacity style={styles.button} onPress={handleResetPassword} disabled={loading}>
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Reset Password</Text>}
           </TouchableOpacity>
+          <TouchableOpacity style={styles.secondaryButton} onPress={handleRequestCode} disabled={loading}>
+            <Text style={styles.secondaryButtonText}>{loading ? 'Working…' : 'Didn’t receive a code? Resend'}</Text>
+          </TouchableOpacity>
         </>
       )}
 
@@ -130,6 +133,8 @@ const styles = StyleSheet.create({
   feedbackText: { color: '#263238', fontSize: 13, lineHeight: 19 },
   button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  secondaryButton: { alignItems: 'center', padding: 12, marginTop: 8 },
+  secondaryButtonText: { color: GREEN, fontSize: 14, fontWeight: '600' },
   backRow: { marginTop: 20, alignItems: 'center' },
   backText: { color: '#666', fontSize: 14 },
   backLink: { color: GREEN, fontWeight: 'bold' }
