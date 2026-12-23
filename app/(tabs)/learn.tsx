@@ -8,8 +8,8 @@ import * as DocumentPicker from 'expo-document-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
+import { useAppTheme } from '../../context/ThemeContext'
 
-const GREEN = '#1a7a3c'
 
 type Material = {
   _id: string
@@ -28,6 +28,8 @@ type Tab = 'mine' | 'general' | 'cohort'
 type ScopeChoice = 'private' | 'general' | 'cohort'
 
 export default function LearnScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<Tab>('general')
   const [materials, setMaterials] = useState<Material[]>([])
@@ -189,7 +191,7 @@ export default function LearnScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={GREEN} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     )
   }
@@ -224,17 +226,17 @@ export default function LearnScreen() {
         data={materials}
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GREEN]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
         ListEmptyComponent={<Text style={styles.emptyText}>Nothing here yet.</Text>}
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <Ionicons name="document-text-outline" size={24} color={GREEN} style={styles.cardIcon} />
+            <Ionicons name="document-text-outline" size={24} color={colors.primary} style={styles.cardIcon} />
             <View style={styles.cardMain}>
               <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
               {item.courseCode ? <Text style={styles.cardSubtitle}>{item.courseCode}</Text> : null}
             </View>
             <TouchableOpacity onPress={() => Linking.openURL(item.fileUrl)} style={styles.iconButton}>
-              <Ionicons name="download-outline" size={20} color={GREEN} />
+              <Ionicons name="download-outline" size={20} color={colors.primary} />
             </TouchableOpacity>
             {item.uploaderId === userId && (
               <TouchableOpacity onPress={() => handleDelete(item._id)} style={styles.iconButton}>
@@ -256,7 +258,7 @@ export default function LearnScreen() {
             </View>
             <ScrollView>
               <TouchableOpacity style={styles.filePicker} onPress={pickFile}>
-                <Ionicons name="attach-outline" size={20} color={GREEN} />
+                <Ionicons name="attach-outline" size={20} color={colors.primary} />
                 <Text style={styles.filePickerText} numberOfLines={1}>
                   {pickedFile ? pickedFile.name : 'Choose a file'}
                 </Text>
@@ -305,42 +307,44 @@ export default function LearnScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, paddingBottom: 12 },
-  title: { fontSize: 20, fontWeight: '700', color: '#222' },
-  uploadButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: GREEN, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
+  title: { fontSize: 20, fontWeight: '700', color: colors.text },
+  uploadButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
   uploadButtonText: { color: '#fff', fontWeight: '600', fontSize: 13 },
-  tabRow: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: '#eee', borderRadius: 10, padding: 4, marginBottom: 8 },
+  tabRow: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 4, marginBottom: 8 },
   tabButton: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
-  tabButtonActive: { backgroundColor: GREEN },
-  tabText: { fontSize: 12, fontWeight: '600', color: '#666' },
+  tabButtonActive: { backgroundColor: colors.primary },
+  tabText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
   tabTextActive: { color: '#fff' },
-  infoBanner: { fontSize: 12, color: '#999', textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
+  infoBanner: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
-  emptyText: { color: '#999', fontSize: 14, textAlign: 'center', marginTop: 60 },
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#eee' },
+  emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 60 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   cardIcon: { marginRight: 12 },
   cardMain: { flex: 1 },
-  cardTitle: { fontSize: 14, fontWeight: '600', color: '#222' },
-  cardSubtitle: { fontSize: 12, color: '#999', marginTop: 2 },
+  cardTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
+  cardSubtitle: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
   iconButton: { padding: 6, marginLeft: 4 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  modalCard: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
+  modalCard: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#222' },
-  filePicker: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ddd', borderStyle: 'dashed', borderRadius: 10, padding: 14, marginBottom: 14, gap: 8 },
-  filePickerText: { flex: 1, fontSize: 13, color: '#555' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 14 },
-  scopeLabel: { fontSize: 13, fontWeight: '600', color: '#333', marginBottom: 8 },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+  filePicker: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', borderRadius: 10, padding: 14, marginBottom: 14, gap: 8 },
+  filePickerText: { flex: 1, fontSize: 13, color: colors.textMuted },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 14 },
+  scopeLabel: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 8 },
   scopeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  scopeChip: { flex: 1, borderWidth: 1, borderColor: '#ccc', borderRadius: 20, paddingVertical: 8, alignItems: 'center' },
-  scopeChipActive: { backgroundColor: GREEN, borderColor: GREEN },
+  scopeChip: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingVertical: 8, alignItems: 'center' },
+  scopeChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   scopeChipDisabled: { opacity: 0.4 },
-  scopeChipText: { fontSize: 12, fontWeight: '600', color: '#555' },
+  scopeChipText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
   scopeChipTextActive: { color: '#fff' },
-  scopeHint: { fontSize: 11, color: '#999', marginBottom: 16 },
-  submitButton: { backgroundColor: GREEN, borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 4, marginBottom: 20 },
+  scopeHint: { fontSize: 11, color: colors.textMuted, marginBottom: 16 },
+  submitButton: { backgroundColor: colors.primary, borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 4, marginBottom: 20 },
   submitButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 }
-})
+  })
+}
