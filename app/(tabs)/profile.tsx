@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 import { authStorage } from '../../utils/authStorage'
-import { useAppTheme, ThemePreference } from '../../context/ThemeContext'
+import { useAppTheme } from '../../context/ThemeContext'
 
 const GREEN = '#1a7a3c'
 const HIERARCHY_ORDER = ['school', 'faculty', 'department', 'cohort']
