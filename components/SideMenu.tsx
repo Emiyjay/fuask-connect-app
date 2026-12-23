@@ -6,7 +6,6 @@ import api from '../config/api'
 import { authStorage } from '../utils/authStorage'
 import { useAppTheme } from '../context/ThemeContext'
 
-const GREEN = '#1a7a3c'
 const WIDTH = Dimensions.get('window').width * 0.78
 
 const ITEMS = [
