@@ -1,10 +1,12 @@
+import { useAppTheme } from '../context/ThemeContext'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Stack } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 
-const GREEN = '#1a7a3c'
 
 export default function AboutScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'About FUASK Connect' }} />
@@ -32,17 +34,19 @@ export default function AboutScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, paddingBottom: 40 },
-  hero: { backgroundColor: '#fff', borderRadius: 18, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#e8e8e8', marginBottom: 14 },
-  logo: { width: 62, height: 62, borderRadius: 18, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  title: { fontSize: 24, fontWeight: '800', color: '#222' },
-  subtitle: { fontSize: 13, color: '#777', textAlign: 'center', lineHeight: 19, marginTop: 5 },
-  card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e8e8e8', marginBottom: 12 },
-  heading: { fontSize: 16, fontWeight: '800', color: '#222', marginBottom: 8 },
-  body: { fontSize: 13, color: '#666', lineHeight: 20 },
+  hero: { backgroundColor: colors.surface, borderRadius: 18, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border, marginBottom: 14 },
+  logo: { width: 62, height: 62, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text },
+  subtitle: { fontSize: 13, color: colors.textMuted, textAlign: 'center', lineHeight: 19, marginTop: 5 },
+  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 12 },
+  heading: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 8 },
+  body: { fontSize: 13, color: colors.textMuted, lineHeight: 20 },
   feature: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 7 },
-  featureText: { flex: 1, fontSize: 13, color: '#555' },
-  version: { textAlign: 'center', color: '#aaa', fontSize: 11, marginTop: 4 }
-})
+  featureText: { flex: 1, fontSize: 13, color: colors.text },
+  version: { textAlign: 'center', color: colors.textMuted, fontSize: 11, marginTop: 4 }
+  })
+}
