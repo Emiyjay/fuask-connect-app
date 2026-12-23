@@ -1,3 +1,4 @@
+import { useAppTheme } from '../context/ThemeContext'
 import { useState } from 'react'
 import { Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, View } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
@@ -6,11 +7,12 @@ import { authStorage } from '../utils/authStorage'
 import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 
-const GREEN = '#1a7a3c'
 
 type Feedback = { type: 'success' | 'error' | 'info'; message: string } | null
 
 export default function VerifyScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const params = useLocalSearchParams<{ email?: string }>()
   const [email, setEmail] = useState(params.email || '')
@@ -108,21 +110,23 @@ export default function VerifyScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 8, color: '#222' },
-  subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 28, lineHeight: 20 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: '#fff' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 8, color: colors.text },
+  subtitle: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginBottom: 28, lineHeight: 20 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: colors.surface },
   feedback: { padding: 12, borderRadius: 8, marginBottom: 16, borderWidth: 1 },
   errorFeedback: { backgroundColor: '#fff1f0', borderColor: '#e7a5a0' },
   successFeedback: { backgroundColor: '#edf8f0', borderColor: '#a7d6b2' },
-  infoFeedback: { backgroundColor: '#eef4ff', borderColor: '#b7c9ed' },
-  feedbackText: { color: '#263238', fontSize: 13, lineHeight: 19 },
-  button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
+  infoFeedback: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+  feedbackText: { color: colors.text, fontSize: 13, lineHeight: 19 },
+  button: { backgroundColor: colors.primary, borderRadius: 8, padding: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   secondaryButton: { marginTop: 20, alignItems: 'center', padding: 8 },
   disabledLink: { opacity: 0.5 },
-  resendText: { color: GREEN, fontSize: 14, fontWeight: '600' },
+  resendText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
   loginLink: { marginTop: 8, alignItems: 'center', padding: 8 },
-  loginText: { color: '#555', fontSize: 14, fontWeight: '600' }
-})
+  loginText: { color: colors.text, fontSize: 14, fontWeight: '600' }
+  })
+}
