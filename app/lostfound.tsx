@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
+import SafeRemoteImage from '../components/SafeRemoteImage'
 import { useAppTheme } from '../context/ThemeContext'
 
 
@@ -158,7 +159,7 @@ export default function LostFoundScreen() {
           </View>
         ) : visibleItems.map((item) => (
           <View style={styles.card} key={item._id}>
-            {item.imageUrl ? <Image source={{ uri: item.imageUrl }} style={styles.itemImage} /> : null}
+            {item.imageUrl ? <SafeRemoteImage uri={item.imageUrl} style={styles.itemImage} iconName="image-outline" /> : null}
             <View style={styles.cardBody}>
               <View style={styles.cardTop}>
                 <View style={[styles.typeBadge, item.type === 'found' && styles.foundBadge]}>
