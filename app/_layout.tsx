@@ -1,6 +1,7 @@
 import 'react-native-get-random-values'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StatusBar } from 'expo-status-bar'
 import {
   Stack,
   useRootNavigationState,
@@ -8,7 +9,7 @@ import {
   useSegments,
 } from 'expo-router'
 import api from '../config/api'
-import { ThemeProvider } from '../context/ThemeContext'
+import { ThemeProvider, useAppTheme } from '../context/ThemeContext'
 import { authStorage } from '../utils/authStorage'
 
 const PUBLIC_ROUTES = new Set([
@@ -28,6 +29,7 @@ function RootNavigator() {
   const router = useRouter()
   const segments = useSegments()
   const navigationState = useRootNavigationState()
+  const { colors, isDark } = useAppTheme()
   const [checkingSession, setCheckingSession] = useState(true)
   const checkedRef = useRef(false)
 
@@ -68,7 +70,6 @@ function RootNavigator() {
             await authStorage.clearSession()
             if (!isPublicRoute) router.replace('/login')
           } else if (isPublicRoute) {
-            // Keep a previously issued session during temporary network outages.
             router.replace('/home')
           }
         }
@@ -83,12 +84,13 @@ function RootNavigator() {
   }, [navigationState?.key, router, segments])
 
   return (
-    <View style={styles.container}>
-      <Stack screenOptions={{ headerShown: false }} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.background} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
 
       {checkingSession && (
-        <View style={styles.loadingOverlay}>
-          <ActivityIndicator size="large" color="#1a7a3c" />
+        <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       )}
     </View>
@@ -96,18 +98,14 @@ function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
     zIndex: 1000,
   },
 })
-
 
 export default function RootLayout() {
   return (
