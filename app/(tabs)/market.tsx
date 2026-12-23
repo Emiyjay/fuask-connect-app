@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
 import { useAppTheme } from '../../context/ThemeContext'
+import SafeRemoteImage from '../../components/SafeRemoteImage'
 
 
 type Business = {
@@ -199,7 +200,7 @@ export default function MarketScreen() {
         renderItem={({ item }) => (
           <View style={[styles.card, item.isFeatured && styles.featuredCard]}>
             {(item.imageUrl || item.image) ? (
-              <Image source={{ uri: item.imageUrl || item.image }} style={styles.cardImage} />
+              <SafeRemoteImage uri={item.imageUrl || item.image} style={styles.cardImage} iconName="storefront-outline" />
             ) : (
               <View style={[styles.cardImage, styles.cardImagePlaceholder]}>
                 <Ionicons name="storefront-outline" size={22} color="#bbb" />
