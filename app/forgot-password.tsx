@@ -28,7 +28,7 @@ export default function ForgotPasswordScreen() {
     setFeedback('Sending your password reset request…')
     try {
       const response = await api.post('/auth/forgot-password', { email })
-      setFeedback(response.data?.message || 'If that email is registered, a reset code has been requested. Check your inbox and spam folder.')
+      setFeedback(response.data?.message || 'If that email is registered, a reset code may be sent. Check your inbox and spam folder; if it does not arrive, try again later.')
       setStep('reset')
     } catch (error: any) {
       setFeedback(error.response?.data?.error || 'We could not request a reset code. Check your connection and try again.')
