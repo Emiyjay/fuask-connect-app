@@ -149,7 +149,7 @@ export default function AdminDashboard() {
   }
 
   if (loading) {
-    return <View style={styles.centered}><ActivityIndicator size="large" color={GREEN} /></View>
+    return <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
   }
 
   const role = user?.role || ''
@@ -158,7 +158,7 @@ export default function AdminDashboard() {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[GREEN]} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}
     >
       <View style={styles.header}>
         <View>
@@ -183,7 +183,7 @@ export default function AdminDashboard() {
       <View style={styles.grid}>
         {role === 'hod' && (
           <TouchableOpacity style={styles.card} onPress={() => router.push('/hod/timetable' as any)}>
-            <Ionicons name="calendar-outline" size={24} color={GREEN} />
+            <Ionicons name="calendar-outline" size={24} color={colors.primary} />
             <Text style={styles.cardTitle}>Timetable</Text>
             <Text style={styles.cardText}>Publish classes, exams and official documents.</Text>
             <Text style={styles.action}>Open Publisher →</Text>
@@ -192,7 +192,7 @@ export default function AdminDashboard() {
 
         {['dpr', 'super_admin'].includes(role) && (
           <View style={styles.card}>
-            <Ionicons name="storefront-outline" size={24} color={GREEN} />
+            <Ionicons name="storefront-outline" size={24} color={colors.primary} />
             <Text style={styles.cardTitle}>Marketplace</Text>
             <Text style={styles.cardText}>Verify businesses and control featured placement.</Text>
             <Text style={styles.action}>{pendingBusinesses.length} pending approval{pendingBusinesses.length === 1 ? '' : 's'}</Text>
@@ -242,7 +242,7 @@ export default function AdminDashboard() {
 
           {pendingBusinesses.length === 0 ? (
             <View style={styles.empty}>
-              <Ionicons name="checkmark-circle-outline" size={30} color={GREEN} />
+              <Ionicons name="checkmark-circle-outline" size={30} color={colors.primary} />
               <Text style={styles.emptyTitle}>No pending businesses</Text>
               <Text style={styles.emptyText}>The verification queue is clear.</Text>
             </View>
@@ -250,7 +250,7 @@ export default function AdminDashboard() {
             pendingBusinesses.map(item => (
               <View key={item._id} style={styles.business}>
                 <View style={styles.businessIcon}>
-                  <Ionicons name="storefront-outline" size={20} color={GREEN} />
+                  <Ionicons name="storefront-outline" size={20} color={colors.primary} />
                 </View>
                 <View style={styles.businessMain}>
                   <Text style={styles.businessName}>{item.name}</Text>
@@ -277,13 +277,13 @@ export default function AdminDashboard() {
             <Text style={styles.sectionTitle}>Audit Trail</Text>
             <Text style={styles.sectionSubtitle}>Recent privileged administrative actions.</Text>
           </View>
-          <Ionicons name={showAudit ? 'chevron-up' : 'chevron-down'} size={20} color={GREEN} />
+          <Ionicons name={showAudit ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
         </TouchableOpacity>
         {showAudit && (auditLogs.length === 0 ? (
           <Text style={styles.emptyText}>No recorded administrative actions yet.</Text>
         ) : auditLogs.slice(0, 20).map((log: any) => (
           <View key={String(log._id)} style={styles.auditRow}>
-            <View style={styles.auditIcon}><Ionicons name="shield-checkmark-outline" size={16} color={GREEN} /></View>
+            <View style={styles.auditIcon}><Ionicons name="shield-checkmark-outline" size={16} color={colors.primary} /></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.auditAction}>{String(log.action || '').replaceAll('.', ' ')}</Text>
               <Text style={styles.auditMeta}>{log.actor?.displayName || 'Staff'} · {log.actor?.role || 'staff'}</Text>
@@ -294,7 +294,7 @@ export default function AdminDashboard() {
       </View>
 
       <View style={styles.principle}>
-        <Ionicons name="shield-checkmark-outline" size={22} color={GREEN} />
+        <Ionicons name="shield-checkmark-outline" size={22} color={colors.primary} />
         <View style={{ flex: 1 }}>
           <Text style={styles.principleTitle}>Trust before scale</Text>
           <Text style={styles.principleText}>Every staff action is constrained by role and department permissions on the backend.</Text>
@@ -307,7 +307,7 @@ export default function AdminDashboard() {
 function Stat({ label, value, icon }: { label: string; value: number; icon: keyof typeof Ionicons.glyphMap }) {
   return (
     <View style={styles.stat}>
-      <Ionicons name={icon} size={18} color={GREEN} />
+      <Ionicons name={icon} size={18} color={colors.primary} />
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
