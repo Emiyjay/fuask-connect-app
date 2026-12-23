@@ -26,7 +26,7 @@ export default function ForgotPasswordScreen() {
     setLoading(true)
     setFeedback('Sending your password reset request…')
     try {
-      await api.post('/auth/forgot-password', { email })
+      const response = await api.post('/auth/forgot-password', { email })
       setFeedback(response.data?.message || 'If that email is registered, a reset code has been requested. Check your inbox and spam folder.')
       setStep('reset')
     } catch (error: any) {
@@ -43,6 +43,7 @@ export default function ForgotPasswordScreen() {
     }
     setLoading(true)
     setFeedback('Resetting your password…')
+    try {
       await api.post('/auth/reset-password', { email, otp, newPassword })
       setFeedback('Password reset successful. Taking you to login…')
       router.replace('/login')
