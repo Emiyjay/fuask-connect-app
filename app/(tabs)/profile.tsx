@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 import { authStorage } from '../../utils/authStorage'
+import { useAppTheme } from '../../context/ThemeContext'
 
 const GREEN = '#1a7a3c'
 const HIERARCHY_ORDER = ['school', 'faculty', 'department', 'cohort']
@@ -30,6 +31,8 @@ const SETTINGS_ROWS: { key: string; label: string; icon: string; route?: '/priva
 ]
 
 export default function ProfileScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const [user, setUser] = useState<UserData | null>(null)
   const [academicChain, setAcademicChain] = useState<GroupItem[]>([])
@@ -130,26 +133,28 @@ export default function ProfileScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7f8fa' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, alignItems: 'center', paddingBottom: 60 },
   avatarCircle: { width: 84, height: 84, borderRadius: 42, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', marginTop: 12, marginBottom: 14 },
-  avatarText: { color: '#fff', fontSize: 28, fontWeight: '700' },
-  name: { fontSize: 20, fontWeight: '700', color: '#222', marginBottom: 10 },
+  avatarText: { color: colors.surface, fontSize: 28, fontWeight: '700' },
+  name: { fontSize: 20, fontWeight: '700', color: colors.text, marginBottom: 10 },
   badgeRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
-  badge: { backgroundColor: '#eaf5ee', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
+  badge: { backgroundColor: colors.primarySoft, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
   badgeText: { fontSize: 12, fontWeight: '600', color: GREEN, textTransform: 'capitalize' },
   badgeRole: { backgroundColor: GREEN },
-  badgeRoleText: { color: '#fff' },
-  breadcrumbCard: { width: '100%', backgroundColor: '#fff', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#eee', marginBottom: 20 },
+  badgeRoleText: { color: colors.surface },
+  breadcrumbCard: { width: '100%', backgroundColor: colors.surface, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: colors.border, marginBottom: 20 },
   breadcrumbRow: { alignItems: 'center' },
-  breadcrumbText: { fontSize: 13, color: '#555', fontWeight: '600', textAlign: 'center' },
+  breadcrumbText: { fontSize: 13, color: colors.textMuted, fontWeight: '600', textAlign: 'center' },
   breadcrumbArrow: { marginVertical: 2 },
-  settingsCard: { width: '100%', backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#eee', marginBottom: 20 },
-  settingsRow: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
+  settingsCard: { width: '100%', backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 20 },
+  settingsRow: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   settingsRowLast: { borderBottomWidth: 0 },
   settingsIcon: { marginRight: 14 },
-  settingsLabel: { flex: 1, fontSize: 15, color: '#333' },
-  logoutRow: { flexDirection: 'row', alignItems: 'center', width: '100%', backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#eee', padding: 16 },
+  settingsLabel: { flex: 1, fontSize: 15, color: colors.text },
+  logoutRow: { flexDirection: 'row', alignItems: 'center', width: '100%', backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 16 },
   logoutText: { fontSize: 15, color: '#c0392b', fontWeight: '600' }
-})
+  })
+}
