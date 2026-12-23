@@ -190,7 +190,10 @@ export default function HomeScreen() {
 
       if (classesResult.status === 'fulfilled') {
         const entries: ClassEntry[] = classesResult.value.data?.data || []
-        const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase()
+        const today = new Date().toLocaleDateString('en-US', {
+          weekday: 'long',
+          timeZone: 'Africa/Lagos'
+        }).toLowerCase()
         setTodayClasses(entries
           .filter((entry) => entry.dayOfWeek?.toLowerCase() === today)
           .sort((a, b) => a.startTime.localeCompare(b.startTime)))
@@ -200,10 +203,16 @@ export default function HomeScreen() {
       }
 
       if (examsResult.status === 'fulfilled') {
-        const now = new Date()
+        const dateKey = (value: string) => new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Africa/Lagos',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date(value))
+        const todayKey = dateKey(new Date().toISOString())
         const upcoming: ExamEntry[] = (examsResult.value.data?.data || [])
-          .filter((exam: ExamEntry) => new Date(exam.examDate).getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
-          .sort((a: ExamEntry, b: ExamEntry) => new Date(a.examDate).getTime() - new Date(b.examDate).getTime())
+          .filter((exam: ExamEntry) => dateKey(exam.examDate) >= todayKey)
+          .sort((a: ExamEntry, b: ExamEntry) => dateKey(a.examDate).localeCompare(dateKey(b.examDate)))
         setNextExam(upcoming[0] || null)
       } else {
         setNextExam(null)
