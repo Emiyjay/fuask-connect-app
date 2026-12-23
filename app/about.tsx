@@ -22,7 +22,7 @@ export default function AboutScreen() {
       <View style={styles.card}>
         <Text style={styles.heading}>Core features</Text>
         {['Verified student identity', 'Cohort and campus communities', 'Secure end-to-end encrypted messaging', 'Learning materials and resources', 'Timetable and exam information', 'Campus marketplace', 'Lost & Found'].map((item) => (
-          <View style={styles.feature} key={item}><Ionicons name="checkmark-circle" size={18} color={GREEN} /><Text style={styles.featureText}>{item}</Text></View>
+          <View style={styles.feature} key={item}><Ionicons name="checkmark-circle" size={18} color={colors.primary} /><Text style={styles.featureText}>{item}</Text></View>
         ))}
       </View>
       <View style={styles.card}>
