@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
+import { Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, View } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import api from '../config/api'
 import { authStorage } from '../utils/authStorage'
@@ -8,6 +8,8 @@ import AuthBackground from '../components/AuthBackground'
 
 const GREEN = '#1a7a3c'
 
+type Feedback = { type: 'success' | 'error' | 'info'; message: string } | null
+
 export default function VerifyScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ email?: string }>()
@@ -15,55 +17,92 @@ export default function VerifyScreen() {
   const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
+  const [feedback, setFeedback] = useState<Feedback>(null)
 
   async function handleVerify() {
-    if (!email || !otp) {
-      Alert.alert('Missing info', 'Enter your email and the 6-digit code')
+    if (loading || resending) return
+    const normalizedEmail = email.trim().toLowerCase()
+    const normalizedOtp = otp.replace(/\D/g, '')
+    if (!normalizedEmail || normalizedOtp.length !== 6) {
+      setFeedback({ type: 'error', message: 'Enter your email address and the complete 6-digit verification code.' })
       return
     }
     setLoading(true)
+    setFeedback({ type: 'info', message: 'Verifying your code. Please keep this screen open.' })
     try {
-      const response = await api.post('/auth/verify', { email, otp })
-      const { token, data } = response.data
-      if (!token || !data) throw new Error('Verification succeeded but no session was returned.')
+      const response = await api.post('/auth/verify', { email: normalizedEmail, otp: normalizedOtp })
+      const { token, data } = response.data || {}
+      if (!token || !data) {
+        throw new Error('The server did not return a valid login session. Please sign in.')
+      }
       await authStorage.saveSession(token, data)
+      setFeedback({ type: 'success', message: 'Email verified. Your account is ready. Signing you in…' })
       router.replace('/home')
     } catch (error: any) {
-      const message = error.response?.data?.error || error.message || 'Verification failed. Check your connection.'
-      Alert.alert('Verification failed', message)
+      const message = error.response?.data?.error || error.message || 'We could not verify your account. Check your connection and try again.'
+      setFeedback({ type: 'error', message })
     } finally {
       setLoading(false)
     }
   }
 
   async function handleResend() {
-    if (!email) {
-      Alert.alert('Missing email', 'Enter your email first')
+    if (loading || resending) return
+    const normalizedEmail = email.trim().toLowerCase()
+    if (!normalizedEmail) {
+      setFeedback({ type: 'error', message: 'Enter the email address you used to register.' })
       return
     }
     setResending(true)
+    setFeedback({ type: 'info', message: 'Requesting a new verification code…' })
     try {
-      await api.post('/auth/resend-otp', { email })
-      Alert.alert('Code sent', 'Check your email for a new code')
+      const response = await api.post('/auth/resend-otp', { email: normalizedEmail })
+      setFeedback({ type: 'success', message: response.data?.message || 'If your account needs verification, a new code has been requested. Check your inbox and spam folder.' })
     } catch (error: any) {
-      Alert.alert('Failed to resend', error.response?.data?.error || 'Try again shortly')
+      setFeedback({ type: 'error', message: error.response?.data?.error || 'We could not request a new code. Check your connection and try again.' })
     } finally {
       setResending(false)
     }
   }
 
+  const busy = loading || resending
+
   return (
     <AuthBackground>
       <Logo />
       <Text style={styles.title}>Verify Your Email</Text>
-      <Text style={styles.subtitle}>Enter the 6-digit code sent to your email</Text>
-      <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <TextInput style={styles.input} placeholder="6-digit code" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} />
-      <TouchableOpacity style={styles.button} onPress={handleVerify} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Verify</Text>}
+      <Text style={styles.subtitle}>Enter the 6-digit code sent to your email. You can return to sign in after verification if automatic sign-in is interrupted.</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Email"
+        value={email}
+        onChangeText={value => { setEmail(value); setFeedback(null) }}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        editable={!busy}
+      />
+      <TextInput
+        style={styles.input}
+        placeholder="6-digit code"
+        value={otp}
+        onChangeText={value => { setOtp(value.replace(/\D/g, '').slice(0, 6)); setFeedback(null) }}
+        keyboardType="number-pad"
+        maxLength={6}
+        editable={!busy}
+      />
+      {feedback && (
+        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.feedback, feedback.type === 'error' ? styles.errorFeedback : feedback.type === 'success' ? styles.successFeedback : styles.infoFeedback]}>
+          <Text style={styles.feedbackText}>{feedback.message}</Text>
+        </View>
+      )}
+      <TouchableOpacity style={[styles.button, busy && styles.buttonDisabled]} onPress={handleVerify} disabled={busy} accessibilityState={{ disabled: busy, busy: loading }}>
+        {loading ? <><ActivityIndicator color="#fff" /><Text style={styles.buttonText}> Verifying…</Text></> : <Text style={styles.buttonText}>Verify Email</Text>}
       </TouchableOpacity>
-      <TouchableOpacity onPress={handleResend} disabled={resending} style={styles.resendRow}>
-        <Text style={styles.resendText}>{resending ? 'Sending...' : "Didn't get a code? Resend"}</Text>
+      <TouchableOpacity onPress={handleResend} disabled={busy} style={[styles.secondaryButton, busy && styles.disabledLink]} accessibilityState={{ disabled: busy, busy: resending }}>
+        <Text style={styles.resendText}>{resending ? 'Sending code…' : 'Didn’t get a code? Resend'}</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={() => router.replace('/login')} disabled={busy} style={styles.loginLink}>
+        <Text style={styles.loginText}>Back to Login</Text>
       </TouchableOpacity>
     </AuthBackground>
   )
@@ -71,10 +110,19 @@ export default function VerifyScreen() {
 
 const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 8, color: '#222' },
-  subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 28 },
+  subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 28, lineHeight: 20 },
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: '#fff' },
-  button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center' },
+  feedback: { padding: 12, borderRadius: 8, marginBottom: 16, borderWidth: 1 },
+  errorFeedback: { backgroundColor: '#fff1f0', borderColor: '#e7a5a0' },
+  successFeedback: { backgroundColor: '#edf8f0', borderColor: '#a7d6b2' },
+  infoFeedback: { backgroundColor: '#eef4ff', borderColor: '#b7c9ed' },
+  feedbackText: { color: '#263238', fontSize: 13, lineHeight: 19 },
+  button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
+  buttonDisabled: { opacity: 0.6 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  resendRow: { marginTop: 20, alignItems: 'center' },
-  resendText: { color: GREEN, fontSize: 14 }
+  secondaryButton: { marginTop: 20, alignItems: 'center', padding: 8 },
+  disabledLink: { opacity: 0.5 },
+  resendText: { color: GREEN, fontSize: 14, fontWeight: '600' },
+  loginLink: { marginTop: 8, alignItems: 'center', padding: 8 },
+  loginText: { color: '#555', fontSize: 14, fontWeight: '600' }
 })
