@@ -10,6 +10,7 @@ import {
 import api from '../config/api'
 import { ThemeProvider } from '../context/ThemeContext'
 import { authStorage } from '../utils/authStorage'
+import { useAppTheme } from '../context/ThemeContext'
 
 const PUBLIC_ROUTES = new Set([
   'index',
@@ -25,6 +26,7 @@ const PUBLIC_ROUTES = new Set([
 ])
 
 function RootNavigator() {
+  const { colors } = useAppTheme()
   const router = useRouter()
   const segments = useSegments()
   const navigationState = useRootNavigationState()
@@ -87,8 +89,8 @@ function RootNavigator() {
       <Stack screenOptions={{ headerShown: false }} />
 
       {checkingSession && (
-        <View style={styles.loadingOverlay}>
-          <ActivityIndicator size="large" color="#1a7a3c" />
+        <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       )}
     </View>
