@@ -1,3 +1,4 @@
+import { useAppTheme } from '../context/ThemeContext'
 import PasswordStrengthMeter from '../components/PasswordStrengthMeter'
 import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
@@ -7,9 +8,10 @@ import api from '../config/api'
 import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 
-const GREEN = '#1a7a3c'
 
 export default function RegisterScreen() {
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
   const router = useRouter()
   const [displayName, setDisplayName] = useState('')
   const [matricNumber, setMatricNumber] = useState('')
@@ -86,26 +88,28 @@ export default function RegisterScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 8, color: '#222' },
-  subtitle: { fontSize: 14, color: '#666', marginBottom: 24, lineHeight: 20 },
-  sectionLabel: { fontSize: 14, fontWeight: '600', color: '#333', marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: '#fff' },
-  passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, marginBottom: 6, backgroundColor: '#fff' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 8, color: colors.text },
+  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: 24, lineHeight: 20 },
+  sectionLabel: { fontSize: 14, fontWeight: '600', color: colors.text, marginBottom: 12 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: colors.surface },
+  passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 8, marginBottom: 6, backgroundColor: colors.surface },
   passwordInput: { flex: 1, padding: 14, fontSize: 16 },
   eyeButton: { paddingHorizontal: 12 },
-  hint: { fontSize: 12, color: '#888', marginBottom: 24 },
-  feedback: { color: '#263238', backgroundColor: '#eef4ff', borderWidth: 1, borderColor: '#b7c9ed', borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 13, lineHeight: 19 },
-  button: { backgroundColor: GREEN, borderRadius: 8, padding: 16, alignItems: 'center' },
+  hint: { fontSize: 12, color: colors.textMuted, marginBottom: 24 },
+  feedback: { color: colors.text, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 13, lineHeight: 19 },
+  button: { backgroundColor: colors.primary, borderRadius: 8, padding: 16, alignItems: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   resendEntry: { marginTop: 18, alignItems: 'center' },
-  resendEntryText: { color: GREEN, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  resendEntryText: { color: colors.primary, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   backRow: { marginTop: 20, alignItems: 'center' },
-  backText: { color: '#666', fontSize: 14 },
-  backLink: { color: GREEN, fontWeight: 'bold' },
+  backText: { color: colors.textMuted, fontSize: 14 },
+  backLink: { color: colors.primary, fontWeight: 'bold' },
   checkboxRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 20 },
-  checkbox: { width: 20, height: 20, borderRadius: 4, borderWidth: 1.5, borderColor: GREEN, marginRight: 10, marginTop: 2, alignItems: 'center', justifyContent: 'center' },
-  checkboxInner: { width: 12, height: 12, borderRadius: 2, backgroundColor: GREEN },
-  checkboxText: { flex: 1, fontSize: 13, color: '#555', lineHeight: 19 },
-  checkboxLink: { color: GREEN, fontWeight: '600' }
-})
+  checkbox: { width: 20, height: 20, borderRadius: 4, borderWidth: 1.5, borderColor: colors.primary, marginRight: 10, marginTop: 2, alignItems: 'center', justifyContent: 'center' },
+  checkboxInner: { width: 12, height: 12, borderRadius: 2, backgroundColor: colors.primary },
+  checkboxText: { flex: 1, fontSize: 13, color: colors.text, lineHeight: 19 },
+  checkboxLink: { color: colors.primary, fontWeight: '600' }
+  })
+}
