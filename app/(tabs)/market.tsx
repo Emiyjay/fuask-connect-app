@@ -203,7 +203,7 @@ export default function MarketScreen() {
               <SafeRemoteImage uri={item.imageUrl || item.image} style={styles.cardImage} iconName="storefront-outline" />
             ) : (
               <View style={[styles.cardImage, styles.cardImagePlaceholder]}>
-                <Ionicons name="storefront-outline" size={22} color="#bbb" />
+                <Ionicons name="storefront-outline" size={22} color={colors.iconMuted} />
               </View>
             )}
 
@@ -215,7 +215,7 @@ export default function MarketScreen() {
 
               {item.isFeatured ? (
                 <View style={styles.featuredBadge}>
-                  <Ionicons name="star" size={11} color="#8a6200" />
+                  <Ionicons name="star" size={11} color={colors.warning} />
                   <Text style={styles.featuredText}>Featured</Text>
                 </View>
               ) : null}
@@ -224,7 +224,7 @@ export default function MarketScreen() {
               {item.description && <Text style={styles.cardDescription} numberOfLines={2}>{item.description}</Text>}
               {item.location && (
                 <View style={styles.metaRow}>
-                  <Ionicons name="location-outline" size={13} color="#777" />
+                  <Ionicons name="location-outline" size={13} color={colors.iconMuted} />
                   <Text style={styles.metaText} numberOfLines={1}>{item.location}</Text>
                 </View>
               )}
@@ -257,7 +257,7 @@ export default function MarketScreen() {
                 <Text style={styles.modalSubtitle}>Free listing • Admin verified</Text>
               </View>
               <TouchableOpacity onPress={() => setModalVisible(false)} accessibilityLabel="Close business form">
-                <Ionicons name="close" size={24} color="#666" />
+                <Ionicons name="close" size={24} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
 
@@ -267,7 +267,7 @@ export default function MarketScreen() {
                   <Image source={{ uri: imageUri }} style={styles.imagePreview} />
                 ) : (
                   <>
-                    <Ionicons name="camera-outline" size={24} color="#999" />
+                    <Ionicons name="camera-outline" size={24} color={colors.iconMuted} />
                     <Text style={styles.imagePickerText}>Add business photo</Text>
                   </>
                 )}
@@ -343,20 +343,20 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 60, paddingHorizontal: 30 },
   card: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
-  featuredCard: { borderColor: '#d9c27a' },
+  featuredCard: { borderColor: colors.warning },
   cardImage: { width: 68, height: 68, borderRadius: 8, marginRight: 12 },
   cardImagePlaceholder: { backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
   cardMain: { flex: 1, justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   cardTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
-  featuredBadge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#fff5cf', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
-  featuredText: { fontSize: 10, color: '#8a6200', fontWeight: '700' },
+  featuredBadge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.warningSoft, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
+  featuredText: { fontSize: 10, color: colors.warning, fontWeight: '700' },
   cardCategory: { fontSize: 11, color: colors.primary, fontWeight: '600', marginTop: 3 },
   cardDescription: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
   metaText: { flex: 1, fontSize: 11, color: colors.textMuted },
   actionsRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  contactButton: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#dfe8e2', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5 },
+  contactButton: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5 },
   contactText: { color: colors.primary, fontSize: 11, fontWeight: '600' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   modalCard: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '90%' },
