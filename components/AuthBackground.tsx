@@ -36,7 +36,7 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
+  root: { flex: 1 },
   bgImage: {
     width: width * 1.4,
     height: width * 1.4,
