@@ -18,7 +18,7 @@ export default function Root({ children }: PropsWithChildren) {
         />
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/pwa-icon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/pwa-icon.svg" />
+        <link rel="apple-touch-icon" href="/pwa-icon.png" />
         <ScrollViewStyleReset />
       </head>
       <body>{children}</body>
