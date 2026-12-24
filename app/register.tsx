@@ -46,8 +46,10 @@ export default function RegisterScreen() {
   const generatedMatricNumber = selectedDepartment?.matricFacultyCode && selectedDepartment?.matricDepartmentCode && /^[0-9]{4}$/.test(serialNumber) && Number(serialNumber) > 0 && enrollmentYear
     ? `FUAS/${selectedDepartment.matricFacultyCode}/${selectedDepartment.matricDepartmentCode}/${enrollmentYear.slice(-2)}/${serialNumber}`
     : ''
+  const currentYear = new Date().getFullYear()
+  const lastAdmissionYear = currentYear + 30
   const pickerOptions = pickerMode === 'year'
-    ? Array.from({ length: Math.max(0, new Date().getFullYear() - 2024) }, (_, index) => new Date().getFullYear() - index).map(year => ({ label: String(year), value: String(year), disabled: false }))
+    ? Array.from({ length: lastAdmissionYear - 2025 + 1 }, (_, index) => 2025 + index).map(year => ({ label: String(year), value: String(year), disabled: false }))
     : pickerMode === 'faculty'
       ? FUASK_FACULTIES.map(item => ({ label: item.name, value: item.id, disabled: false }))
       : (selectedFaculty?.departments ?? []).map(item => ({
@@ -168,7 +170,7 @@ export default function RegisterScreen() {
         <Text style={styles.backText}>Already have an account? <Text style={styles.backLink}>Log In</Text></Text>
       </TouchableOpacity>
 
-      <Modal visible={pickerMode !== null} transparent animationType="slide" onRequestClose={() => setPickerMode(null)}>
+      <Modal visible={pickerMode !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setPickerMode(null)}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
@@ -177,7 +179,7 @@ export default function RegisterScreen() {
                 <Ionicons name="close" size={24} color={colors.text} />
               </TouchableOpacity>
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <ScrollView style={styles.optionList} contentContainerStyle={styles.optionListContent} keyboardShouldPersistTaps="handled">
               {pickerOptions.map(option => (
                 <TouchableOpacity
                   key={option.value}
@@ -227,8 +229,10 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     checkboxInner: { width: 12, height: 12, borderRadius: 2, backgroundColor: colors.primary },
     checkboxText: { flex: 1, fontSize: 13, color: colors.text, lineHeight: 19 },
     checkboxLink: { color: colors.primary, fontWeight: '600' },
-    modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-    modalSheet: { maxHeight: '78%', backgroundColor: colors.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20 },
+    modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 24 },
+    modalSheet: { width: '100%', maxWidth: 520, maxHeight: '82%', backgroundColor: colors.surface, borderRadius: 18, padding: 20, overflow: 'hidden', alignSelf: 'center' },
+    optionList: { flexShrink: 1, width: '100%' },
+    optionListContent: { paddingBottom: 6 },
     modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
     modalTitle: { color: colors.text, fontSize: 18, fontWeight: '700' },
     optionRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 10 },
