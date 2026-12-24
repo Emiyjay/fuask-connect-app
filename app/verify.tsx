@@ -7,7 +7,6 @@ import { authStorage } from '../utils/authStorage'
 import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 
-
 type Feedback = { type: 'success' | 'error' | 'info'; message: string } | null
 
 export default function VerifyScreen() {
@@ -24,7 +23,7 @@ export default function VerifyScreen() {
   async function handleVerify() {
     if (loading || resending) return
     const normalizedEmail = email.trim().toLowerCase()
-    const normalizedOtp = otp.replace(/\D/g, '')
+    const normalizedOtp = otp.replace(/\\D/g, '')
     if (!normalizedEmail || normalizedOtp.length !== 6) {
       setFeedback({ type: 'error', message: 'Enter your email address and the complete 6-digit verification code.' })
       return
@@ -77,24 +76,34 @@ export default function VerifyScreen() {
       <TextInput
         style={styles.input}
         placeholder="Email"
+        placeholderTextColor={colors.textMuted}
+        selectionColor={colors.primary}
+        cursorColor={colors.primary}
         value={email}
         onChangeText={value => { setEmail(value); setFeedback(null) }}
         autoCapitalize="none"
         keyboardType="email-address"
+        autoComplete="email"
+        textContentType="emailAddress"
         editable={!busy}
       />
       <TextInput
         style={styles.input}
         placeholder="6-digit code"
+        placeholderTextColor={colors.textMuted}
+        selectionColor={colors.primary}
+        cursorColor={colors.primary}
         value={otp}
-        onChangeText={value => { setOtp(value.replace(/\D/g, '').slice(0, 6)); setFeedback(null) }}
+        onChangeText={value => { setOtp(value.replace(/\\D/g, '').slice(0, 6)); setFeedback(null) }}
         keyboardType="number-pad"
         maxLength={6}
+        autoComplete="one-time-code"
+        textContentType="oneTimeCode"
         editable={!busy}
       />
       {feedback && (
         <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.feedback, feedback.type === 'error' ? styles.errorFeedback : feedback.type === 'success' ? styles.successFeedback : styles.infoFeedback]}>
-          <Text style={styles.feedbackText}>{feedback.message}</Text>
+          <Text style={[styles.feedbackText, feedback.type === 'error' ? styles.errorFeedbackText : feedback.type === 'success' ? styles.successFeedbackText : styles.infoFeedbackText]}>{feedback.message}</Text>
         </View>
       )}
       <TouchableOpacity style={[styles.button, busy && styles.buttonDisabled]} onPress={handleVerify} disabled={busy} accessibilityState={{ disabled: busy, busy: loading }}>
@@ -112,21 +121,33 @@ export default function VerifyScreen() {
 
 function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   return StyleSheet.create({
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 8, color: colors.text },
-  subtitle: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginBottom: 28, lineHeight: 20 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 16, backgroundColor: colors.surface },
-  feedback: { padding: 12, borderRadius: 8, marginBottom: 16, borderWidth: 1 },
-  errorFeedback: { backgroundColor: '#fff1f0', borderColor: '#e7a5a0' },
-  successFeedback: { backgroundColor: '#edf8f0', borderColor: '#a7d6b2' },
-  infoFeedback: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-  feedbackText: { color: colors.text, fontSize: 13, lineHeight: 19 },
-  button: { backgroundColor: colors.primary, borderRadius: 8, padding: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  secondaryButton: { marginTop: 20, alignItems: 'center', padding: 8 },
-  disabledLink: { opacity: 0.5 },
-  resendText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
-  loginLink: { marginTop: 8, alignItems: 'center', padding: 8 },
-  loginText: { color: colors.text, fontSize: 14, fontWeight: '600' }
+    title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 8, color: colors.text },
+    subtitle: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginBottom: 28, lineHeight: 20 },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      padding: 14,
+      marginBottom: 16,
+      fontSize: 16,
+      color: colors.text,
+      backgroundColor: colors.inputBackground,
+    },
+    feedback: { padding: 12, borderRadius: 8, marginBottom: 16, borderWidth: 1 },
+    errorFeedback: { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
+    successFeedback: { backgroundColor: colors.successSoft, borderColor: colors.success },
+    infoFeedback: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+    feedbackText: { fontSize: 13, lineHeight: 19, fontWeight: '500' },
+    errorFeedbackText: { color: colors.danger },
+    successFeedbackText: { color: colors.success },
+    infoFeedbackText: { color: colors.text },
+    button: { backgroundColor: colors.primary, borderRadius: 8, padding: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
+    buttonDisabled: { opacity: 0.6 },
+    buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+    secondaryButton: { marginTop: 20, alignItems: 'center', padding: 8 },
+    disabledLink: { opacity: 0.5 },
+    resendText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+    loginLink: { marginTop: 8, alignItems: 'center', padding: 8 },
+    loginText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   })
 }
