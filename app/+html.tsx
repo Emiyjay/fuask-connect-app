@@ -16,6 +16,10 @@ export default function Root({ children }: PropsWithChildren) {
           name="description"
           content="FUASK Connect — the student community and campus services platform for Federal University of Applied Sciences, Kachia."
         />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FUASK Connect" />
+        <title>FUASK Connect</title>
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/pwa-icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/pwa-icon.png" />
