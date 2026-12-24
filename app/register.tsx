@@ -9,7 +9,7 @@ import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 import { FUASK_FACULTIES } from '../data/fuask-academic-catalogue'
 
-type PickerMode = 'faculty' | 'department' | null
+type PickerMode = 'year' | 'faculty' | 'department' | null
 
 function isValidEmailAddress(value: string): boolean {
   const email = value.trim()
@@ -29,7 +29,8 @@ export default function RegisterScreen() {
   const styles = createStyles(colors)
   const router = useRouter()
   const [displayName, setDisplayName] = useState('')
-  const [matricNumber, setMatricNumber] = useState('')
+  const [serialNumber, setSerialNumber] = useState('')
+  const [enrollmentYear, setEnrollmentYear] = useState(String(new Date().getFullYear()))
   const [facultyId, setFacultyId] = useState('')
   const [departmentName, setDepartmentName] = useState('')
   const [pickerMode, setPickerMode] = useState<PickerMode>(null)
@@ -42,9 +43,14 @@ export default function RegisterScreen() {
 
   const selectedFaculty = FUASK_FACULTIES.find(item => item.id === facultyId)
   const selectedDepartment = selectedFaculty?.departments.find(item => item.name === departmentName)
-  const pickerOptions = pickerMode === 'faculty'
-    ? FUASK_FACULTIES.map(item => ({ label: item.name, value: item.id, disabled: false }))
-    : (selectedFaculty?.departments ?? []).map(item => ({
+  const generatedMatricNumber = selectedDepartment?.matricFacultyCode && selectedDepartment?.matricDepartmentCode && /^[0-9]{4}$/.test(serialNumber) && Number(serialNumber) > 0 && enrollmentYear
+    ? `FUAS/${selectedDepartment.matricFacultyCode}/${selectedDepartment.matricDepartmentCode}/${enrollmentYear.slice(-2)}/${serialNumber}`
+    : ''
+  const pickerOptions = pickerMode === 'year'
+    ? Array.from({ length: new Date().getFullYear() - 2019 }, (_, index) => new Date().getFullYear() - index).map(year => ({ label: String(year), value: String(year), disabled: false }))
+    : pickerMode === 'faculty'
+      ? FUASK_FACULTIES.map(item => ({ label: item.name, value: item.id, disabled: false }))
+      : (selectedFaculty?.departments ?? []).map(item => ({
         label: item.name,
         value: item.name,
         disabled: !item.matricFacultyCode || !item.matricDepartmentCode,
@@ -52,7 +58,7 @@ export default function RegisterScreen() {
 
   async function handleRegister() {
     if (loading) return
-    if (!displayName.trim() || !matricNumber.trim() || !facultyId || !departmentName || !email.trim() || !password) {
+    if (!displayName.trim() || !serialNumber.trim() || !enrollmentYear || !facultyId || !departmentName || !email.trim() || !password) {
       setFeedback('Please complete all fields, including your faculty and department.')
       return
     }
@@ -64,9 +70,8 @@ export default function RegisterScreen() {
       setFeedback('The matriculation code for this programme has not yet been confirmed by the University. Please contact the Registry.')
       return
     }
-    const matricParts = matricNumber.trim().toUpperCase().split('/')
-    if (matricParts.length !== 5 || matricParts[1] !== selectedDepartment.matricFacultyCode || matricParts[2] !== selectedDepartment.matricDepartmentCode) {
-      setFeedback('Your selected faculty and department do not match the matric number. Check your details and try again.')
+    if (!/^[0-9]{4}$/.test(serialNumber) || Number(serialNumber) === 0 || !generatedMatricNumber) {
+      setFeedback('Enter a valid four-digit serial number. 0000 is not allowed.')
       return
     }
     if (!agreedToTerms) {
@@ -78,7 +83,10 @@ export default function RegisterScreen() {
     try {
       await api.post('/auth/register/student', {
         displayName: displayName.trim(),
-        matricNumber: matricNumber.trim().toUpperCase(),
+        serialNumber: serialNumber.trim(),
+        enrollmentYear: Number(enrollmentYear),
+        facultyCode: selectedDepartment.matricFacultyCode,
+        deptCode: selectedDepartment.matricDepartmentCode,
         email: email.trim().toLowerCase(),
         password,
       })
@@ -93,7 +101,9 @@ export default function RegisterScreen() {
   }
 
   function chooseOption(value: string) {
-    if (pickerMode === 'faculty') {
+    if (pickerMode === 'year') {
+      setEnrollmentYear(value)
+    } else if (pickerMode === 'faculty') {
       setFacultyId(value)
       setDepartmentName('')
     } else if (pickerMode === 'department') {
@@ -110,7 +120,11 @@ export default function RegisterScreen() {
       <Text style={styles.subtitle}>Create an account to connect with other FUASK students, share ideas, and access the right information and materials.</Text>
       <Text style={styles.sectionLabel}>Kindly Fill In Your School Details</Text>
       <TextInput style={styles.input} placeholder="Full name" value={displayName} onChangeText={value => { setDisplayName(value); setFeedback('') }} editable={!loading} />
-      <TextInput style={styles.input} placeholder="Matric number" value={matricNumber} onChangeText={value => { setMatricNumber(value); setFeedback('') }} editable={!loading} autoCapitalize="characters" />
+      <TextInput style={styles.input} placeholder="Four-digit serial number (e.g. 0001)" value={serialNumber} onChangeText={value => { setSerialNumber(value.replace(/[^0-9]/g, '').slice(0, 4)); setFeedback('') }} editable={!loading} keyboardType="number-pad" maxLength={4} />
+      <TouchableOpacity style={styles.selectInput} onPress={() => setPickerMode('year')} disabled={loading}>
+        <Text style={styles.selectValue}>Admission year: {enrollmentYear}</Text>
+        <Ionicons name="chevron-down" size={19} color={colors.textMuted} />
+      </TouchableOpacity>
       <TouchableOpacity style={styles.selectInput} onPress={() => setPickerMode('faculty')} disabled={loading}>
         <Text style={facultyId ? styles.selectValue : styles.selectPlaceholder}>{selectedFaculty?.name ?? 'Select faculty'}</Text>
         <Ionicons name="chevron-down" size={19} color={colors.textMuted} />
@@ -119,6 +133,10 @@ export default function RegisterScreen() {
         <Text style={departmentName ? styles.selectValue : styles.selectPlaceholder}>{departmentName || 'Select department'}</Text>
         <Ionicons name="chevron-down" size={19} color={colors.textMuted} />
       </TouchableOpacity>
+      <View style={styles.matricPreview}>
+        <Text style={styles.catalogueHint}>YOUR GENERATED MATRIC NUMBER</Text>
+        <Text style={styles.matricPreviewValue}>{generatedMatricNumber || 'Select a confirmed department and enter your serial number'}</Text>
+      </View>
       <Text style={styles.catalogueHint}>Programmes without a confirmed FUASK matriculation code are shown in the list but cannot be selected for account verification yet.</Text>
       <Text style={styles.transferNote}>Transfer students: create your FUASK Connect account after your FUASK admission is completed and your FUASK matriculation number has been issued.</Text>
       <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={value => { setEmail(value); setFeedback('') }} editable={!loading} autoCapitalize="none" keyboardType="email-address" />
@@ -156,7 +174,7 @@ export default function RegisterScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{pickerMode === 'faculty' ? 'Select faculty' : 'Select department'}</Text>
+              <Text style={styles.modalTitle}>{pickerMode === 'year' ? 'Select admission year' : pickerMode === 'faculty' ? 'Select faculty' : 'Select department'}</Text>
               <TouchableOpacity onPress={() => setPickerMode(null)} accessibilityLabel="Close selection">
                 <Ionicons name="close" size={24} color={colors.text} />
               </TouchableOpacity>
@@ -194,6 +212,8 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     selectPlaceholder: { color: colors.textMuted, fontSize: 16, flex: 1 },
     selectDisabled: { opacity: 0.55 },
     catalogueHint: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: -8, marginBottom: 12 },
+    matricPreview: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, marginBottom: 16, backgroundColor: colors.surfaceAlt },
+    matricPreviewValue: { color: colors.text, fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
     transferNote: { color: colors.textMuted, fontSize: 12, lineHeight: 18, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, marginBottom: 16, backgroundColor: colors.surfaceAlt },
     passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 8, marginBottom: 6, backgroundColor: colors.surface },
     passwordInput: { flex: 1, padding: 14, fontSize: 16, color: colors.text },
