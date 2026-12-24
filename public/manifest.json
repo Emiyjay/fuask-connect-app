@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "FUASK Connect",
+  "short_name": "FUASK Connect",
+  "description": "The student community and campus services platform for Federal University of Applied Sciences, Kachia.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#173b63",
+  "categories": [
+    "education",
+    "social"
+  ],
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
