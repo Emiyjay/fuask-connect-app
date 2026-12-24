@@ -1,12 +1,10 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { useAppTheme } from '../context/ThemeContext'
-import { View, Animated, StyleSheet, Dimensions, ScrollView } from 'react-native'
+import { View, Animated, StyleSheet, ScrollView } from 'react-native'
 
-const { width, height } = Dimensions.get('window')
-const WATERMARK_OPACITY = 0.1
+const WATERMARK_OPACITY = 0.07
 
 // Add more images here later to turn this into a true rotating slideshow:
-// require('../assets/images/campus-1.jpg'), require('../assets/images/campus-2.jpg'), ...
 const SLIDES = [require('../assets/images/logo.png')]
 
 export default function AuthBackground({ children }: { children: ReactNode }) {
@@ -23,27 +21,45 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
       })
     }, 6000)
     return () => clearInterval(timer)
-  }, [])
+  }, [opacity])
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <Animated.Image source={SLIDES[index]} style={[styles.bgImage, { opacity }]} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {children}
+      <Animated.Image source={SLIDES[index]} style={[styles.bgImage, { opacity }]} pointerEvents="none" />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsHorizontalScrollIndicator={false}
+        alwaysBounceHorizontal={false}
+      >
+        <View style={styles.contentInner}>{children}</View>
       </ScrollView>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, width: '100%', overflow: 'hidden' },
+  scroll: { flex: 1, width: '100%' },
   bgImage: {
-    width: width * 1.4,
-    height: width * 1.4,
+    width: '100%',
+    height: '100%',
     position: 'absolute',
     resizeMode: 'contain',
     alignSelf: 'center',
-    top: height * 0.15
+    top: 0,
   },
-  content: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: 24 }
+  content: {
+    flexGrow: 1,
+    width: '100%',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+  },
+  contentInner: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+  },
 })
