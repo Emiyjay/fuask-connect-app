@@ -86,7 +86,7 @@ function RootNavigator() {
 
   return (
     <View style={styles.container}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false, title: 'FUASK Connect' }} />
 
       {checkingSession && (
         <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
