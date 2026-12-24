@@ -694,11 +694,11 @@ export default function HomeScreen() {
             )}
             <View style={styles.postActions}>
               <TouchableOpacity style={styles.actionButton} onPress={() => handleLike(item)}>
-                <Ionicons name={item.likedByMe ? 'heart' : 'heart-outline'} size={18} color={item.likedByMe ? '#c0392b' : '#888'} />
+                <Ionicons name={item.likedByMe ? 'heart' : 'heart-outline'} size={18} color={item.likedByMe ? colors.danger : colors.iconMuted} />
                 <Text style={styles.actionText}>{item.likeCount}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionButton} onPress={() => openComments(item)}>
-                <Ionicons name="chatbubble-outline" size={17} color="#888" />
+                <Ionicons name="chatbubble-outline" size={17} color={colors.iconMuted} />
                 <Text style={styles.actionText}>Comment</Text>
               </TouchableOpacity>
             </View>
@@ -720,7 +720,7 @@ export default function HomeScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>New Post</Text>
               <TouchableOpacity onPress={() => setComposeVisible(false)}>
-                <Ionicons name="close" size={24} color="#666" />
+                <Ionicons name="close" size={24} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
             <TextInput
@@ -754,7 +754,7 @@ export default function HomeScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Comments</Text>
               <TouchableOpacity onPress={() => setCommentsVisible(false)}>
-                <Ionicons name="close" size={24} color="#666" />
+                <Ionicons name="close" size={24} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
             {commentsLoading ? (
