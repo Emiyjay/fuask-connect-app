@@ -45,5 +45,5 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     top: height * 0.15
   },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24 }
+  content: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: 24 }
 })
