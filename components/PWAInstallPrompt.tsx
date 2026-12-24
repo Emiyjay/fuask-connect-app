@@ -17,7 +17,7 @@ type InstallPromptEvent = Event & {
 }
 
 export default function PWAInstallPrompt() {
-  const { colors, isDark } = useAppTheme()
+  const { colors } = useAppTheme()
   const [visible, setVisible] = useState(false)
   const [iosInstructions, setIosInstructions] = useState(false)
   const installEvent = useRef<InstallPromptEvent | null>(null)
