@@ -6,7 +6,6 @@ import api from '../../config/api'
 import { authStorage } from '../../utils/authStorage'
 import { useAppTheme } from '../../context/ThemeContext'
 
-const GREEN = '#1a7a3c'
 const HIERARCHY_ORDER = ['school', 'faculty', 'department', 'cohort']
 
 type UserData = {
@@ -113,7 +112,7 @@ export default function ProfileScreen() {
             <View key={g.id} style={styles.breadcrumbRow}>
               <Text style={styles.breadcrumbText}>{g.name}</Text>
               {i < academicChain.length - 1 && (
-                <Ionicons name="chevron-down" size={14} color="#ccc" style={styles.breadcrumbArrow} />
+                <Ionicons name="chevron-down" size={14} color={colors.iconMuted} style={styles.breadcrumbArrow} />
               )}
             </View>
           ))}
@@ -127,15 +126,15 @@ export default function ProfileScreen() {
             style={[styles.settingsRow, i === SETTINGS_ROWS.length - 1 && styles.settingsRowLast]}
             onPress={() => handleRowPress(row)}
           >
-            <Ionicons name={row.icon as any} size={20} color={GREEN} style={styles.settingsIcon} />
+            <Ionicons name={row.icon as any} size={20} color={colors.primary} style={styles.settingsIcon} />
             <View style={styles.settingsTextWrap}><Text style={styles.settingsLabel}>{row.label}</Text>{row.key === 'appearance' ? <Text style={styles.settingsHint}>{preference === 'system' ? 'System default' : preference === 'dark' ? 'Dark mode' : 'Light mode'}</Text> : null}</View>
-            <Ionicons name="chevron-forward" size={18} color="#ccc" />
+            <Ionicons name="chevron-forward" size={18} color={colors.iconMuted} />
           </TouchableOpacity>
         ))}
       </View>
 
       <TouchableOpacity style={styles.logoutRow} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={20} color="#c0392b" style={styles.settingsIcon} />
+        <Ionicons name="log-out-outline" size={20} color={colors.danger} style={styles.settingsIcon} />
         <Text style={styles.logoutText}>Log Out</Text>
       </TouchableOpacity>
     </ScrollView>

@@ -240,7 +240,7 @@ export default function LearnScreen() {
             </TouchableOpacity>
             {item.uploaderId === userId && (
               <TouchableOpacity onPress={() => handleDelete(item._id)} style={styles.iconButton}>
-                <Ionicons name="trash-outline" size={20} color="#c0392b" />
+                <Ionicons name="trash-outline" size={20} color={colors.danger} />
               </TouchableOpacity>
             )}
           </View>
@@ -253,7 +253,7 @@ export default function LearnScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Upload Material</Text>
               <TouchableOpacity onPress={() => setUploadVisible(false)}>
-                <Ionicons name="close" size={24} color="#666" />
+                <Ionicons name="close" size={24} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
             <ScrollView>

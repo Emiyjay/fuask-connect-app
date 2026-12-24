@@ -124,7 +124,7 @@ export default function TimetableScreen() {
         <Text style={styles.sectionTitle}>{selectedDay}</Text>
         {dayClasses.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Ionicons name="calendar-clear-outline" size={28} color="#aaa" />
+            <Ionicons name="calendar-clear-outline" size={28} color={colors.iconMuted} />
             <Text style={styles.emptyTitle}>No classes scheduled</Text>
             <Text style={styles.emptyText}>There are no timetable entries for {selectedDay}.</Text>
           </View>
@@ -139,12 +139,12 @@ export default function TimetableScreen() {
               <Text style={styles.courseCode}>{entry.courseCode}</Text>
               <Text style={styles.courseTitle}>{entry.courseTitle}</Text>
               <View style={styles.metaRow}>
-                <Ionicons name="location-outline" size={15} color="#777" />
+                <Ionicons name="location-outline" size={15} color={colors.iconMuted} />
                 <Text style={styles.metaText}>{entry.venue}</Text>
               </View>
               {!!entry.lecturerName && (
                 <View style={styles.metaRow}>
-                  <Ionicons name="person-outline" size={15} color="#777" />
+                  <Ionicons name="person-outline" size={15} color={colors.iconMuted} />
                   <Text style={styles.metaText}>{entry.lecturerName}</Text>
                 </View>
               )}
@@ -155,7 +155,7 @@ export default function TimetableScreen() {
         <Text style={styles.sectionTitle}>Upcoming Exams</Text>
         {exams.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Ionicons name="document-text-outline" size={28} color="#aaa" />
+            <Ionicons name="document-text-outline" size={28} color={colors.iconMuted} />
             <Text style={styles.emptyTitle}>No exams scheduled</Text>
             <Text style={styles.emptyText}>Your department has not published an exam schedule for your level yet.</Text>
           </View>
@@ -168,9 +168,9 @@ export default function TimetableScreen() {
               </View>
             </View>
             <Text style={styles.courseTitle}>{exam.courseTitle}</Text>
-            <View style={styles.metaRow}><Ionicons name="calendar-outline" size={15} color="#777" /><Text style={styles.metaText}>{formatDate(exam.examDate)}</Text></View>
-            <View style={styles.metaRow}><Ionicons name="time-outline" size={15} color="#777" /><Text style={styles.metaText}>{exam.startTime} — {exam.endTime}</Text></View>
-            <View style={styles.metaRow}><Ionicons name="location-outline" size={15} color="#777" /><Text style={styles.metaText}>{exam.venue}</Text></View>
+            <View style={styles.metaRow}><Ionicons name="calendar-outline" size={15} color={colors.iconMuted} /><Text style={styles.metaText}>{formatDate(exam.examDate)}</Text></View>
+            <View style={styles.metaRow}><Ionicons name="time-outline" size={15} color={colors.iconMuted} /><Text style={styles.metaText}>{exam.startTime} — {exam.endTime}</Text></View>
+            <View style={styles.metaRow}><Ionicons name="location-outline" size={15} color={colors.iconMuted} /><Text style={styles.metaText}>{exam.venue}</Text></View>
           </View>
         ))}
 
@@ -206,9 +206,9 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   dayTextActive: { color: '#fff' },
   sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.text, marginTop: 18, marginBottom: 10 },
   classCard: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
-  timeColumn: { width: 70, borderRightWidth: 1, borderRightColor: '#eee', marginRight: 14, justifyContent: 'center' },
+  timeColumn: { width: 70, borderRightWidth: 1, borderRightColor: colors.border, marginRight: 14, justifyContent: 'center' },
   time: { fontSize: 12, fontWeight: '700', color: colors.primary },
-  timeDivider: { color: '#bbb', fontSize: 10, marginVertical: 2 },
+  timeDivider: { color: colors.textMuted, fontSize: 10, marginVertical: 2 },
   classMain: { flex: 1 },
   courseCode: { fontSize: 14, fontWeight: '800', color: colors.primary },
   courseTitle: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 3, marginBottom: 8 },
@@ -219,11 +219,11 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   emptyText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 5, lineHeight: 18 },
   examCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   examTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  urgency: { backgroundColor: '#eaf5ee', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
-  urgencyRed: { backgroundColor: '#fdecea' },
-  urgencyYellow: { backgroundColor: '#fff5d9' },
-  urgencyText: { fontSize: 10, fontWeight: '800', color: '#555' },
-  documentButton: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginTop: 8, borderWidth: 1, borderColor: '#dcebe1' },
+  urgency: { backgroundColor: colors.successSoft, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
+  urgencyRed: { backgroundColor: colors.dangerSoft },
+  urgencyYellow: { backgroundColor: colors.warningSoft },
+  urgencyText: { fontSize: 10, fontWeight: '800', color: colors.text },
+  documentButton: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginTop: 8, borderWidth: 1, borderColor: colors.border },
   documentTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
   documentText: { fontSize: 11, color: colors.textMuted, marginTop: 3 }
   })

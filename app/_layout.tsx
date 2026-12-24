@@ -1,6 +1,6 @@
 import 'react-native-get-random-values'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native'
 import {
   Stack,
   useRootNavigationState,
@@ -86,7 +86,7 @@ function RootNavigator() {
 
   return (
     <View style={styles.container}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false, title: 'FUASK Connect' }} />
 
       {checkingSession && (
         <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
@@ -105,13 +105,22 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
     zIndex: 1000,
   },
 })
 
 
 export default function RootLayout() {
+  useEffect(() => {
+    if (
+      Platform.OS === 'web' &&
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator
+    ) {
+      void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+    }
+  }, [])
+
   return (
     <ThemeProvider>
       <RootNavigator />
