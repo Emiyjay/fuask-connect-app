@@ -1,5 +1,5 @@
-const CACHE_NAME = 'fuask-connect-shell-v1';
-const APP_SHELL = ['/', '/manifest.json', '/pwa-icon.svg'];
+const CACHE_NAME = 'fuask-connect-shell-v2';
+const APP_SHELL = ['/', '/manifest.json', '/pwa-icon.png', '/pwa-icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
