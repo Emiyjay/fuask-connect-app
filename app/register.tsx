@@ -47,7 +47,7 @@ export default function RegisterScreen() {
     ? `FUAS/${selectedDepartment.matricFacultyCode}/${selectedDepartment.matricDepartmentCode}/${enrollmentYear.slice(-2)}/${serialNumber}`
     : ''
   const pickerOptions = pickerMode === 'year'
-    ? Array.from({ length: new Date().getFullYear() - 2019 }, (_, index) => new Date().getFullYear() - index).map(year => ({ label: String(year), value: String(year), disabled: false }))
+    ? Array.from({ length: Math.max(0, new Date().getFullYear() - 2024) }, (_, index) => new Date().getFullYear() - index).map(year => ({ label: String(year), value: String(year), disabled: false }))
     : pickerMode === 'faculty'
       ? FUASK_FACULTIES.map(item => ({ label: item.name, value: item.id, disabled: false }))
       : (selectedFaculty?.departments ?? []).map(item => ({
