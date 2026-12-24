@@ -23,7 +23,7 @@ export default function VerifyScreen() {
   async function handleVerify() {
     if (loading || resending) return
     const normalizedEmail = email.trim().toLowerCase()
-    const normalizedOtp = otp.replace(/\\D/g, '')
+    const normalizedOtp = otp.replace(/\D/g, '')
     if (!normalizedEmail || normalizedOtp.length !== 6) {
       setFeedback({ type: 'error', message: 'Enter your email address and the complete 6-digit verification code.' })
       return
@@ -94,7 +94,7 @@ export default function VerifyScreen() {
         selectionColor={colors.primary}
         cursorColor={colors.primary}
         value={otp}
-        onChangeText={value => { setOtp(value.replace(/\\D/g, '').slice(0, 6)); setFeedback(null) }}
+        onChangeText={value => { setOtp(value.replace(/\D/g, '').slice(0, 6)); setFeedback(null) }}
         keyboardType="number-pad"
         maxLength={6}
         autoComplete="one-time-code"
