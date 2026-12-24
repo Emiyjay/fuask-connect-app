@@ -47,7 +47,7 @@ export default function RegisterScreen() {
     ? `FUAS/${selectedDepartment.matricFacultyCode}/${selectedDepartment.matricDepartmentCode}/${enrollmentYear.slice(-2)}/${serialNumber}`
     : ''
   const pickerOptions = pickerMode === 'year'
-    ? Array.from({ length: new Date().getFullYear() - 2019 }, (_, index) => new Date().getFullYear() - index).map(year => ({ label: String(year), value: String(year), disabled: false }))
+    ? Array.from({ length: Math.max(0, new Date().getFullYear() - 2024) }, (_, index) => new Date().getFullYear() - index).map(year => ({ label: String(year), value: String(year), disabled: false }))
     : pickerMode === 'faculty'
       ? FUASK_FACULTIES.map(item => ({ label: item.name, value: item.id, disabled: false }))
       : (selectedFaculty?.departments ?? []).map(item => ({
@@ -137,8 +137,6 @@ export default function RegisterScreen() {
         <Text style={styles.catalogueHint}>YOUR GENERATED MATRIC NUMBER</Text>
         <Text style={styles.matricPreviewValue}>{generatedMatricNumber || 'Select a confirmed department and enter your serial number'}</Text>
       </View>
-      <Text style={styles.catalogueHint}>Programmes without a confirmed FUASK matriculation code are shown in the list but cannot be selected for account verification yet.</Text>
-      <Text style={styles.transferNote}>Transfer students: create your FUASK Connect account after your FUASK admission is completed and your FUASK matriculation number has been issued.</Text>
       <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={value => { setEmail(value); setFeedback('') }} editable={!loading} autoCapitalize="none" keyboardType="email-address" />
       <View style={styles.passwordWrapper}>
         <TextInput style={styles.passwordInput} placeholder="Create password" value={password} onChangeText={value => { setPassword(value); setFeedback('') }} secureTextEntry={!showPassword} editable={!loading} />
@@ -188,9 +186,7 @@ export default function RegisterScreen() {
                   disabled={option.disabled}
                 >
                   <Text style={[styles.optionText, option.disabled && styles.optionTextDisabled]}>{option.label}</Text>
-                  {option.disabled
-                    ? <Text style={styles.pendingLabel}>Matric code pending</Text>
-                    : <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />}
+                  {!option.disabled && <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />}
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -214,7 +210,6 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     catalogueHint: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: -8, marginBottom: 12 },
     matricPreview: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, marginBottom: 16, backgroundColor: colors.surfaceAlt },
     matricPreviewValue: { color: colors.text, fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
-    transferNote: { color: colors.textMuted, fontSize: 12, lineHeight: 18, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, marginBottom: 16, backgroundColor: colors.surfaceAlt },
     passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 8, marginBottom: 6, backgroundColor: colors.surface },
     passwordInput: { flex: 1, padding: 14, fontSize: 16, color: colors.text },
     eyeButton: { paddingHorizontal: 12 },
@@ -240,6 +235,5 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     optionDisabled: { opacity: 0.65 },
     optionText: { color: colors.text, fontSize: 14, flex: 1, paddingRight: 8 },
     optionTextDisabled: { color: colors.textMuted },
-    pendingLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '600' },
   })
 }
