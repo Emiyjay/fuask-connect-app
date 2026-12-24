@@ -8,6 +8,7 @@ import {
   useSegments,
 } from 'expo-router'
 import api from '../config/api'
+import PWAInstallPrompt from '../components/PWAInstallPrompt'
 import { ThemeProvider } from '../context/ThemeContext'
 import { authStorage } from '../utils/authStorage'
 import { useAppTheme } from '../context/ThemeContext'
