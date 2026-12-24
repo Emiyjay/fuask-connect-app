@@ -94,6 +94,7 @@ function RootNavigator() {
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       )}
+      <PWAInstallPrompt />
     </View>
   )
 }
