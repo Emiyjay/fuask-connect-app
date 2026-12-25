@@ -44,7 +44,7 @@ Initial inventory is based on the current repository route tree. Statuses are de
 | ID | Screen / module | Current status | Improvement / verification required |
 |---|---|---|---|
 | UI-001 | Landing / public entry | Audit required | Verify responsive layout, public information, route metadata, accessibility and clear install/sign-in paths. |
-| UI-002 | Get started / onboarding | Partial — placeholder confirmed | `app/get-started.tsx` currently routes student registration and login, but the Staff Registration action only displays an alert saying “Coming soon.” Track staff identity/onboarding as an explicit future capability; do not present it as a working registration flow. Full new-student onboarding remains to be designed and tested. |
+| UI-002 | Get started / onboarding | Partial — placeholder confirmed | `app/get-started.tsx` currently routes student registration and login, but the Staff Registration action only displays an alert saying “Coming soon.” The backend already exposes `/auth/register/staff`, which creates an account with the `lecturer` role after email OTP; do not connect it until the university's staff identity-proofing and approval policy is agreed and tested. Full new-student onboarding remains to be designed and tested. |
 | UI-003 | Registration | Audit required | Verify validation, admission-year rules, faculty/department/programme/level data, OTP recovery and error handling. |
 | UI-004 | Login | Audit required | Verify secure session lifecycle, clear errors, password recovery and browser/native parity. |
 | UI-005 | OTP verification | Audit required | Verify resend, expiry, throttling, contrast, accessibility and provider-failure messaging. |
@@ -93,6 +93,7 @@ Initial inventory is based on the current repository route tree. Statuses are de
 | API-013 | Upload and media security | Audit required | Type/size limits, access control, malware considerations, metadata handling and abuse controls. |
 | API-014 | Rate limiting and abuse controls | Partial / audit required | Review per-route limits, account/device signals, enumeration resistance and monitoring. |
 | API-015 | University-wide analytics | Planned | Measure successful tasks and service reliability, not just page views. |
+| API-016 | Staff identity proofing and provisioning | Blocked — policy decision required | Review the existing public staff-registration endpoint. Define how employment is verified, who approves accounts, which roles can be assigned, and how access is revoked before exposing the workflow in the app. |
 
 ## Notification priority policy
 
@@ -144,7 +145,7 @@ These are source-code observations, not runtime verification. They must be retes
 
 | Finding ID | Screen | Evidence in main branch | Required action |
 |---|---|---|---|
-| PH-001 | Get started — Staff Registration | `app/get-started.tsx`: action displays an alert with “Coming soon.” and does not navigate to a registration workflow. | Keep clearly marked as unavailable; decide staff onboarding policy, verification and authorised provisioning before implementation. |
+| PH-001 | Get started — Staff Registration | `app/get-started.tsx`: action displays an alert with “Coming soon.” and does not navigate. Backend `routes/auth.js` does expose `/register/staff` and assigns the `lecturer` role after email OTP, but the inspected flow does not establish institutional employment verification. | Do not simply wire the endpoint to the button. First define staff identity proofing, approval, role assignment and account suspension rules with the university; then add end-to-end tests. |
 | PH-002 | Profile — Notifications | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Build notification centre/preferences and link this row to the real destination. |
 | PH-003 | Profile — Privacy and Security | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Build session/device, privacy and security controls; link the row to the real destination. |
 | PH-004 | Profile — About FUASK Connect | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Create a real About screen with accurate product ownership/status and support contact. |
@@ -153,3 +154,4 @@ These are source-code observations, not runtime verification. They must be retes
 
 - 2026-12-25: Initial university-wide screen and platform register created. Inventory statuses are provisional pending screen-by-screen audit.
 - 2026-12-25: Added four confirmed placeholder findings from frontend main-branch source inspection; no UI code changed.
+- 2026-12-25: Cross-checked the staff-registration placeholder against the backend. An endpoint exists, but its role provisioning requires an explicit institutional identity-verification and approval decision before frontend integration.
