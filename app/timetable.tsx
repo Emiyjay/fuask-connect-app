@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, Alert } from 'react-native'
+import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Stack } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { Ionicons } from '@expo/vector-icons'
@@ -31,9 +31,14 @@ type ExamEntry = {
 }
 
 type TimetableDocument = { fileUrl?: string }
+type ResourceErrors = { classes: string | null; exams: string | null; document: string | null }
 
 async function getToken() {
   return SecureStore.getItemAsync('token')
+}
+
+function getHttpStatus(error: unknown) {
+  return (error as { response?: { status?: number } })?.response?.status
 }
 
 function formatDate(value: string) {
@@ -48,29 +53,60 @@ export default function TimetableScreen() {
   const [classes, setClasses] = useState<ClassEntry[]>([])
   const [exams, setExams] = useState<ExamEntry[]>([])
   const [document, setDocument] = useState<TimetableDocument | null>(null)
+  const [errors, setErrors] = useState<ResourceErrors>({ classes: null, exams: null, document: null })
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [selectedDay, setSelectedDay] = useState('Monday')
 
   const load = useCallback(async () => {
-    const token = await getToken()
-    if (!token) return
-    const headers = { Authorization: `Bearer ${token}` }
+    let token: string | null = null
     try {
-      const [classRes, examRes, documentRes] = await Promise.allSettled([
-        api.get('/timetable/mine', { headers }),
-        api.get('/timetable/exams/mine', { headers }),
-        api.get('/timetable/document/mine', { headers })
-      ])
-
-      if (classRes.status === 'fulfilled') setClasses(classRes.value.data?.data || [])
-      else setClasses([])
-      if (examRes.status === 'fulfilled') setExams(examRes.value.data?.data || [])
-      else setExams([])
-      if (documentRes.status === 'fulfilled') setDocument(documentRes.value.data?.data || null)
-      else setDocument(null)
+      token = await getToken()
     } catch {
-      Alert.alert('Could not load timetable', 'Please check your connection and try again.')
+      const message = 'Your saved session could not be read. Sign in again, then return to your timetable.'
+      setErrors({ classes: message, exams: message, document: message })
+      return
+    }
+
+    if (!token) {
+      const message = 'Your session is unavailable. Sign in again to load your timetable.'
+      setErrors({ classes: message, exams: message, document: message })
+      return
+    }
+
+    const headers = { Authorization: `Bearer ${token}` }
+    const [classRes, examRes, documentRes] = await Promise.allSettled([
+      api.get('/timetable/mine', { headers }),
+      api.get('/timetable/exams/mine', { headers }),
+      api.get('/timetable/document/mine', { headers })
+    ])
+
+    setErrors((current) => {
+      const next = { ...current }
+      if (classRes.status === 'fulfilled') next.classes = null
+      else next.classes = 'Classes could not be loaded. Check your connection and retry.'
+      if (examRes.status === 'fulfilled') next.exams = null
+      else next.exams = 'Exam information could not be loaded. Check your connection and retry.'
+      if (documentRes.status === 'fulfilled' || (documentRes.status === 'rejected' && getHttpStatus(documentRes.reason) === 404)) {
+        next.document = null
+      } else {
+        next.document = 'The official timetable document could not be checked. Retry to confirm its status.'
+      }
+      return next
+    })
+
+    // Keep the last successfully loaded data when a refresh fails. A network
+    // failure must never be presented as a genuinely empty schedule.
+    if (classRes.status === 'fulfilled') {
+      setClasses(Array.isArray(classRes.value.data?.data) ? classRes.value.data.data : [])
+    }
+    if (examRes.status === 'fulfilled') {
+      setExams(Array.isArray(examRes.value.data?.data) ? examRes.value.data.data : [])
+    }
+    if (documentRes.status === 'fulfilled') {
+      setDocument(documentRes.value.data?.data || null)
+    } else if (getHttpStatus(documentRes.reason) === 404) {
+      setDocument(null) // The API uses 404 when no official PDF has been uploaded.
     }
   }, [])
 
@@ -80,7 +116,11 @@ export default function TimetableScreen() {
 
   async function refresh() {
     setRefreshing(true)
-    try { await load() } finally { setRefreshing(false) }
+    try {
+      await load()
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   const dayClasses = useMemo(
@@ -122,7 +162,9 @@ export default function TimetableScreen() {
         </ScrollView>
 
         <Text style={styles.sectionTitle}>{selectedDay}</Text>
-        {dayClasses.length === 0 ? (
+        {errors.classes ? (
+          <ResourceErrorCard message={errors.classes} styles={styles} onRetry={refresh} />
+        ) : dayClasses.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="calendar-clear-outline" size={28} color={colors.iconMuted} />
             <Text style={styles.emptyTitle}>No classes scheduled</Text>
@@ -153,7 +195,9 @@ export default function TimetableScreen() {
         ))}
 
         <Text style={styles.sectionTitle}>Upcoming Exams</Text>
-        {exams.length === 0 ? (
+        {errors.exams ? (
+          <ResourceErrorCard message={errors.exams} styles={styles} onRetry={refresh} />
+        ) : exams.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="document-text-outline" size={28} color={colors.iconMuted} />
             <Text style={styles.emptyTitle}>No exams scheduled</Text>
@@ -174,7 +218,14 @@ export default function TimetableScreen() {
           </View>
         ))}
 
-        {document?.fileUrl && (
+        {errors.document ? (
+          <View style={styles.documentError}>
+            <Text style={styles.documentErrorText}>{errors.document}</Text>
+            <TouchableOpacity onPress={refresh} accessibilityRole="button">
+              <Text style={styles.retryText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : document?.fileUrl ? (
           <TouchableOpacity style={styles.documentButton} onPress={() => Linking.openURL(document.fileUrl!)} accessibilityRole="button">
             <Ionicons name="document-attach-outline" size={20} color={colors.primary} />
             <View style={{ flex: 1 }}>
@@ -183,48 +234,73 @@ export default function TimetableScreen() {
             </View>
             <Ionicons name="open-outline" size={18} color={colors.primary} />
           </TouchableOpacity>
-        )}
+        ) : null}
       </ScrollView>
     </View>
   )
 }
 
+function ResourceErrorCard({ message, styles, onRetry }: {
+  message: string
+  styles: ReturnType<typeof createStyles>
+  onRetry: () => void
+}) {
+  return (
+    <View style={styles.errorCard}>
+      <Ionicons name="cloud-offline-outline" size={24} color={stylesErrorColor} />
+      <Text style={styles.errorTitle}>Unable to load this information</Text>
+      <Text style={styles.emptyText}>{message}</Text>
+      <TouchableOpacity onPress={onRetry} accessibilityRole="button" style={styles.retryButton}>
+        <Text style={styles.retryText}>Retry</Text>
+      </TouchableOpacity>
+    </View>
+  )
+}
+
+const stylesErrorColor = '#B45309'
+
 function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   return StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  content: { padding: 20, paddingBottom: 40 },
-  hero: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },
-  heroIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  heroCopy: { flex: 1 },
-  title: { fontSize: 21, fontWeight: '800', color: colors.text },
-  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 3 },
-  dayRow: { gap: 8, paddingBottom: 8 },
-  dayButton: { minWidth: 58, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
-  dayButtonActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  dayText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
-  dayTextActive: { color: '#fff' },
-  sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.text, marginTop: 18, marginBottom: 10 },
-  classCard: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
-  timeColumn: { width: 70, borderRightWidth: 1, borderRightColor: colors.border, marginRight: 14, justifyContent: 'center' },
-  time: { fontSize: 12, fontWeight: '700', color: colors.primary },
-  timeDivider: { color: colors.textMuted, fontSize: 10, marginVertical: 2 },
-  classMain: { flex: 1 },
-  courseCode: { fontSize: 14, fontWeight: '800', color: colors.primary },
-  courseTitle: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 3, marginBottom: 8 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 },
-  metaText: { flex: 1, fontSize: 12, color: colors.textMuted },
-  emptyCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 8 },
-  emptyText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 5, lineHeight: 18 },
-  examCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
-  examTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  urgency: { backgroundColor: colors.successSoft, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
-  urgencyRed: { backgroundColor: colors.dangerSoft },
-  urgencyYellow: { backgroundColor: colors.warningSoft },
-  urgencyText: { fontSize: 10, fontWeight: '800', color: colors.text },
-  documentButton: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginTop: 8, borderWidth: 1, borderColor: colors.border },
-  documentTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
-  documentText: { fontSize: 11, color: colors.textMuted, marginTop: 3 }
+    container: { flex: 1, backgroundColor: colors.background },
+    centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+    content: { padding: 20, paddingBottom: 40 },
+    hero: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },
+    heroIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+    heroCopy: { flex: 1 },
+    title: { fontSize: 21, fontWeight: '800', color: colors.text },
+    subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 3 },
+    dayRow: { gap: 8, paddingBottom: 8 },
+    dayButton: { minWidth: 58, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
+    dayButtonActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    dayText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
+    dayTextActive: { color: '#fff' },
+    sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.text, marginTop: 18, marginBottom: 10 },
+    classCard: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
+    timeColumn: { width: 70, borderRightWidth: 1, borderRightColor: colors.border, marginRight: 14, justifyContent: 'center' },
+    time: { fontSize: 12, fontWeight: '700', color: colors.primary },
+    timeDivider: { color: colors.textMuted, fontSize: 10, marginVertical: 2 },
+    classMain: { flex: 1 },
+    courseCode: { fontSize: 14, fontWeight: '800', color: colors.primary },
+    courseTitle: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 3, marginBottom: 8 },
+    metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 },
+    metaText: { flex: 1, fontSize: 12, color: colors.textMuted },
+    emptyCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+    emptyTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 8 },
+    emptyText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 5, lineHeight: 18 },
+    errorCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: colors.warningSoft, marginBottom: 10 },
+    errorTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 8 },
+    retryButton: { marginTop: 12, paddingVertical: 8, paddingHorizontal: 18, borderRadius: 10, backgroundColor: colors.primary },
+    retryText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+    documentError: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.warningSoft, borderRadius: 14, padding: 14, marginTop: 8 },
+    documentErrorText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+    examCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
+    examTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    urgency: { backgroundColor: colors.successSoft, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
+    urgencyRed: { backgroundColor: colors.dangerSoft },
+    urgencyYellow: { backgroundColor: colors.warningSoft },
+    urgencyText: { fontSize: 10, fontWeight: '800', color: colors.text },
+    documentButton: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginTop: 8, borderWidth: 1, borderColor: colors.border },
+    documentTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+    documentText: { fontSize: 11, color: colors.textMuted, marginTop: 3 }
   })
 }
