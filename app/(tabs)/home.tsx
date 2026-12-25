@@ -524,19 +524,19 @@ export default function HomeScreen() {
                 <Text style={styles.quickAccessHint}>Your campus essentials</Text>
               </View>
               <View style={styles.quickAccessGrid}>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/timetable')} accessibilityRole="button">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/timetable')} accessibilityRole="button" accessibilityLabel="Open your timetable">
                   <View style={styles.quickAccessIcon}><Ionicons name="calendar-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Timetable</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/learn')} accessibilityRole="button">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/learn')} accessibilityRole="button" accessibilityLabel="Open study materials">
                   <View style={styles.quickAccessIcon}><Ionicons name="book-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Learning</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/clubs')} accessibilityRole="button">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/clubs')} accessibilityRole="button" accessibilityLabel="Explore clubs and societies">
                   <View style={styles.quickAccessIcon}><Ionicons name="people-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Communities</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/market')} accessibilityRole="button">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/market')} accessibilityRole="button" accessibilityLabel="Open the student marketplace">
                   <View style={styles.quickAccessIcon}><Ionicons name="storefront-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Marketplace</Text>
                 </TouchableOpacity>
@@ -689,9 +689,11 @@ export default function HomeScreen() {
                 <TouchableOpacity
                   onPress={() => loadHome(scope)}
                   style={{ marginTop: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reload conversations"
                 >
                   <Text style={{ color: colors.primary, fontWeight: '700' }}>
-                    Try again
+                    Reload conversations
                   </Text>
                 </TouchableOpacity>
               </>
@@ -790,7 +792,7 @@ export default function HomeScreen() {
               <Ionicons name="image-outline" size={18} color={colors.primary} />
               <Text style={styles.attachButtonText}>Add photos (up to 5)</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.submitButton} onPress={handlePost} disabled={posting}>
+            <TouchableOpacity style={styles.submitButton} onPress={handlePost} disabled={posting} accessibilityRole="button" accessibilityLabel="Publish post">
               {posting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>Publish post</Text>}
             </TouchableOpacity>
           </View>
