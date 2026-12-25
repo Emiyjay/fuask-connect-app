@@ -146,7 +146,7 @@ export default function NotificationsScreen() {
           ListEmptyComponent={
             <View style={styles.emptyCard}>
               <View style={styles.emptyIcon}><Ionicons name="notifications-off-outline" size={30} color={colors.primary} /></View>
-              <Text style={styles.emptyTitle}>You're all caught up</Text>
+              <Text style={styles.emptyTitle}>You&apos;re all caught up</Text>
               <Text style={styles.emptyText}>Important university updates and activity will appear here when they are available.</Text>
             </View>
           }
