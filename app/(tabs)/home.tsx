@@ -8,7 +8,7 @@ import { authStorage } from '../../utils/authStorage'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import api from '../../config/api'
 import SideMenu from '../../components/SideMenu'
 import { useAppTheme } from '../../context/ThemeContext'
@@ -124,6 +124,7 @@ export default function HomeScreen() {
     }).start()
   }, [heroProgress])
   const [menuOpen, setMenuOpen] = useState(false)
+  const [unreadNotifications, setUnreadNotifications] = useState(0)
   const [scope, setScope] = useState<'campus' | 'faculty' | 'department' | 'cohort'>('campus')
   const [groups, setGroups] = useState<GroupItem[]>([])
   const [activeGroup, setActiveGroup] = useState<GroupItem | null>(null)
@@ -156,6 +157,24 @@ export default function HomeScreen() {
   const canPostHere = scope === 'cohort' || (['campus', 'faculty', 'department'].includes(scope) && ['admin', 'oversight'].includes(activeGroup?.role || ''))
 
   const requestId = useRef(0)
+
+  const loadUnreadNotifications = useCallback(async () => {
+    const token = await authStorage.getToken()
+    if (!token) return
+    try {
+      const response = await api.get('/notifications/unread-count', {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      const count = Number(response.data?.data?.count ?? response.data?.count ?? 0)
+      setUnreadNotifications(Number.isFinite(count) ? Math.max(0, count) : 0)
+    } catch {
+      // Keep the last known count if the inbox service is temporarily unavailable.
+    }
+  }, [])
+
+  useFocusEffect(useCallback(() => {
+    void loadUnreadNotifications()
+  }, [loadUnreadNotifications]))
 
   const getToken = useCallback(async () => {
     const token = await authStorage.getToken()
@@ -429,9 +448,24 @@ export default function HomeScreen() {
             <Text style={styles.appDescriptor}>UNIVERSITY COMMUNITY</Text>
           </View>
         </View>
-        <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} accessibilityLabel="Open profile">
-          <Ionicons name="person-circle-outline" size={27} color={colors.primary} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={() => router.push('/notifications')}
+            accessibilityRole="button"
+            accessibilityLabel={unreadNotifications > 0 ? `Notifications, ${unreadNotifications} unread` : 'Notifications'}
+            style={styles.notificationButton}
+          >
+            <Ionicons name="notifications-outline" size={23} color={colors.text} />
+            {unreadNotifications > 0 && (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} accessibilityLabel="Open profile">
+            <Ionicons name="person-circle-outline" size={27} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <FlatList
@@ -796,6 +830,10 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
     brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+    notificationButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+    notificationBadge: { position: 'absolute', top: -1, right: -5, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.background },
+    notificationBadgeText: { color: '#fff', fontSize: 9, fontWeight: '900' },
     brandMark: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     appName: { fontSize: 15, fontWeight: '800', color: colors.text, letterSpacing: -0.25 },
     appDescriptor: { fontSize: 8, fontWeight: '700', letterSpacing: 1.05, color: colors.textMuted, marginTop: 2 },
