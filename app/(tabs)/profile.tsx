@@ -21,8 +21,8 @@ type GroupItem = {
   type: string
 }
 
-const SETTINGS_ROWS: { key: string; label: string; icon: string; route?: '/privacy' }[] = [
-  { key: 'notifications', label: 'Notifications', icon: 'notifications-outline' },
+const SETTINGS_ROWS: { key: string; label: string; icon: string; route?: '/privacy' | '/notifications' }[] = [
+  { key: 'notifications', label: 'Notifications', icon: 'notifications-outline', route: '/notifications' },
   { key: 'privacy-security', label: 'Privacy and Security', icon: 'lock-closed-outline' },
   { key: 'appearance', label: 'Appearance', icon: 'color-palette-outline' },
   { key: 'ndpr', label: 'Data and NDPR Rights', icon: 'document-text-outline', route: '/privacy' },
