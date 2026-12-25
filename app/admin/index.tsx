@@ -8,7 +8,7 @@ import api from '../../config/api'
 
 
 type Role = 'hod' | 'dpr' | 'dean' | 'super_admin' | string
-type User = { displayName?: string; role?: Role; department?: string }
+type User = { displayName?: string; role?: Role; department?: string; facultyCode?: string }
 type Business = {
   _id: string
   name: string
@@ -19,8 +19,8 @@ type Business = {
 type Stats = {
   users: number
   activeUsers: number
-  businesses: number
-  pendingBusinesses: number
+  businesses: number | null
+  pendingBusinesses: number | null
   timetableEntries: number
   announcements: number
 }
@@ -133,14 +133,19 @@ export default function AdminDashboard() {
 
     setPublishing(true)
     try {
-      const audience = user?.role === 'hod' ? 'department' : 'all'
-      await api.post('/announcements', { title: cleanTitle, body: cleanBody, audience }, {
+      const audience = user?.role === 'hod' ? 'department' : user?.role === 'dean' ? 'faculty' : 'all'
+      await api.post('/announcements', {
+        title: cleanTitle,
+        body: cleanBody,
+        audience,
+        ...(audience === 'faculty' ? { facultyCode: user?.facultyCode } : {})
+      }, {
         headers: { Authorization: 'Bearer ' + token }
       })
       setTitle('')
       setBody('')
       setStats(current => current ? { ...current, announcements: current.announcements + 1 } : current)
-      Alert.alert('Published', user?.role === 'hod' ? 'Department announcement published.' : 'Campus announcement published.')
+      Alert.alert('Published', user?.role === 'hod' ? 'Department announcement published.' : user?.role === 'dean' ? 'Faculty announcement published.' : 'Campus announcement published.')
     } catch (error: any) {
       Alert.alert('Publish failed', error.response?.data?.error || 'Could not publish announcement.')
     } finally {
@@ -204,7 +209,7 @@ export default function AdminDashboard() {
         <View style={styles.sectionHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.sectionTitle}>Publish Announcement</Text>
-            <Text style={styles.sectionSubtitle}>{role === 'hod' ? 'Visible to your department.' : 'Visible across FUASK Connect.'}</Text>
+            <Text style={styles.sectionSubtitle}>{role === 'hod' ? 'Visible to your department.' : role === 'dean' ? 'Visible to your faculty.' : 'Visible across FUASK Connect.'}</Text>
           </View>
         </View>
         <TextInput
@@ -304,13 +309,13 @@ export default function AdminDashboard() {
   )
 }
 
-function Stat({ label, value, icon }: { label: string; value: number; icon: keyof typeof Ionicons.glyphMap }) {
+function Stat({ label, value, icon }: { label: string; value: number | null; icon: keyof typeof Ionicons.glyphMap }) {
   const { colors } = useAppTheme()
   const styles = createStyles(colors)
   return (
     <View style={styles.stat}>
       <Ionicons name={icon} size={18} color={colors.primary} />
-      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statValue}>{value === null ? '—' : value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   )
