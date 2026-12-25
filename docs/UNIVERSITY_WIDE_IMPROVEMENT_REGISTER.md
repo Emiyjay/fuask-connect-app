@@ -82,7 +82,7 @@ Initial inventory is based on the current repository route tree. Statuses are de
 | API-001 | University organisation model | Audit required | Establish canonical faculty, department, programme and level identifiers; avoid client-trusted scope. |
 | API-002 | Authentication and account lifecycle | Partial / audit required | Review OTP, password recovery, session/device revocation, suspension and privileged-account controls. |
 | API-003 | Authorisation | Audit required | Centralise role and resource-scope checks; test cross-faculty and cross-department denial cases. |
-| API-004 | Notifications and push delivery | Partial / audit required | Priority policy, device registry, durable delivery, retries, idempotency, expiry and in-app history. |
+| API-004 | Notifications and push delivery | Partial — immediate push only in inspected implementation | `User.fcmToken` stores one token; `utils/sendPush.js` sends Firebase pushes but does not persist a notification or retry failed sends. Build a device registry, durable inbox, retry/idempotency/expiry lifecycle, preference controls and the agreed P0–P4 policy. |
 | API-005 | Background jobs | Planned | Add a modest durable job mechanism for email, push, digests and other asynchronous work; avoid premature microservices. |
 | API-006 | Official publishing | Partial / audit required | Issuer authority, drafts, approvals, scheduling, revisions, expiry, withdrawal and audit history. |
 | API-007 | Search | Planned | Permission-aware indexing and query behaviour. |
@@ -97,6 +97,8 @@ Initial inventory is based on the current repository route tree. Statuses are de
 | API-016 | Staff identity proofing and provisioning | Blocked — policy decision required | Review the existing public staff-registration endpoint. Define how employment is verified, who approves accounts, which roles can be assigned, and how access is revoked before exposing the workflow in the app. |
 | API-017 | Active-session account-status enforcement | Fix drafted — CI pending | `middleware/auth.js` now checks `accountStatus === 'active'` on every protected request in backend draft PR [#20](https://github.com/Emiyjay/fuask-connect-backend/pull/20). Regression tests cover active, suspended, withdrawn, expelled and stale-token cases. Do not merge until CI passes and the diff is reviewed. |
 | API-018 | Messaging key authenticity and lifecycle | High — security review required | Client encrypts message payloads using NaCl box and stores keys locally; backend stores ciphertext and public keys. Review key authenticity/verification, key rotation/recovery, device changes, web localStorage/XSS exposure, and the exact security claim. Encryption alone does not prove protection against public-key substitution or compromised clients. |
+| API-019 | Multi-device push registration | Partial — single-token design | `/auth/fcm-token` stores one `fcmToken` on the user document. Design per-device registrations with platform, token, last-seen, revocation and invalid-token cleanup; avoid one device overwriting another. |
+| API-020 | Durable notification inbox and delivery | Planned — push-only behaviour insufficient | `utils/sendPush.js` sends immediate Firebase pushes and logs/swallow errors; no durable notification record, read state, retry queue or user preference lifecycle was found in the inspected route/model inventory. Build an in-app inbox and reliable delivery workflow with idempotency, expiry and priority policy. |
 
 ## Notification priority policy
 
@@ -163,6 +165,7 @@ These are source-code observations, not runtime verification. They must be retes
 - 2026-12-25: Initial university-wide screen and platform register created. Inventory statuses are provisional pending screen-by-screen audit.
 - 2026-12-25: Added four confirmed placeholder findings from frontend main-branch source inspection; no UI code changed.
 - 2026-12-25: Refined PH-004 after inspecting the full route tree: the About screen exists; the defect is the unconnected Profile settings row, not a missing screen.
+- 2026-12-25: Notification implementation review found a single FCM token field and immediate push helper without a durable inbox/retry lifecycle in the inspected code; recorded as API-019 and API-020.
 - 2026-12-25: Cross-checked the staff-registration placeholder against the backend. An endpoint exists, but its role provisioning requires an explicit institutional identity-verification and approval decision before frontend integration.
 - 2026-12-25: Added three policy/security wording findings after inspecting About, Privacy and Terms source. Their claims remain unverified and must not be represented as security guarantees until checked.
 - 2026-12-25: Backend auth middleware review identified a potential session-revocation gap for non-active accounts; a fix and regression tests were drafted in backend PR #20. CI and review remain pending; nothing deployed. Messaging encryption key authenticity/lifecycle also requires threat modelling.
