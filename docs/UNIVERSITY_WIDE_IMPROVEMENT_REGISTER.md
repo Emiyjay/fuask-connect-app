@@ -44,7 +44,7 @@ Initial inventory is based on the current repository route tree. Statuses are de
 | ID | Screen / module | Current status | Improvement / verification required |
 |---|---|---|---|
 | UI-001 | Landing / public entry | Audit required | Verify responsive layout, public information, route metadata, accessibility and clear install/sign-in paths. |
-| UI-002 | Get started / onboarding | Audit required | Build a guided first-visit journey for newly admitted and returning students; explain next steps and campus services. |
+| UI-002 | Get started / onboarding | Partial — placeholder confirmed | `app/get-started.tsx` currently routes student registration and login, but the Staff Registration action only displays an alert saying “Coming soon.” Track staff identity/onboarding as an explicit future capability; do not present it as a working registration flow. Full new-student onboarding remains to be designed and tested. |
 | UI-003 | Registration | Audit required | Verify validation, admission-year rules, faculty/department/programme/level data, OTP recovery and error handling. |
 | UI-004 | Login | Audit required | Verify secure session lifecycle, clear errors, password recovery and browser/native parity. |
 | UI-005 | OTP verification | Audit required | Verify resend, expiry, throttling, contrast, accessibility and provider-failure messaging. |
@@ -53,7 +53,7 @@ Initial inventory is based on the current repository route tree. Statuses are de
 | UI-008 | Learn / academic resources | Audit required | Verify resource discovery, ownership, academic scope, upload/download safety and empty states. |
 | UI-009 | Clubs / communities | Audit required | Verify discovery, membership, leadership permissions, reporting and moderation. |
 | UI-010 | Marketplace | Audit required | Verify listings, enquiries, safety guidance, reporting, seller controls and media limits. |
-| UI-011 | Profile | Audit required | Verify editable academic identity, privacy controls, profile completeness and canonical university structure. |
+| UI-011 | Profile | Partial — placeholders confirmed | `app/(tabs)/profile.tsx` currently opens “Coming soon” alerts for Notifications, Privacy and Security, and About FUASK Connect. Appearance selection works; Data and NDPR Rights links to the privacy page. Implement and test each missing destination before removing its placeholder. Also verify profile editing and academic identity. |
 | UI-012 | Student directory | Audit required | Verify search, faculty/department/level filters, privacy and server-side scope enforcement. |
 | UI-013 | Messages / inbox | Audit required | Verify conversation lifecycle, delivery state, blocking/reporting, notification preferences and secure media handling. |
 | UI-014 | Message conversation | Audit required | Verify send/retry states, duplicate prevention, read/delivery semantics and accessibility. |
@@ -138,6 +138,18 @@ A feature can be marked Complete only when:
 5. **Public discovery:** governed public information, metadata, sitemap and clear separation from private app content.
 6. **University rollout:** onboard faculties and departments using verified institutional data, scoped permissions, training and support.
 
+## Confirmed code-inspection findings
+
+These are source-code observations, not runtime verification. They must be retested on device and web before closure.
+
+| Finding ID | Screen | Evidence in main branch | Required action |
+|---|---|---|---|
+| PH-001 | Get started — Staff Registration | `app/get-started.tsx`: action displays an alert with “Coming soon.” and does not navigate to a registration workflow. | Keep clearly marked as unavailable; decide staff onboarding policy, verification and authorised provisioning before implementation. |
+| PH-002 | Profile — Notifications | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Build notification centre/preferences and link this row to the real destination. |
+| PH-003 | Profile — Privacy and Security | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Build session/device, privacy and security controls; link the row to the real destination. |
+| PH-004 | Profile — About FUASK Connect | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Create a real About screen with accurate product ownership/status and support contact. |
+
 ## Change log
 
 - 2026-12-25: Initial university-wide screen and platform register created. Inventory statuses are provisional pending screen-by-screen audit.
+- 2026-12-25: Added four confirmed placeholder findings from frontend main-branch source inspection; no UI code changed.
