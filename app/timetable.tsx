@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Stack } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
 import { useAppTheme } from '../context/ThemeContext'
@@ -34,7 +34,7 @@ type TimetableDocument = { fileUrl?: string }
 type ResourceErrors = { classes: string | null; exams: string | null; document: string | null }
 
 async function getToken() {
-  return SecureStore.getItemAsync('token')
+  return authStorage.getToken()
 }
 
 function getHttpStatus(error: unknown) {
