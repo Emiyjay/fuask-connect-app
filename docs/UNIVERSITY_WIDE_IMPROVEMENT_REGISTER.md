@@ -134,9 +134,19 @@ Initial inventory is based on the current repository route tree. Statuses are de
 
 | ID | Area | Evidence on inspected `main` | Required action |
 |---|---|---|---|
-| UI-033 | Session storage consistency across tabs | `utils/authStorage.ts` selects SecureStore on native and localStorage on web. The Learn screen uses this abstraction, while Clubs and Market read the token directly through `expo-secure-store`. | Standardise all screens on the shared auth-storage abstraction after checking platform support and existing session migration. Add native and web login/refresh/logout tests for every primary tab. |
+| UI-033 | Session storage consistency across tabs | `utils/authStorage.ts` selects SecureStore on native and localStorage on web. Learn uses this abstraction, while Clubs, Market and the Timetable screen read the token directly through `expo-secure-store`. | Standardise all screens on the shared auth-storage abstraction after checking platform support and existing session migration. Add native and web login/refresh/logout tests for every primary tab and academic route. |
 | API-029 | Database startup and readiness | Backend `server.js` calls `connectDB()` without awaiting it, then immediately mounts routes and starts listening. `config/db.js` exits on initial connection failure, but the HTTP listener can begin before the connection promise resolves. | Await successful database connection before listening; add explicit readiness/liveness behaviour, graceful SIGTERM handling and startup failure tests. Do not report ready while MongoDB is unavailable. |
 | SEC-003 | Inactive-account access on protected routes | Backend `middleware/auth.js` on `main` checks token validity, user existence and tokenVersion, but does not reject `accountStatus !== 'active'`. Backend PR [#20](https://github.com/Emiyjay/fuask-connect-backend/pull/20) drafts this enforcement and regression tests, but remains unmerged. | Review and merge only after validation; test suspended, withdrawn, expelled and reactivated accounts, including existing tokens and privileged roles. Verify the behaviour in staging before production. |
+
+
+
+## Phase 1 detailed audit findings — dashboard, announcements and academic schedules
+
+| ID | Area | Evidence on inspected `main` | Required action |
+|---|---|---|---|
+| UI-034 | Student timetable loading and error states | `app/timetable.tsx` uses `Promise.allSettled` for classes, exams and the timetable document. Each rejected result is converted to an empty array/null, then rendered using ordinary empty-state messages. A failed API request can therefore appear to the student as “No classes scheduled” or “No exams scheduled.” | Preserve per-resource error state and distinguish confirmed empty data from failed/unavailable data. Add retry controls and tests for each endpoint failing independently and all endpoints failing together. |
+| API-030 | Academic-session and semester identity for schedules | `Timetable` and `ExamSchedule` schemas are keyed by department, level and schedule fields but have no academic-session or semester identifier. Student routes query by department and computed level only. `TimetableDocument` stores one replaceable document per department and level, also without session identity. | Introduce an approved academic-session/semester model and explicit schedule ownership. Define current, future, archived and superseded schedule behaviour; migrate existing records safely and test students cannot receive stale or cross-session schedules. |
+| API-031 | Announcement publication lifecycle | `Announcement.published` defaults to true. The create route publishes immediately after role/scope checks; the current model has no draft, scheduled, approved, revision or withdrawal state. The delete route removes the record rather than preserving a withdrawn/superseded history. | Design a governed lifecycle with authorised drafts, review/approval where required, scheduled publication, revision history, expiry, withdrawal and audit events. Preserve the issuer's authority boundary and ensure notifications are emitted only for valid publication/state transitions. |
 
 ## Notification priority policy
 
@@ -221,3 +231,7 @@ These are source-code observations, not runtime verification. They must be retes
 - 2026-12-25: Added UI-033 after comparing token access in Learn, Clubs and Market. Learn uses the shared authStorage abstraction; Clubs and Market directly call SecureStore. Native/web parity requires testing before consolidating.
 - 2026-12-25: Added API-029 after inspecting backend startup: server.js does not await connectDB() before listening. Database readiness, graceful shutdown and startup failure behaviour require a tested correction.
 - 2026-12-25: Added SEC-003 to distinguish the current main-branch auth middleware from the proposed inactive-account fix in backend PR #20. Main still lacks the accountStatus active check; the PR is unmerged.
+
+- 2026-12-25: Phase 1 source audit found that the student timetable screen maps individual API failures to empty states; added UI-034 to distinguish unavailable data from confirmed empty schedules.
+- 2026-12-25: Timetable and exam schemas/routes have no academic-session or semester identifier, and student reads are filtered by department/current computed level only. Added API-030 for session-aware schedule integrity and safe migration.
+- 2026-12-25: Announcement creation currently publishes immediately and deletion removes the record; no draft/scheduled/revision/withdrawal lifecycle is represented in the inspected schema/routes. Added API-031 for governed publication lifecycle.
