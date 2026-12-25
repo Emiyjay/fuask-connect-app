@@ -1,0 +1,143 @@
+# FUASK Connect — University-Wide Improvement Register
+
+> Living product register. This document records unfinished, planned, and unverified work so that no screen or capability is mistaken for complete. It applies to the whole university, not only the Faculty of Computing.
+
+## Product direction
+
+FUASK Connect is intended to become a useful daily digital campus platform for students and authorised university personnel across FUASK. The Faculty of Computing may be the first rollout and validation environment; it is not the product boundary.
+
+Core organisational model:
+
+`University → Faculties → Departments → Programmes → Levels → Members`
+
+Shared platform capabilities (identity, search, notifications, messaging, support, moderation, audit and publishing) must be designed once and scoped by role and organisational authority.
+
+## Status definitions
+
+| Status | Meaning |
+|---|---|
+| Complete | Implemented, tested against acceptance criteria, and verified in the target environment. |
+| Partial | Some behaviour exists; known gaps remain. |
+| Placeholder | A visible, intentional marker or documented stub exists; functionality is not implemented. |
+| Planned | Accepted work, not yet started. |
+| Audit required | The screen or behaviour exists, but has not yet been inspected and tested in this programme. |
+| Blocked | Cannot proceed until a named dependency or decision is resolved. |
+
+**Important:** A screen must not be marked Complete merely because it renders or has a working button. Functional, permission, error, empty, loading, accessibility and responsive states must be considered.
+
+## Placeholder policy
+
+For every screen with unfinished work:
+
+1. Record the screen and exact gap here.
+2. Add an in-product placeholder only where it helps users understand what is available or coming next.
+3. Use honest language such as “Coming later” or “Not available yet”; never imply a feature is working when it is not.
+4. Do not expose internal developer notes, fake data, dead buttons, or misleading urgency.
+5. Give each placeholder a tracking ID that links back to this register.
+6. Remove the user-facing placeholder only after implementation, tests and verification pass.
+7. Keep the register item until the acceptance evidence is recorded.
+
+## Screen and module register
+
+Initial inventory is based on the current repository route tree. Statuses are deliberately conservative until each screen is inspected and tested.
+
+| ID | Screen / module | Current status | Improvement / verification required |
+|---|---|---|---|
+| UI-001 | Landing / public entry | Audit required | Verify responsive layout, public information, route metadata, accessibility and clear install/sign-in paths. |
+| UI-002 | Get started / onboarding | Audit required | Build a guided first-visit journey for newly admitted and returning students; explain next steps and campus services. |
+| UI-003 | Registration | Audit required | Verify validation, admission-year rules, faculty/department/programme/level data, OTP recovery and error handling. |
+| UI-004 | Login | Audit required | Verify secure session lifecycle, clear errors, password recovery and browser/native parity. |
+| UI-005 | OTP verification | Audit required | Verify resend, expiry, throttling, contrast, accessibility and provider-failure messaging. |
+| UI-006 | Forgot password | Audit required | Verify enumeration-resistant responses, expiry, recovery and session invalidation. |
+| UI-007 | Home dashboard | Partial / audit required | Ensure useful, verified, role-aware information; avoid invented activity or empty decorative cards. |
+| UI-008 | Learn / academic resources | Audit required | Verify resource discovery, ownership, academic scope, upload/download safety and empty states. |
+| UI-009 | Clubs / communities | Audit required | Verify discovery, membership, leadership permissions, reporting and moderation. |
+| UI-010 | Marketplace | Audit required | Verify listings, enquiries, safety guidance, reporting, seller controls and media limits. |
+| UI-011 | Profile | Audit required | Verify editable academic identity, privacy controls, profile completeness and canonical university structure. |
+| UI-012 | Student directory | Audit required | Verify search, faculty/department/level filters, privacy and server-side scope enforcement. |
+| UI-013 | Messages / inbox | Audit required | Verify conversation lifecycle, delivery state, blocking/reporting, notification preferences and secure media handling. |
+| UI-014 | Message conversation | Audit required | Verify send/retry states, duplicate prevention, read/delivery semantics and accessibility. |
+| UI-015 | Timetable | Audit required | Verify current term, department/level scope, update timestamps, conflict handling and offline-friendly display. |
+| UI-016 | Lost and found | Audit required | Verify item lifecycle, contact privacy, claims, expiry and reporting. |
+| UI-017 | Admin command centre | Audit required | Verify role separation, scoped administration, audit trail, safe destructive actions and operational visibility. |
+| UI-018 | Admin student management | Audit required | Verify least privilege, search, status changes, audit records and prevention of privilege escalation. |
+| UI-019 | HOD timetable management | Audit required | Verify department-bound access, validation, conflict prevention, publication and revision history. |
+| UI-020 | About / privacy / terms | Audit required | Verify accurate institutional relationship, readable policy content, route-specific metadata and public accessibility. |
+| UI-021 | Notification centre | Planned | Build an in-app notification inbox with read/unread, categories, priority, expiry, deep links and user preferences. |
+| UI-022 | Campus guide / wayfinding | Planned | Verified searchable buildings, lecture halls, offices, library, labs and facilities; low-bandwidth list-first mode. |
+| UI-023 | University announcements | Partial / audit required | Build trusted publishing lifecycle, verified issuer, audience scope, expiry, revisions and superseded/withdrawn states. |
+| UI-024 | Student support / helpdesk | Planned | Create support requests with reference IDs, category, responsible office, status, updates and closure feedback. |
+| UI-025 | University search | Planned | Search public information and permitted campus content while enforcing permissions and scope. |
+| UI-026 | Service status / maintenance | Planned | Show affected services, incident state, expected updates and recovery notices without taking unaffected services offline. |
+| UI-027 | New-student hub | Planned | Admission-to-campus checklist, verified contacts, orientation, academic setup and first-week guidance. |
+| UI-028 | Public information / news | Planned | Publicly crawlable, editorially governed content with unique metadata, canonical URLs, sitemap and private-content exclusion. |
+| UI-029 | Notification preferences | Planned | Let users control non-critical channels and categories while preserving essential emergency delivery rules. |
+| UI-030 | Accessibility and low-bandwidth experience | Planned | Consistent text scaling, contrast, keyboard/screen-reader support, reduced motion and resilient loading. |
+
+## Backend and platform register
+
+| ID | Capability | Current status | Improvement / verification required |
+|---|---|---|---|
+| API-001 | University organisation model | Audit required | Establish canonical faculty, department, programme and level identifiers; avoid client-trusted scope. |
+| API-002 | Authentication and account lifecycle | Partial / audit required | Review OTP, password recovery, session/device revocation, suspension and privileged-account controls. |
+| API-003 | Authorisation | Audit required | Centralise role and resource-scope checks; test cross-faculty and cross-department denial cases. |
+| API-004 | Notifications and push delivery | Partial / audit required | Priority policy, device registry, durable delivery, retries, idempotency, expiry and in-app history. |
+| API-005 | Background jobs | Planned | Add a modest durable job mechanism for email, push, digests and other asynchronous work; avoid premature microservices. |
+| API-006 | Official publishing | Partial / audit required | Issuer authority, drafts, approvals, scheduling, revisions, expiry, withdrawal and audit history. |
+| API-007 | Search | Planned | Permission-aware indexing and query behaviour. |
+| API-008 | Audit logging | Partial / audit required | Consistent actor, action, target, scope, timestamp and outcome; define retention and failure behaviour. |
+| API-009 | Observability and health | Audit required | Readiness/liveness, structured logs, metrics, error tracking and actionable alerts. |
+| API-010 | Backup and recovery | Audit required | Document backup scope, retention, restore procedure and perform a restore test. |
+| API-011 | CI/CD and release safety | Partial / audit required | Reproducible installs, tests, security checks, staging validation, reversible releases and deployment evidence. |
+| API-012 | Data lifecycle and privacy | Planned | Data minimisation, retention, export/deletion processes and privacy review. |
+| API-013 | Upload and media security | Audit required | Type/size limits, access control, malware considerations, metadata handling and abuse controls. |
+| API-014 | Rate limiting and abuse controls | Partial / audit required | Review per-route limits, account/device signals, enumeration resistance and monitoring. |
+| API-015 | University-wide analytics | Planned | Measure successful tasks and service reliability, not just page views. |
+
+## Notification priority policy
+
+| Priority | Meaning | Examples |
+|---|---|---|
+| P0 — Emergency | Immediate safety or institution-wide disruption | Evacuation, immediate safety alert, emergency closure. |
+| P1 — Urgent action | Time-sensitive action with material consequences | Exam venue/time change, imminent registration deadline, account security action. |
+| P2 — Important official | Verified information students should not miss | Approved university/faculty/department notices, scholarships. |
+| P3 — Community / personal | User-specific social activity | Direct messages, group activity, marketplace enquiries. |
+| P4 — Discovery / digest | Useful but non-urgent | Recommendations, weekly summaries, new community content. |
+
+Priority must reflect impact, deadline and issuer authority, not a sender's preference. Every notification should explain what happened, why the recipient received it, whether action is needed, the next step and a safe destination link.
+
+## University-wide governance requirements
+
+- University-wide notices require an authorised institution-level publisher.
+- Faculty and department notices must be restricted to their verified scope.
+- Student organisations can publish only within their approved authority.
+- A logo, letterhead, screenshot or forwarded message is not proof of issuer authority.
+- Do not describe FUASK Connect as an officially endorsed university system unless that authorisation is confirmed.
+- Keep private student data and authenticated content out of public search indexes and sitemaps.
+- Use server-side authorisation for every protected resource; hiding a button is not access control.
+
+## Definition of done
+
+A feature can be marked Complete only when:
+
+- The user journey and acceptance criteria are documented.
+- Loading, empty, success, validation, error and offline/timeout states are handled where applicable.
+- Responsive behaviour is checked on a narrow mobile viewport and a wider screen.
+- Role and organisational-scope permissions are tested on the server.
+- Automated tests pass and relevant manual checks are recorded.
+- Accessibility and privacy implications are reviewed.
+- The release is verified in the intended environment.
+- Any temporary placeholder is removed or converted into a truthful ongoing state.
+
+## Delivery sequence
+
+1. **Foundation and audit:** map screens, roles, routes, models, APIs, CI and deployment dependencies.
+2. **Stability and security:** fix verified critical issues, improve test coverage, health/readiness, auditability and recovery.
+3. **Daily student experience:** onboarding, dashboard, academic information, announcements, messaging and notification centre.
+4. **Campus usefulness:** campus guide, search, support and new-student hub.
+5. **Public discovery:** governed public information, metadata, sitemap and clear separation from private app content.
+6. **University rollout:** onboard faculties and departments using verified institutional data, scoped permissions, training and support.
+
+## Change log
+
+- 2026-12-25: Initial university-wide screen and platform register created. Inventory statuses are provisional pending screen-by-screen audit.
