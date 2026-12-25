@@ -36,6 +36,42 @@ type Comment = {
   createdAt: string
 }
 
+type UserProfile = {
+  displayName?: string
+  department?: string
+  level?: string
+  faculty?: string
+  facultyName?: string
+}
+
+type ClassEntry = {
+  _id: string
+  courseCode: string
+  courseTitle: string
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  venue: string
+}
+
+type ExamEntry = {
+  id: string
+  courseCode: string
+  courseTitle: string
+  examDate: string
+  startTime: string
+  venue: string
+}
+
+type Announcement = {
+  _id: string
+  title: string
+  body: string
+  audience: 'all' | 'faculty' | 'department' | 'level'
+  createdAt: string
+  createdBy?: { displayName?: string }
+}
+
 export default function HomeScreen() {
   const router = useRouter()
   const { colors } = useAppTheme()
@@ -49,6 +85,11 @@ export default function HomeScreen() {
   const [feedLoading, setFeedLoading] = useState(true)
   const [feedError, setFeedError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [todayClasses, setTodayClasses] = useState<ClassEntry[]>([])
+  const [nextExam, setNextExam] = useState<ExamEntry | null>(null)
+  const [announcements, setAnnouncements] = useState<Announcement[]>([])
+  const [intelligenceLoading, setIntelligenceLoading] = useState(true)
 
   const [composeVisible, setComposeVisible] = useState(false)
   const [composeText, setComposeText] = useState('')
@@ -76,6 +117,58 @@ export default function HomeScreen() {
     }
     return token
   }, [router])
+
+  const loadDashboardIntelligence = useCallback(async () => {
+    const token = await getToken()
+    if (!token) return
+    const headers = { Authorization: `Bearer ${token}` }
+    setIntelligenceLoading(true)
+
+    try {
+      const [profileResult, classesResult, examsResult, announcementsResult] = await Promise.allSettled([
+        api.get('/auth/me', { headers }),
+        api.get('/timetable/mine', { headers }),
+        api.get('/timetable/exams/mine', { headers }),
+        api.get('/announcements', { headers })
+      ])
+
+      if (profileResult.status === 'fulfilled') {
+        const payload = profileResult.value.data?.data || profileResult.value.data?.user || profileResult.value.data
+        setProfile(payload || null)
+      } else {
+        const stored = await SecureStore.getItemAsync('user')
+        if (stored) setProfile(JSON.parse(stored))
+      }
+
+      if (classesResult.status === 'fulfilled') {
+        const entries: ClassEntry[] = classesResult.value.data?.data || []
+        const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase()
+        setTodayClasses(entries
+          .filter((entry) => entry.dayOfWeek?.toLowerCase() === today)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime)))
+      } else {
+        setTodayClasses([])
+      }
+
+      if (examsResult.status === 'fulfilled') {
+        const now = new Date()
+        const upcoming: ExamEntry[] = (examsResult.value.data?.data || [])
+          .filter((exam: ExamEntry) => new Date(exam.examDate).getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
+          .sort((a: ExamEntry, b: ExamEntry) => new Date(a.examDate).getTime() - new Date(b.examDate).getTime())
+        setNextExam(upcoming[0] || null)
+      } else {
+        setNextExam(null)
+      }
+
+      if (announcementsResult.status === 'fulfilled') {
+        setAnnouncements((announcementsResult.value.data?.data || []).slice(0, 3))
+      } else {
+        setAnnouncements([])
+      }
+    } finally {
+      setIntelligenceLoading(false)
+    }
+  }, [getToken])
 
   const loadHome = useCallback(async (currentScope: 'campus' | 'faculty' | 'department' | 'cohort') => {
     const request = ++requestId.current
@@ -132,15 +225,17 @@ export default function HomeScreen() {
     })
 
     loadHome(scope)
+    loadDashboardIntelligence()
 
     return () => {
       requestId.current += 1
     }
-  }, [loadHome, scope])
+  }, [loadHome, loadDashboardIntelligence, scope])
 
   const onRefresh = () => {
     setRefreshing(true)
     loadHome(scope)
+    loadDashboardIntelligence()
   }
 
   async function pickImages() {
@@ -248,6 +343,10 @@ export default function HomeScreen() {
     )
   }
 
+  const dashboardName = profile?.displayName || 'Student'
+  const academicLine = [profile?.facultyName || profile?.faculty, profile?.department, profile?.level].filter(Boolean).join(' • ')
+  const todayLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -261,8 +360,9 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.dashboardIntro}>
-        <Text style={styles.dashboardTitle}>Your university, connected.</Text>
-        <Text style={styles.dashboardSubtitle}>A live view of updates from your campus and academic communities.</Text>
+        <Text style={styles.dashboardTitle}>Good day, {dashboardName.split(' ')[0]}.</Text>
+        <Text style={styles.dashboardSubtitle}>{todayLabel} · Your FUASK academic dashboard</Text>
+        {!!academicLine && <Text style={styles.identityLine}>{academicLine}</Text>}
       </View>
 
       <View style={styles.networkCard}>
@@ -312,6 +412,61 @@ export default function HomeScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.feedList}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GREEN]} />}
+        ListHeaderComponent={
+          <View>
+            <View style={styles.intelligenceSection}>
+              <View style={styles.intelligenceHeadingRow}>
+                <Ionicons name="calendar-outline" size={17} color={colors.primary} />
+                <Text style={styles.intelligenceHeading}>Academic intelligence</Text>
+                <TouchableOpacity onPress={() => router.push('/timetable')} style={styles.viewAllButton}>
+                  <Text style={styles.viewAllText}>Full timetable</Text>
+                  <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+              {intelligenceLoading ? (
+                <ActivityIndicator color={colors.primary} style={{ padding: 14 }} />
+              ) : (
+                <>
+                  <View style={styles.intelligenceCard}>
+                    <Text style={styles.intelligenceLabel}>TODAY&apos;S CLASSES</Text>
+                    {todayClasses.length ? todayClasses.slice(0, 3).map((entry) => (
+                      <View key={entry._id} style={styles.scheduleRow}>
+                        <View style={styles.scheduleTime}><Text style={styles.scheduleTimeText}>{entry.startTime}</Text></View>
+                        <View style={styles.scheduleDetails}>
+                          <Text style={styles.scheduleCourse}>{entry.courseCode} · {entry.courseTitle}</Text>
+                          <Text style={styles.scheduleMeta}>{entry.endTime}  ·  {entry.venue}</Text>
+                        </View>
+                      </View>
+                    )) : <Text style={styles.intelligenceEmpty}>No classes are listed for today.</Text>}
+                  </View>
+                  <View style={styles.intelligenceCard}>
+                    <Text style={styles.intelligenceLabel}>NEXT EXAMINATION</Text>
+                    {nextExam ? (
+                      <>
+                        <Text style={styles.examCourse}>{nextExam.courseCode} · {nextExam.courseTitle}</Text>
+                        <Text style={styles.scheduleMeta}>{new Date(nextExam.examDate).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}  ·  {nextExam.startTime}  ·  {nextExam.venue}</Text>
+                      </>
+                    ) : <Text style={styles.intelligenceEmpty}>No upcoming examination is published.</Text>}
+                  </View>
+                </>
+              )}
+            </View>
+
+            <View style={styles.intelligenceSection}>
+              <View style={styles.intelligenceHeadingRow}>
+                <Ionicons name="megaphone-outline" size={17} color={colors.primary} />
+                <Text style={styles.intelligenceHeading}>Official university updates</Text>
+              </View>
+              {announcements.length ? announcements.map((item) => (
+                <View key={item._id} style={styles.announcementCard}>
+                  <Text style={styles.announcementTitle}>{item.title}</Text>
+                  <Text style={styles.announcementBody} numberOfLines={3}>{item.body}</Text>
+                  <Text style={styles.announcementMeta}>{item.audience === 'all' ? 'Campus-wide' : item.audience === 'level' ? 'Level-specific' : item.audience === 'faculty' ? 'Faculty' : 'Department'} · {new Date(item.createdAt).toLocaleDateString()}</Text>
+                </View>
+              )) : <Text style={styles.intelligenceEmpty}>No official announcements are available for your academic scope.</Text>}
+            </View>
+          </View>
+        }
         ListEmptyComponent={
           <View style={styles.centered}>
             {feedLoading ? (
@@ -464,6 +619,26 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
     appName: { fontSize: 16, fontWeight: '700', color: colors.primary },
     dashboardIntro: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 },
+    identityLine: { fontSize: 12, color: colors.primary, fontWeight: '600', marginTop: 7 },
+    intelligenceSection: { marginBottom: 15 },
+    intelligenceHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
+    intelligenceHeading: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
+    viewAllButton: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    viewAllText: { color: colors.primary, fontSize: 11, fontWeight: '700' },
+    intelligenceCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, marginBottom: 8 },
+    intelligenceLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
+    scheduleRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderTopWidth: 1, borderTopColor: colors.border },
+    scheduleTime: { minWidth: 58, paddingRight: 8 },
+    scheduleTimeText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
+    scheduleDetails: { flex: 1 },
+    scheduleCourse: { color: colors.text, fontSize: 12, fontWeight: '700' },
+    scheduleMeta: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+    examCourse: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 3 },
+    intelligenceEmpty: { color: colors.textMuted, fontSize: 12, paddingVertical: 5 },
+    announcementCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, marginBottom: 8 },
+    announcementTitle: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 5 },
+    announcementBody: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+    announcementMeta: { color: colors.primary, fontSize: 10, fontWeight: '600', marginTop: 8 },
     dashboardTitle: { fontSize: 21, fontWeight: '800', color: colors.text, marginBottom: 5 },
     dashboardSubtitle: { fontSize: 13, lineHeight: 19, color: colors.textMuted },
     networkCard: { marginHorizontal: 20, marginBottom: 16, padding: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
