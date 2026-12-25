@@ -1,6 +1,12 @@
 name: Dependency Security Audit
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dependency-audit.yml'
   pull_request:
     branches: [main]
     paths:
