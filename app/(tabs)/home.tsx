@@ -405,7 +405,9 @@ export default function HomeScreen() {
   }
 
   const dashboardName = profile?.displayName || 'Student'
-  const academicLine = [profile?.facultyName || profile?.faculty, profile?.department, profile?.level].filter(Boolean).join(' • ')
+  const rawFacultyName = profile?.facultyName || profile?.faculty || ''
+  const canonicalFacultyName = rawFacultyName.replace(/Faculty of Computing and Communication/gi, 'Faculty of Computing')
+  const academicLine = [canonicalFacultyName, profile?.department, profile?.level].filter(Boolean).join(' • ')
   const todayLabel = currentDate.toLocaleDateString('en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos'
   })
@@ -413,6 +415,15 @@ export default function HomeScreen() {
     hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos'
   }).split(':')[0])
   const greeting = localHour < 12 ? 'Good morning,' : localHour < 17 ? 'Good afternoon,' : 'Good evening,'
+  const campusPulseMessage = intelligenceLoading
+    ? 'Putting your academic day together…'
+    : intelligenceErrors.announcements
+      ? 'Your schedule is ready. Campus notices are temporarily unavailable.'
+      : announcements.length > 0
+        ? `${announcements.length} verified update${announcements.length === 1 ? '' : 's'} to keep you in the loop. No group-chat chasing needed.`
+        : todayClasses.length > 0
+          ? `${todayClasses.length} class${todayClasses.length === 1 ? '' : 'es'} on your schedule today. One thing at a time.`
+          : 'No classes are listed for today. Take a breath and make the day yours.'
 
   return (
     <View style={styles.container}>
@@ -462,8 +473,8 @@ export default function HomeScreen() {
             </View>
             </View>
             <Text style={styles.heroGreeting}>{greeting}</Text>
-            <Text style={styles.heroName}>{dashboardName.split(' ')[0]}.</Text>
-            <Text style={styles.heroDescription}>Your university life, organised in one place.</Text>
+            <Text style={styles.heroName}>{dashboardName.split(' ')[0]}</Text>
+            <Text style={styles.heroDescription}>Less chasing updates. More time for what matters.</Text>
             {!!academicLine && <Text style={styles.heroIdentity} numberOfLines={2}>{academicLine}</Text>}
             <View style={styles.heroDivider} />
             <View style={styles.heroMetrics}>
@@ -486,6 +497,25 @@ export default function HomeScreen() {
             <Ionicons name="school-outline" size={92} color="rgba(255,255,255,0.10)" />
             </View>
             </LinearGradient>
+            </Animated.View>
+
+            <Animated.View style={[styles.campusPulseCard, {
+              opacity: heroProgress,
+              transform: [{ translateY: heroProgress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }]
+            }]}>
+              <View style={styles.pulseIconWrap}>
+                <Ionicons name="sparkles-outline" size={19} color={colors.primary} />
+              </View>
+              <View style={styles.pulseCopy}>
+                <View style={styles.pulseHeadingRow}>
+                  <Text style={styles.pulseHeading}>Your campus, minus the noise</Text>
+                  <View style={styles.pulseStatus}>
+                    <View style={styles.pulseStatusDot} />
+                    <Text style={styles.pulseStatusText}>TODAY</Text>
+                  </View>
+                </View>
+                <Text style={styles.pulseMessage}>{campusPulseMessage}</Text>
+              </View>
             </Animated.View>
 
             <View style={styles.quickAccessSection}>
@@ -818,14 +848,23 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     heroMetricLabel: { color: '#d9f5e7', fontSize: 8, fontWeight: '700', letterSpacing: 0.55, marginTop: 2 },
     heroMetricDivider: { width: 1, height: 27, backgroundColor: 'rgba(255,255,255,0.2)', marginHorizontal: 10 },
     heroWatermark: { position: 'absolute', right: 8, top: 52 },
+    campusPulseCard: { marginHorizontal: 20, marginTop: 0, marginBottom: 18, padding: 13, borderRadius: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 11 },
+    pulseIconWrap: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+    pulseCopy: { flex: 1, minWidth: 0 },
+    pulseHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 },
+    pulseHeading: { color: colors.text, fontSize: 12, fontWeight: '800', flex: 1 },
+    pulseStatus: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 10, backgroundColor: colors.primarySoft },
+    pulseStatusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
+    pulseStatusText: { color: colors.primary, fontSize: 8, fontWeight: '800', letterSpacing: 0.6 },
+    pulseMessage: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },
     quickAccessSection: { marginHorizontal: 20, marginBottom: 18 },
     quickAccessHeadingRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 },
     quickAccessHeading: { fontSize: 14, fontWeight: '800', color: colors.text },
     quickAccessHint: { fontSize: 10, color: colors.textMuted, fontWeight: '600' },
-    quickAccessGrid: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-    quickAccessItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 82, paddingVertical: 10, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-    quickAccessIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
-    quickAccessLabel: { fontSize: 10, fontWeight: '700', color: colors.text, textAlign: 'center' },
+    quickAccessGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 9 },
+    quickAccessItem: { width: '48%', flexGrow: 1, flexBasis: '46%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', minHeight: 68, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    quickAccessIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+    quickAccessLabel: { flex: 1, fontSize: 11, fontWeight: '700', color: colors.text, textAlign: 'left' },
     intelligenceSection: { marginBottom: 15 },
     intelligenceHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
     intelligenceHeading: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
