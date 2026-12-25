@@ -12,6 +12,26 @@ Core organisational model:
 
 Shared platform capabilities (identity, search, notifications, messaging, support, moderation, audit and publishing) must be designed once and scoped by role and organisational authority.
 
+
+
+## Master product blueprint
+
+The product-wide scope, user personas, release phases, repository-grounded frontend/backend inventory, cross-cutting risks, acceptance standard and detailed audit template are documented in [Master Product Blueprint](MASTER_PRODUCT_BLUEPRINT.md).
+
+Use the blueprint as the product architecture and implementation-map reference. This register remains the operational source of truth for individual findings, placeholders, PR links, priorities and closure evidence.
+
+## Repository baseline reconciliation — 2026-12-25
+
+The frontend and backend `main` branch inventories were rechecked against GitHub on 2026-12-25. The following clarifications apply:
+
+- The frontend main branch contains five primary tabs: Home, Learn, Market, Clubs and Profile. A notification route is present only in draft frontend PR #33, not the inspected main branch.
+- Backend main contains routes/models for authentication, administration, announcements, groups, social, posts, materials, messages, student directory, marketplace, lost-and-found and timetable/exams.
+- Backend main does not currently contain a dedicated course catalogue, curriculum-version, course-attempt, course-offering or academic-registration-plan model/route set.
+- The inspected backend `server.js` calls `connectDB()` without awaiting it before starting the listener. This is a verified source-level readiness concern requiring a tested fix.
+- Dashboard, Learn, Clubs, Market and Profile were inspected at source level. This does not constitute complete end-to-end or device verification.
+- Learn uses `authStorage`; Clubs and Market use direct SecureStore token reads. Audit whether this creates inconsistent session behaviour across native and web builds before consolidating storage.
+- Existing pull requests remain unmerged unless GitHub reports otherwise. PR implementation must not be described as shipped functionality.
+
 ## Status definitions
 
 | Status | Meaning |
