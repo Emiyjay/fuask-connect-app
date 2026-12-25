@@ -25,7 +25,9 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <Animated.Image source={SLIDES[index]} style={[styles.bgImage, { opacity }]} pointerEvents="none" />
+      <View pointerEvents="none" style={styles.backgroundLayer}>
+        <Animated.Image source={SLIDES[index]} style={[styles.bgImage, { opacity }]} />
+      </View>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -42,6 +44,7 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   root: { flex: 1, width: '100%', overflow: 'hidden' },
   scroll: { flex: 1, width: '100%' },
+  backgroundLayer: { ...StyleSheet.absoluteFillObject },
   bgImage: {
     width: '100%',
     height: '100%',
