@@ -114,7 +114,7 @@ export default function AdminDashboard() {
         rejectionReason: decision === 'rejected' ? 'Does not meet marketplace verification requirements.' : undefined
       }, { headers: { Authorization: 'Bearer ' + token } })
       setPendingBusinesses(current => current.filter(item => item._id !== id))
-      setStats(current => current ? { ...current, pendingBusinesses: Math.max(0, current.pendingBusinesses - 1) } : current)
+      setStats(current => current ? { ...current, pendingBusinesses: current.pendingBusinesses === null ? null : Math.max(0, current.pendingBusinesses - 1) } : current)
     } catch (error: any) {
       Alert.alert('Action failed', error.response?.data?.error || 'Could not update the business.')
     }
