@@ -62,7 +62,7 @@ Initial inventory is based on the current repository route tree. Statuses are de
 | UI-017 | Admin command centre | Audit required | Verify role separation, scoped administration, audit trail, safe destructive actions and operational visibility. |
 | UI-018 | Admin student management | Audit required | Verify least privilege, search, status changes, audit records and prevention of privilege escalation. |
 | UI-019 | HOD timetable management | Audit required | Verify department-bound access, validation, conflict prevention, publication and revision history. |
-| UI-020 | About / privacy / terms | Audit required | Verify accurate institutional relationship, readable policy content, route-specific metadata and public accessibility. |
+| UI-020 | About / privacy / terms | Partial — claims require verification | The pages render, but some statements require evidence review: Privacy says passwords are “encrypted”; About claims end-to-end encrypted messaging; Terms describe eligibility as current students and staff. Verify each statement against the implementation and approved institutional policy before presenting it as a guarantee. Also verify institutional relationship, policy ownership, effective dates, contact channel, route metadata and public accessibility. |
 | UI-021 | Notification centre | Planned | Build an in-app notification inbox with read/unread, categories, priority, expiry, deep links and user preferences. |
 | UI-022 | Campus guide / wayfinding | Planned | Verified searchable buildings, lecture halls, offices, library, labs and facilities; low-bandwidth list-first mode. |
 | UI-023 | University announcements | Partial / audit required | Build trusted publishing lifecycle, verified issuer, audience scope, expiry, revisions and superseded/withdrawn states. |
@@ -73,6 +73,7 @@ Initial inventory is based on the current repository route tree. Statuses are de
 | UI-028 | Public information / news | Planned | Publicly crawlable, editorially governed content with unique metadata, canonical URLs, sitemap and private-content exclusion. |
 | UI-029 | Notification preferences | Planned | Let users control non-critical channels and categories while preserving essential emergency delivery rules. |
 | UI-030 | Accessibility and low-bandwidth experience | Planned | Consistent text scaling, contrast, keyboard/screen-reader support, reduced motion and resilient loading. |
+| UI-031 | Screen-state consistency | Planned | Establish reusable loading, empty, error, offline, permission-denied and unavailable patterns; apply consistently across screens without disguising server errors. |
 
 ## Backend and platform register
 
@@ -149,9 +150,13 @@ These are source-code observations, not runtime verification. They must be retes
 | PH-002 | Profile — Notifications | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Build notification centre/preferences and link this row to the real destination. |
 | PH-003 | Profile — Privacy and Security | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Build session/device, privacy and security controls; link the row to the real destination. |
 | PH-004 | Profile — About FUASK Connect | `app/(tabs)/profile.tsx`: settings row falls through to a generic “Coming soon.” alert. | Create a real About screen with accurate product ownership/status and support contact. |
+| PH-005 | Privacy Policy — password storage wording | `app/privacy.tsx` says passwords are “encrypted”; backend authentication uses a password hash. | Correct the wording only after checking the current hashing implementation and confirm no plaintext passwords are stored or logged. |
+| PH-006 | About — end-to-end encryption claim | `app/about.tsx` claims messages are encrypted on-device and the server stores ciphertext. | Audit `utils/crypto.ts`, message creation/decryption and backend storage/transport paths. State the exact protection and limitations; do not claim E2EE until independently verified. |
+| PH-007 | Terms — eligibility and institutional authority | `app/terms.tsx` says the service is available to current students and staff; staff onboarding and institutional authorisation remain unresolved. | Confirm intended eligibility, service operator, policy owner and approved contact channel before treating the terms as final. |
 
 ## Change log
 
 - 2026-12-25: Initial university-wide screen and platform register created. Inventory statuses are provisional pending screen-by-screen audit.
 - 2026-12-25: Added four confirmed placeholder findings from frontend main-branch source inspection; no UI code changed.
 - 2026-12-25: Cross-checked the staff-registration placeholder against the backend. An endpoint exists, but its role provisioning requires an explicit institutional identity-verification and approval decision before frontend integration.
+- 2026-12-25: Added three policy/security wording findings after inspecting About, Privacy and Terms source. Their claims remain unverified and must not be represented as security guarantees until checked.
