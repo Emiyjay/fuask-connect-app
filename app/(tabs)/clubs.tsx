@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Alert } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
 import { useAppTheme } from '../../context/ThemeContext'
+import { authStorage } from '../../utils/authStorage'
 
 
 type ClubItem = {
@@ -25,7 +25,7 @@ export default function ClubsScreen() {
   const [joiningId, setJoiningId] = useState<string | null>(null)
 
   const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) {
       router.replace('/login')
       return null
