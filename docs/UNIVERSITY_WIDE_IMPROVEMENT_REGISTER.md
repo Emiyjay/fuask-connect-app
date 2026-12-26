@@ -345,3 +345,11 @@ This section supersedes earlier PR-state notes where they conflict with the curr
 - Continue the Learning Hub, announcements governance, academic calendar and student support workflows.
 - Design the super-admin role model before implementing its UI.
 - Keep the academic registration planner behind verified curriculum, offering, prerequisite and Registry rules.
+
+
+### Production deployment evidence — 26 December 2026
+
+- Render production service `fuask-connect-backend` is live on backend main `8b18a6dab4df3775d772adb66a9a446e1eeaff3e` (deployment `dep-dcnve815efls73e83e90`). This includes the notification, admission-format, OTP privacy, health-probe and HOD-scope runtime changes.
+- Vercel runtime deployment `dpl_wG4WDnG6szwMgfyD6uJLcfznUdp1` for frontend commit `5ea075a1fd02cc97af2b9ebd43fdfa5bfa5f7233` reached `READY`. The later frontend main commit `04aab17346edb6c18aba7470db98ff829dc0f821` contains documentation-only changes and its Vercel build was still `BUILDING` at this audit.
+- Smoke checks: production homepage and `/register` returned HTTP 200; unauthenticated `/notifications` redirected to login; `/health/live` and `/health/ready` returned HTTP 200; unauthenticated `/api/notifications` returned HTTP 401.
+- The Render health-check path has not been changed; the new readiness endpoint is available and verified, but Render service configuration still needs an explicit update and subsequent deployment check.
