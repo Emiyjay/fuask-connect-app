@@ -132,11 +132,13 @@ export default function ClubsScreen() {
                     style={styles.joinButton}
                     onPress={() => handleJoin(id)}
                     disabled={joiningId === id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Join ${club.name}`}
                   >
                     {joiningId === id ? (
                       <ActivityIndicator size="small" color="#fff" />
                     ) : (
-                      <Text style={styles.joinButtonText}>Join</Text>
+                      <Text style={styles.joinButtonText}>Join club</Text>
                     )}
                   </TouchableOpacity>
                 </View>

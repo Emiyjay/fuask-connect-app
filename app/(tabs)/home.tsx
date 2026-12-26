@@ -124,7 +124,7 @@ export default function HomeScreen() {
     }).start()
   }, [heroProgress])
   const [menuOpen, setMenuOpen] = useState(false)
-  const [scope, setScope] = useState<'campus' | 'faculty' | 'department' | 'cohort'>('campus')
+  const [scope, setScope] = useState<'campus' | 'faculty' | 'department' | 'cohort'>('cohort')
   const [groups, setGroups] = useState<GroupItem[]>([])
   const [activeGroup, setActiveGroup] = useState<GroupItem | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
@@ -153,7 +153,7 @@ export default function HomeScreen() {
   // Backend restricts posting on school/faculty/department/sug to
   // members with role 'admin' or 'oversight'. Cohort posting is open
   // to any member.
-  const canPostHere = scope === 'cohort' || (['campus', 'faculty', 'department'].includes(scope) && ['admin', 'oversight'].includes(activeGroup?.role || ''))
+  const canPostHere = !!activeGroup && (scope === 'cohort' || (['campus', 'faculty', 'department'].includes(scope) && ['admin', 'oversight'].includes(activeGroup.role || '')))
 
   const requestId = useRef(0)
 
@@ -405,7 +405,9 @@ export default function HomeScreen() {
   }
 
   const dashboardName = profile?.displayName || 'Student'
-  const academicLine = [profile?.facultyName || profile?.faculty, profile?.department, profile?.level].filter(Boolean).join(' • ')
+  const rawFacultyName = profile?.facultyName || profile?.faculty || ''
+  const canonicalFacultyName = rawFacultyName.replace(/Faculty of Computing and Communication/gi, 'Faculty of Computing')
+  const academicLine = [canonicalFacultyName, profile?.department, profile?.level].filter(Boolean).join(' • ')
   const todayLabel = currentDate.toLocaleDateString('en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos'
   })
@@ -413,11 +415,20 @@ export default function HomeScreen() {
     hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos'
   }).split(':')[0])
   const greeting = localHour < 12 ? 'Good morning,' : localHour < 17 ? 'Good afternoon,' : 'Good evening,'
+  const campusPulseMessage = intelligenceLoading
+    ? 'Putting your academic day together…'
+    : intelligenceErrors.announcements
+      ? 'Your schedule is ready. Campus notices are temporarily unavailable.'
+      : announcements.length > 0
+        ? `${announcements.length} verified update${announcements.length === 1 ? '' : 's'} to keep you in the loop. No group-chat chasing needed.`
+        : todayClasses.length > 0
+          ? `${todayClasses.length} class${todayClasses.length === 1 ? '' : 'es'} on your schedule today. One thing at a time.`
+          : 'No classes are listed for today. Take a breath and make the day yours.'
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => setMenuOpen(true)} accessibilityLabel="Open navigation menu">
+        <TouchableOpacity onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="Open navigation menu">
           <Ionicons name="menu-outline" size={26} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.brandLockup}>
@@ -429,7 +440,7 @@ export default function HomeScreen() {
             <Text style={styles.appDescriptor}>UNIVERSITY COMMUNITY</Text>
           </View>
         </View>
-        <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} accessibilityLabel="Open profile">
+        <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} accessibilityRole="button" accessibilityLabel="Open your profile">
           <Ionicons name="person-circle-outline" size={27} color={colors.primary} />
         </TouchableOpacity>
       </View>
@@ -462,8 +473,8 @@ export default function HomeScreen() {
             </View>
             </View>
             <Text style={styles.heroGreeting}>{greeting}</Text>
-            <Text style={styles.heroName}>{dashboardName.split(' ')[0]}.</Text>
-            <Text style={styles.heroDescription}>Your university life, organised in one place.</Text>
+            <Text style={styles.heroName}>{dashboardName.split(' ')[0]}</Text>
+            <Text style={styles.heroDescription}>Less chasing updates. More time for what matters.</Text>
             {!!academicLine && <Text style={styles.heroIdentity} numberOfLines={2}>{academicLine}</Text>}
             <View style={styles.heroDivider} />
             <View style={styles.heroMetrics}>
@@ -488,29 +499,67 @@ export default function HomeScreen() {
             </LinearGradient>
             </Animated.View>
 
+            <Animated.View style={[styles.campusPulseCard, {
+              opacity: heroProgress,
+              transform: [{ translateY: heroProgress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }]
+            }]}>
+              <View style={styles.pulseIconWrap}>
+                <Ionicons name="sparkles-outline" size={19} color={colors.primary} />
+              </View>
+              <View style={styles.pulseCopy}>
+                <View style={styles.pulseHeadingRow}>
+                  <Text style={styles.pulseHeading}>Your campus, minus the noise</Text>
+                  <View style={styles.pulseStatus}>
+                    <View style={styles.pulseStatusDot} />
+                    <Text style={styles.pulseStatusText}>TODAY</Text>
+                  </View>
+                </View>
+                <Text style={styles.pulseMessage}>{campusPulseMessage}</Text>
+              </View>
+            </Animated.View>
+
             <View style={styles.quickAccessSection}>
               <View style={styles.quickAccessHeadingRow}>
                 <Text style={styles.quickAccessHeading}>Quick access</Text>
                 <Text style={styles.quickAccessHint}>Your campus essentials</Text>
               </View>
               <View style={styles.quickAccessGrid}>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/timetable')} accessibilityRole="button">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/timetable')} accessibilityRole="button" accessibilityLabel="Open your timetable">
                   <View style={styles.quickAccessIcon}><Ionicons name="calendar-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Timetable</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/learn')} accessibilityRole="button">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/learn')} accessibilityRole="button" accessibilityLabel="Open study materials">
                   <View style={styles.quickAccessIcon}><Ionicons name="book-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Learning</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/clubs')} accessibilityRole="button">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/clubs')} accessibilityRole="button" accessibilityLabel="Explore clubs and societies">
                   <View style={styles.quickAccessIcon}><Ionicons name="people-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Communities</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/market')} accessibilityRole="button">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/market')} accessibilityRole="button" accessibilityLabel="Open the student marketplace">
                   <View style={styles.quickAccessIcon}><Ionicons name="storefront-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Marketplace</Text>
                 </TouchableOpacity>
               </View>
+            </View>
+
+            <View style={styles.conversationPromptCard}>
+              <View style={styles.conversationPromptCopy}>
+                <Text style={styles.conversationPromptTitle}>Your people are here.</Text>
+                <Text style={styles.conversationPromptText}>Ask a question, share an idea or tell your cohort what is happening.</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.conversationPromptButton}
+                onPress={() => {
+                  if (scope === 'cohort' && canPostHere) setComposeVisible(true)
+                  else { setActiveGroup(null); setScope('cohort') }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={scope === 'cohort' && canPostHere ? 'Start a conversation with your cohort' : 'Open my cohort conversations'}
+              >
+                <Text style={styles.conversationPromptButtonText}>{scope === 'cohort' && canPostHere ? 'Start a conversation' : 'Open my cohort'}</Text>
+                <Ionicons name="arrow-forward" size={15} color={colors.primary} />
+              </TouchableOpacity>
             </View>
 
             <View style={styles.networkCard}>
@@ -541,8 +590,8 @@ export default function HomeScreen() {
             </View>
             
             <View style={styles.feedHeadingRow}>
-            <Text style={styles.feedHeading}>Community intelligence</Text>
-            <Text style={styles.feedSubheading}>Choose a source</Text>
+            <Text style={styles.feedHeading}>Campus conversations</Text>
+            <Text style={styles.feedSubheading}>Talk with your community</Text>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scopeScroller} contentContainerStyle={styles.scopeContent}>
             {([
@@ -551,7 +600,7 @@ export default function HomeScreen() {
             { key: 'department', label: 'Department', icon: 'people-outline' },
             { key: 'cohort', label: 'My cohort', icon: 'chatbubbles-outline' },
             ] as const).map((item) => (
-            <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }} accessibilityRole="button" accessibilityState={{ selected: scope === item.key }}>
+            <TouchableOpacity key={item.key} style={[styles.scopeChip, scope === item.key && styles.scopeChipActive]} onPress={() => { setActiveGroup(null); setScope(item.key) }} accessibilityRole="button" accessibilityState={{ selected: scope === item.key }} accessibilityLabel={`Show ${item.label} conversations`}>
             <Ionicons name={item.icon as any} size={15} color={scope === item.key ? '#fff' : colors.textMuted} />
             <Text style={[styles.scopeChipText, scope === item.key && styles.scopeChipTextActive]}>{item.label}</Text>
             </TouchableOpacity>
@@ -566,7 +615,7 @@ export default function HomeScreen() {
               <View style={styles.intelligenceHeadingRow}>
                 <Ionicons name="calendar-outline" size={17} color={colors.primary} />
                 <Text style={styles.intelligenceHeading}>Academic intelligence</Text>
-                <TouchableOpacity onPress={() => router.push('/timetable')} style={styles.viewAllButton}>
+                <TouchableOpacity onPress={() => router.push('/timetable')} style={styles.viewAllButton} accessibilityRole="button" accessibilityLabel="View full timetable">
                   <Text style={styles.viewAllText}>Full timetable</Text>
                   <Ionicons name="chevron-forward" size={14} color={colors.primary} />
                 </TouchableOpacity>
@@ -580,7 +629,7 @@ export default function HomeScreen() {
                     {intelligenceErrors.classes ? (
                       <View>
                         <Text style={styles.intelligenceEmpty}>Could not load your timetable. Your classes have not been verified.</Text>
-                        <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Retry timetable</Text></TouchableOpacity>
+                        <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Reload timetable</Text></TouchableOpacity>
                       </View>
                     ) : todayClasses.length ? todayClasses.slice(0, 3).map((entry) => (
                       <View key={entry._id} style={styles.scheduleRow}>
@@ -597,7 +646,7 @@ export default function HomeScreen() {
                     {intelligenceErrors.exams ? (
                       <View>
                         <Text style={styles.intelligenceEmpty}>Could not retrieve examination information. Upcoming exams have not been verified.</Text>
-                        <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Retry examinations</Text></TouchableOpacity>
+                        <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Reload exam information</Text></TouchableOpacity>
                       </View>
                     ) : nextExam ? (
                       <>
@@ -618,7 +667,7 @@ export default function HomeScreen() {
               {intelligenceErrors.announcements ? (
                 <View style={styles.intelligenceCard}>
                   <Text style={styles.intelligenceEmpty}>Official updates could not be retrieved. Please try again.</Text>
-                  <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Retry updates</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={loadDashboardIntelligence} accessibilityRole="button"><Text style={styles.viewAllText}>Reload official updates</Text></TouchableOpacity>
                 </View>
               ) : announcements.length ? announcements.map((item) => (
                 <View key={item._id} style={styles.announcementCard}>
@@ -640,9 +689,11 @@ export default function HomeScreen() {
                 <TouchableOpacity
                   onPress={() => loadHome(scope)}
                   style={{ marginTop: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reload conversations"
                 >
                   <Text style={{ color: colors.primary, fontWeight: '700' }}>
-                    Try again
+                    Reload conversations
                   </Text>
                 </TouchableOpacity>
               </>
@@ -693,13 +744,13 @@ export default function HomeScreen() {
               </ScrollView>
             )}
             <View style={styles.postActions}>
-              <TouchableOpacity style={styles.actionButton} onPress={() => handleLike(item)}>
+              <TouchableOpacity style={styles.actionButton} onPress={() => handleLike(item)} accessibilityRole="button" accessibilityLabel={item.likedByMe ? 'Unlike this post' : 'Like this post'}>
                 <Ionicons name={item.likedByMe ? 'heart' : 'heart-outline'} size={18} color={item.likedByMe ? colors.danger : colors.iconMuted} />
                 <Text style={styles.actionText}>{item.likeCount}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.actionButton} onPress={() => openComments(item)}>
+              <TouchableOpacity style={styles.actionButton} onPress={() => openComments(item)} accessibilityRole="button" accessibilityLabel={`View comments on ${item.author?.displayName || 'this'} post`}>
                 <Ionicons name="chatbubble-outline" size={17} color={colors.iconMuted} />
-                <Text style={styles.actionText}>Comment</Text>
+                <Text style={styles.actionText}>Comments</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -707,7 +758,7 @@ export default function HomeScreen() {
       />
 
       {canPostHere && (
-        <TouchableOpacity style={styles.fab} onPress={() => setComposeVisible(true)}>
+        <TouchableOpacity style={styles.fab} onPress={() => setComposeVisible(true)} accessibilityRole="button" accessibilityLabel="Create a new post">
           <Ionicons name="add" size={28} color="#fff" />
         </TouchableOpacity>
       )}
@@ -718,14 +769,14 @@ export default function HomeScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>New Post</Text>
-              <TouchableOpacity onPress={() => setComposeVisible(false)}>
+              <Text style={styles.modalTitle}>Start a conversation</Text>
+              <TouchableOpacity onPress={() => setComposeVisible(false)} accessibilityRole="button" accessibilityLabel="Close new post composer">
                 <Ionicons name="close" size={24} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
             <TextInput
               style={styles.composeInput}
-              placeholder={`Share an update with ${activeGroup?.name || 'this community'}`}
+              placeholder={`What would you like to share with ${activeGroup?.name || 'your community'}?`}
               value={composeText}
               onChangeText={setComposeText}
               multiline
@@ -737,12 +788,12 @@ export default function HomeScreen() {
                 ))}
               </ScrollView>
             )}
-            <TouchableOpacity style={styles.attachButton} onPress={pickImages}>
+            <TouchableOpacity style={styles.attachButton} onPress={pickImages} accessibilityRole="button" accessibilityLabel="Add photos to your post">
               <Ionicons name="image-outline" size={18} color={colors.primary} />
               <Text style={styles.attachButtonText}>Add photos (up to 5)</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.submitButton} onPress={handlePost} disabled={posting}>
-              {posting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>Post</Text>}
+            <TouchableOpacity style={styles.submitButton} onPress={handlePost} disabled={posting} accessibilityRole="button" accessibilityLabel="Publish post">
+              {posting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>Publish post</Text>}
             </TouchableOpacity>
           </View>
         </View>
@@ -753,7 +804,7 @@ export default function HomeScreen() {
           <View style={[styles.modalCard, { height: '75%' }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Comments</Text>
-              <TouchableOpacity onPress={() => setCommentsVisible(false)}>
+              <TouchableOpacity onPress={() => setCommentsVisible(false)} accessibilityRole="button" accessibilityLabel="Close comments">
                 <Ionicons name="close" size={24} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
@@ -779,7 +830,7 @@ export default function HomeScreen() {
                 value={commentText}
                 onChangeText={setCommentText}
               />
-              <TouchableOpacity onPress={handleAddComment}>
+              <TouchableOpacity onPress={handleAddComment} accessibilityRole="button" accessibilityLabel="Send comment">
                 <Ionicons name="send" size={22} color={colors.primary} />
               </TouchableOpacity>
             </View>
@@ -818,14 +869,23 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     heroMetricLabel: { color: '#d9f5e7', fontSize: 8, fontWeight: '700', letterSpacing: 0.55, marginTop: 2 },
     heroMetricDivider: { width: 1, height: 27, backgroundColor: 'rgba(255,255,255,0.2)', marginHorizontal: 10 },
     heroWatermark: { position: 'absolute', right: 8, top: 52 },
+    campusPulseCard: { marginHorizontal: 20, marginTop: 0, marginBottom: 18, padding: 13, borderRadius: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 11 },
+    pulseIconWrap: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+    pulseCopy: { flex: 1, minWidth: 0 },
+    pulseHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 },
+    pulseHeading: { color: colors.text, fontSize: 12, fontWeight: '800', flex: 1 },
+    pulseStatus: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 10, backgroundColor: colors.primarySoft },
+    pulseStatusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
+    pulseStatusText: { color: colors.primary, fontSize: 8, fontWeight: '800', letterSpacing: 0.6 },
+    pulseMessage: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },
     quickAccessSection: { marginHorizontal: 20, marginBottom: 18 },
     quickAccessHeadingRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 },
     quickAccessHeading: { fontSize: 14, fontWeight: '800', color: colors.text },
     quickAccessHint: { fontSize: 10, color: colors.textMuted, fontWeight: '600' },
-    quickAccessGrid: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-    quickAccessItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 82, paddingVertical: 10, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-    quickAccessIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
-    quickAccessLabel: { fontSize: 10, fontWeight: '700', color: colors.text, textAlign: 'center' },
+    quickAccessGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 9 },
+    quickAccessItem: { width: '48%', flexGrow: 1, flexBasis: '46%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', minHeight: 68, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    quickAccessIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+    quickAccessLabel: { flex: 1, fontSize: 11, fontWeight: '700', color: colors.text, textAlign: 'left' },
     intelligenceSection: { marginBottom: 15 },
     intelligenceHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
     intelligenceHeading: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
@@ -847,6 +907,12 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     announcementMeta: { color: colors.primary, fontSize: 10, fontWeight: '600', marginTop: 8 },
     dashboardTitle: { fontSize: 21, fontWeight: '800', color: colors.text, marginBottom: 5 },
     dashboardSubtitle: { fontSize: 13, lineHeight: 19, color: colors.textMuted },
+    conversationPromptCard: { marginHorizontal: 20, marginBottom: 18, padding: 15, borderRadius: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    conversationPromptCopy: { marginBottom: 12 },
+    conversationPromptTitle: { fontSize: 15, fontWeight: '800', color: colors.text, marginBottom: 4 },
+    conversationPromptText: { fontSize: 12, lineHeight: 18, color: colors.textMuted },
+    conversationPromptButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 7 },
+    conversationPromptButtonText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
     networkCard: { marginHorizontal: 20, marginBottom: 18, padding: 16, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     networkHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 11 },
     networkHeading: { fontSize: 13, fontWeight: '700', color: colors.text },
