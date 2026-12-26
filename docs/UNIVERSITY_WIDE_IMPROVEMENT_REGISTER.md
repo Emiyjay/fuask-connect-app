@@ -8,7 +8,7 @@ FUASK Connect is intended to become a useful daily digital campus platform for s
 
 ### Faculty of Computing population baseline — 2026-12-26
 
-The supplied combined departmental population estimate is **416 students**: CS 114, IT 50, SE 75 and CSE 177. It combines the general Faculty Course Rep join with Direct Entry and transfer students; it is not a Course Rep-only or UTME-only count. The supplied data has no separate admission-category subtotals and is not yet Registry-reconciled. See [Faculty of Computing Population Baseline](FACULTY_OF_COMPUTING_POPULATION_BASELINE.md). Do not hard-code this snapshot as a live metric or double-count the included groups.
+The Faculty General Course Representative supplied the combined departmental population estimate of **416 students**: CS 114, IT 50, SE 75 and CSE 177. The representative is also a FUASK Connect team member working on UI/UX design. The figures include the general faculty Course Rep population, Direct Entry and transfer students; they are not a Course Rep-only or UTME-only count. No admission-category subtotals were supplied, and the figures are not Registry-reconciled. See [Faculty of Computing Population Baseline](FACULTY_OF_COMPUTING_POPULATION_BASELINE.md). Do not hard-code this snapshot as a live metric or double-count the included groups.
 
 Core organisational model:
 
