@@ -61,6 +61,8 @@ Target institutional hierarchy:
 
 Students are linked to their verified academic identity and applicable programme/curriculum. Academic results, course attempts, carryovers, deferments and registrations must preserve historical context. Do not infer a student's complete academic record from a single computed current-level field.
 
+The current supplied Faculty of Computing population snapshot is 416 across CS (114), IT (50), SE (75) and CSE (177). It combines the general Faculty Course Rep join with Direct Entry and transfer students. This is a dated, user-supplied aggregate—not a Registry-certified or live count—and has no separate admission-category subtotals. See [Faculty of Computing Population Baseline](FACULTY_OF_COMPUTING_POPULATION_BASELINE.md); do not hard-code it as live enrolment data.
+
 Shared platform capabilities should be reusable across faculties:
 
 - Identity, account lifecycle and role/scope authorisation.
