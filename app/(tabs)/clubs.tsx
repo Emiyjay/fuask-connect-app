@@ -114,54 +114,48 @@ export default function ClubsScreen() {
 
           <Text style={styles.sectionTitle}>My Clubs</Text>
           {myClubs.length === 0 && !loadError ? (
-            <Text style={styles.emptyText}>You haven&apos;t joined any clubs yet.</Text> : null
-          )}
-          {myClubs.length > 0 ? (
-          ) : (
-            myClubs.map((club) => (
-              <View key={club.id} style={styles.card}>
+            <Text style={styles.emptyText}>You haven&apos;t joined any clubs yet.</Text>
+          ) : null}
+          {myClubs.map((club) => (
+            <View key={club.id} style={styles.card}>
+              <View style={styles.cardMain}>
+                <Text style={styles.cardTitle}>{club.name}</Text>
+                <Text style={styles.cardSubtitle}>{club.type}</Text>
+              </View>
+              {club.role === 'admin' && (
+                <View style={styles.adminBadge}>
+                  <Text style={styles.adminBadgeText}>Admin</Text>
+                </View>
+              )}
+            </View>
+          ))}
+
+          <Text style={styles.sectionTitle}>Discover</Text>
+          {discover.length === 0 && !loadError ? (
+            <Text style={styles.emptyText}>No other clubs to discover right now.</Text>
+          ) : null}
+          {discover.map((club) => {
+            const id = club._id || club.id
+            return (
+              <View key={id} style={styles.card}>
                 <View style={styles.cardMain}>
                   <Text style={styles.cardTitle}>{club.name}</Text>
                   <Text style={styles.cardSubtitle}>{club.type}</Text>
                 </View>
-                {club.role === 'admin' && (
-                  <View style={styles.adminBadge}>
-                    <Text style={styles.adminBadgeText}>Admin</Text>
-                  </View>
-                )}
+                <TouchableOpacity
+                  style={styles.joinButton}
+                  onPress={() => handleJoin(id)}
+                  disabled={joiningId === id}
+                >
+                  {joiningId === id ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text style={styles.joinButtonText}>Join</Text>
+                  )}
+                </TouchableOpacity>
               </View>
-            ))
-          ) : null}
-
-          <Text style={styles.sectionTitle}>Discover</Text>
-          {discover.length === 0 && !loadError ? (
-            <Text style={styles.emptyText}>No other clubs to discover right now.</Text> : null
-          )}
-          {discover.length > 0 ? (
-          ) : (
-            discover.map((club) => {
-              const id = club._id || club.id
-              return (
-                <View key={id} style={styles.card}>
-                  <View style={styles.cardMain}>
-                    <Text style={styles.cardTitle}>{club.name}</Text>
-                    <Text style={styles.cardSubtitle}>{club.type}</Text>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.joinButton}
-                    onPress={() => handleJoin(id)}
-                    disabled={joiningId === id}
-                  >
-                    {joiningId === id ? (
-                      <ActivityIndicator size="small" color="#fff" />
-                    ) : (
-                      <Text style={styles.joinButtonText}>Join</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              )
-            })
-          ) : null}
+            )
+          })}
         </>
       }
     />
