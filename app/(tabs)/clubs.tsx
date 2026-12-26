@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Alert } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
 import { useAppTheme } from '../../context/ThemeContext'
@@ -21,17 +21,18 @@ export default function ClubsScreen() {
   const [myClubs, setMyClubs] = useState<ClubItem[]>([])
   const [discover, setDiscover] = useState<ClubItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [joiningId, setJoiningId] = useState<string | null>(null)
 
-  const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+  const getToken = useCallback(async () => {
+    const token = await authStorage.getToken()
     if (!token) {
       router.replace('/login')
       return null
     }
     return token
-  }
+  }, [router])
 
   const loadClubs = useCallback(async () => {
     const token = await getToken()
@@ -47,12 +48,15 @@ export default function ClubsScreen() {
       const all = (allRes.data.data || []).filter((g: ClubItem) => !mineIds.has(g._id || g.id))
       setMyClubs(mine)
       setDiscover(all)
+      setLoadError(null)
     } catch (err: any) {
-      if (err.response?.status !== 401) {
-        Alert.alert('Error', 'Could not load clubs.')
+      if (err.response?.status === 401) {
+        router.replace('/login')
+        return
       }
+      setLoadError('We could not load your clubs. Check your connection and try again.')
     }
-  }, [])
+  }, [getToken, router])
 
   useEffect(() => {
     loadClubs().finally(() => setLoading(false))
@@ -60,8 +64,11 @@ export default function ClubsScreen() {
 
   async function onRefresh() {
     setRefreshing(true)
-    await loadClubs()
-    setRefreshing(false)
+    try {
+      await loadClubs()
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   async function handleJoin(clubId: string) {
@@ -96,53 +103,59 @@ export default function ClubsScreen() {
       ListHeaderComponent={
         <>
           <Text style={styles.title}>Clubs & Societies</Text>
+          {loadError ? (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Text style={styles.errorText}>{loadError}</Text>
+              <TouchableOpacity onPress={loadClubs} accessibilityRole="button">
+                <Text style={styles.retryText}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
 
           <Text style={styles.sectionTitle}>My Clubs</Text>
-          {myClubs.length === 0 ? (
+          {myClubs.length === 0 && !loadError ? (
             <Text style={styles.emptyText}>You haven&apos;t joined any clubs yet.</Text>
-          ) : (
-            myClubs.map((club) => (
-              <View key={club.id} style={styles.card}>
+          ) : null}
+          {myClubs.map((club) => (
+            <View key={club.id} style={styles.card}>
+              <View style={styles.cardMain}>
+                <Text style={styles.cardTitle}>{club.name}</Text>
+                <Text style={styles.cardSubtitle}>{club.type}</Text>
+              </View>
+              {club.role === 'admin' && (
+                <View style={styles.adminBadge}>
+                  <Text style={styles.adminBadgeText}>Admin</Text>
+                </View>
+              )}
+            </View>
+          ))}
+
+          <Text style={styles.sectionTitle}>Discover</Text>
+          {discover.length === 0 && !loadError ? (
+            <Text style={styles.emptyText}>No other clubs to discover right now.</Text>
+          ) : null}
+          {discover.map((club) => {
+            const id = club._id || club.id
+            return (
+              <View key={id} style={styles.card}>
                 <View style={styles.cardMain}>
                   <Text style={styles.cardTitle}>{club.name}</Text>
                   <Text style={styles.cardSubtitle}>{club.type}</Text>
                 </View>
-                {club.role === 'admin' && (
-                  <View style={styles.adminBadge}>
-                    <Text style={styles.adminBadgeText}>Admin</Text>
-                  </View>
-                )}
+                <TouchableOpacity
+                  style={styles.joinButton}
+                  onPress={() => handleJoin(id)}
+                  disabled={joiningId === id}
+                >
+                  {joiningId === id ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text style={styles.joinButtonText}>Join</Text>
+                  )}
+                </TouchableOpacity>
               </View>
-            ))
-          )}
-
-          <Text style={styles.sectionTitle}>Discover</Text>
-          {discover.length === 0 ? (
-            <Text style={styles.emptyText}>No other clubs to discover right now.</Text>
-          ) : (
-            discover.map((club) => {
-              const id = club._id || club.id
-              return (
-                <View key={id} style={styles.card}>
-                  <View style={styles.cardMain}>
-                    <Text style={styles.cardTitle}>{club.name}</Text>
-                    <Text style={styles.cardSubtitle}>{club.type}</Text>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.joinButton}
-                    onPress={() => handleJoin(id)}
-                    disabled={joiningId === id}
-                  >
-                    {joiningId === id ? (
-                      <ActivityIndicator size="small" color="#fff" />
-                    ) : (
-                      <Text style={styles.joinButtonText}>Join</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              )
-            })
-          )}
+            )
+          })}
         </>
       }
     />
@@ -157,6 +170,9 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 20 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 16 },
   emptyText: { color: colors.textMuted, fontSize: 14, fontStyle: 'italic' },
+  errorBanner: { padding: 12, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  errorText: { flex: 1, color: colors.text, fontSize: 12, lineHeight: 18 },
+  retryText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
   card: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   cardMain: { flex: 1 },
   cardTitle: { fontSize: 15, fontWeight: '600', color: colors.text, marginBottom: 2 },
