@@ -2,7 +2,7 @@
 
 **Recorded:** 26 December 2026  
 **Scope:** Faculty of Computing, Federal University of Applied Sciences, Kachia  
-**Status:** User-supplied combined estimate; not yet reconciled against the official Registry.
+**Status:** Faculty General Course Representative–supplied combined population estimate; not yet reconciled against the official Registry.
 
 ## Department totals
 
@@ -16,7 +16,7 @@
 
 ## Inclusion rule
 
-These totals combine the general Faculty Course Representative (Course Rep) join with Direct Entry (DE) students and transfer students. They are not a Course Rep-only count and must not be described as a UTME-only count.
+These totals were supplied by the Faculty General Course Representative. The representative is also a member of the FUASK Connect team working on UI/UX design. The figures represent the combined departmental population, including the general faculty Course Rep population, Direct Entry (DE) students and transfer students. They are not a Course Rep-only count and must not be described as a UTME-only count.
 
 The supplied figures do not include a separate numerical breakdown by admission category. Do not infer or fabricate the UTME, DE, transfer, or Course Rep subtotals, and do not add these groups again when using the combined totals.
 
@@ -30,4 +30,4 @@ The supplied figures do not include a separate numerical breakdown by admission 
 
 ## Source note
 
-The figures and inclusion explanation were supplied by the project owner on 26 December 2026. No source-level roster, per-category breakdown, or independent Registry confirmation was supplied with this snapshot.
+The figures were supplied to the project by the Faculty General Course Representative on 26 December 2026; that representative is also a FUASK Connect team member responsible for UI/UX design. No source-level roster, per-category breakdown, or independent Registry confirmation was supplied with this snapshot.
