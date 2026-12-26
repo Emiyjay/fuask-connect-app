@@ -279,3 +279,69 @@ These are source-code observations, not runtime verification. They must be retes
 - 2026-12-26: Recorded the Faculty of Computing combined population baseline as 416 students: CS 114, IT 50, SE 75 and CSE 177. The user-supplied count combines the general Faculty Course Rep join with Direct Entry and transfer students; no category subtotals were supplied. Added a dedicated baseline document and references in the blueprint/register and PR #29. This is not a Registry-certified or live count; no dashboard hard-coding or production data change was made.
 
 - 2026-12-26: Follow-up registration-route audit confirmed an account-enumeration signal: `POST /api/auth/register/student` returns `409` for an already-registered matriculation number and `201` for a newly created account. The current route limiter is five registration attempts per IP per hour. Added these verified observations to SEC-005; no runtime code changed.
+
+
+---
+
+## Release audit update — 26 December 2026
+
+This section supersedes earlier PR-state notes where they conflict with the current repository and production state.
+
+### Current repository baselines
+
+- Frontend `main`: `04aab17346edb6c18aba7470db98ff829dc0f821`.
+- Backend `main`: `8b18a6dab4df3775d772adb66a9a446e1eeaff3e`.
+- Frontend runtime release includes Campus Pulse, timetable error handling, notification inbox, admission-specific registration, HOD timetable editing, shared tab session/error states, Dean-scoped actions and responsive public onboarding.
+- Backend runtime release includes recipient-scoped notification inbox/outbox, admission-specific matric validation, health/readiness probes, OTP response privacy hardening, and authenticated HOD timetable scope enforcement.
+- The latest commits after the runtime release are documentation-only. Verify the latest Vercel/Render deployment state before treating a documentation commit as a new runtime release.
+
+### Released capabilities
+
+| Capability | Current state | Remaining boundary |
+|---|---|---|
+| Campus Pulse dashboard | Released | Broader academic data coverage remains incremental |
+| Timetable error/retry states | Released | Manual Android/web acceptance still required |
+| Persistent in-app notification inbox | Released | No push delivery, device registration, preferences or quiet hours |
+| Notification outbox | Released | Worker runs inside the API process; enqueue failure reconciliation remains open |
+| HOD timetable management | Released | Manual HOD role and conflict testing remains required |
+| HOD timetable scope | Server-derived on admin routes and hardened on legacy write routes | Continue role/scope regression tests |
+| Dean dashboard actions | Released | Marketplace totals remain unavailable without verified faculty ownership |
+| Responsive landing/onboarding | Released | Manual viewport acceptance remains required |
+| Admission-specific matric formats | Released | Registry identity proofing is not implemented |
+| OTP/password-reset privacy handling | Released | Continue abuse/rate-limit and provider-failure monitoring |
+| Health/readiness probes | Released and externally smoke-tested | Render health-check setting has not been changed to `/health/ready` |
+| Release tester matrix | Documented | Human execution and evidence collection still required |
+| Staging performance programme | Documented; guarded k6 script added | No load/stress/soak test has been run |
+
+### Registration rules currently implemented
+
+- UTME remains the default for legacy clients.
+- Confirmed CSE Direct Entry pattern: `FUAS/CPC/CSE/YY/DE/NNNN`.
+- Confirmed Allied Health codes include `AHS/DT` and `AHS/CHS`.
+- Unsupported department-specific Direct Entry patterns are rejected.
+- Transfer registration remains blocked until Registry confirms the official FUASK-issued format.
+- Serial syntax is four numeric digits with leading zeros preserved. Department headcounts are not serial ceilings.
+- Matriculation syntax and email OTP do not prove student identity.
+
+### Open risks and dependencies
+
+1. **Registry-backed identity claim:** obtain an approved Registry data source, verified contact process, single-use claim mechanism and audited manual-review workflow.
+2. **Notification targeting:** current level targeting derives cohort from `enrollmentYear`; repeating, deferred and transferred students may not map correctly. Replace with authoritative academic enrolment/cohort assignments.
+3. **Notification recovery:** academic writes can succeed while outbox enqueue fails. APIs return `notificationStatus: not_queued`, but a durable reconciliation/recovery workflow is still needed. Ensure publishing UIs display that status.
+4. **Worker operations:** add independent worker lifecycle/health, queue-depth metrics, retry/dead-letter alerts and controlled shutdown.
+5. **Browser session security:** the old broad cookie-session branch was closed. A clean HTTP-only cookie + CSRF design, frontend transport integration and staging E2E tests remain unimplemented.
+6. **Messaging security:** source assessment and device/key-management design are documented; do not claim independently verified end-to-end encryption until protocol, device identity, key rotation/recovery and multi-device behavior are audited.
+7. **Super-admin timetable command centre:** deferred until server-side role/permission, department scope, audit and role-assignment workflows are designed and tested.
+8. **Dependency security:** a Vercel build reported 37 npm vulnerabilities, including 2 critical. Audit the exact dependency tree and exploitability; do not use blind `npm audit fix --force`.
+9. **Load validation:** k6 is staging-only and has not been executed. No capacity or SLO claim is approved.
+10. **Render service inventory:** the second service `fuask-connect-backend-1` was previously observed failing MongoDB authentication and has an unknown purpose. It remains untouched pending ownership confirmation.
+
+### Immediate next priorities
+
+- Execute the tester matrix on real Android and web devices and attach build-SHA evidence.
+- Complete notification failure recovery and authoritative cohort targeting.
+- Resolve the dependency audit, prioritising the two critical findings.
+- Build a clean browser-session security implementation.
+- Continue the Learning Hub, announcements governance, academic calendar and student support workflows.
+- Design the super-admin role model before implementing its UI.
+- Keep the academic registration planner behind verified curriculum, offering, prerequisite and Registry rules.
