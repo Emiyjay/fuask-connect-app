@@ -122,7 +122,8 @@ export default function RegisterScreen() {
       <Text style={styles.subtitle}>Create an account to connect with other FUASK students, share ideas, and access the right information and materials.</Text>
       <Text style={styles.sectionLabel}>Kindly Fill In Your School Details</Text>
       <TextInput style={styles.input} placeholder="Full name" value={displayName} onChangeText={value => { setDisplayName(value); setFeedback('') }} editable={!loading} />
-      <TextInput style={styles.input} placeholder="Four-digit serial number (e.g. 0001)" value={serialNumber} onChangeText={value => { setSerialNumber(value.replace(/[^0-9]/g, '').slice(0, 4)); setFeedback('') }} editable={!loading} keyboardType="number-pad" maxLength={4} />
+      <TextInput style={styles.input} placeholder="4-digit matriculation serial (e.g. 0002)" value={serialNumber} onChangeText={value => { setSerialNumber(value.replace(/[^0-9]/g, '').slice(0, 4)); setFeedback('') }} editable={!loading} keyboardType="number-pad" maxLength={4} />
+      <Text style={styles.serialHint}>Enter only the four numeric digits at the end of your FUASK matriculation number. Do not enter the faculty code, department code, admission year or DE segment. Keep leading zeros (for example, 0002).</Text>
       <TouchableOpacity style={styles.selectInput} onPress={() => setPickerMode('year')} disabled={loading}>
         <Text style={styles.selectValue}>Admission year: {enrollmentYear}</Text>
         <Ionicons name="chevron-down" size={19} color={colors.textMuted} />
@@ -137,7 +138,7 @@ export default function RegisterScreen() {
       </TouchableOpacity>
       <View style={styles.matricPreview}>
         <Text style={styles.catalogueHint}>YOUR GENERATED MATRIC NUMBER</Text>
-        <Text style={styles.matricPreviewValue}>{generatedMatricNumber || 'Select a confirmed department and enter your serial number'}</Text>
+        <Text style={styles.matricPreviewValue}>{generatedMatricNumber || 'Select a confirmed department and enter the four-digit serial portion'}</Text>
       </View>
       <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={value => { setEmail(value); setFeedback('') }} editable={!loading} autoCapitalize="none" keyboardType="email-address" />
       <View style={styles.passwordWrapper}>
@@ -210,6 +211,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     selectPlaceholder: { color: colors.textMuted, fontSize: 16, flex: 1 },
     selectDisabled: { opacity: 0.55 },
     catalogueHint: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: -8, marginBottom: 12 },
+    serialHint: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: -10, marginBottom: 14 },
     matricPreview: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, marginBottom: 16, backgroundColor: colors.surfaceAlt },
     matricPreviewValue: { color: colors.text, fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
     passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 8, marginBottom: 6, backgroundColor: colors.surface },
