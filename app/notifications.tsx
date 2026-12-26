@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text,
+  TouchableOpacity, View
+} from 'react-native'
+import { Stack, useRouter } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
+import api from '../config/api'
+import { authStorage } from '../utils/authStorage'
+import { useAppTheme } from '../context/ThemeContext'
+
+type NotificationItem = {
+  _id: string
+  category: 'announcement' | 'timetable' | 'exam' | 'academic' | 'message' | 'community' | 'marketplace' | 'system'
+  priority: 'critical' | 'urgent' | 'important' | 'community' | 'digest'
+  title: string
+  body: string
+  actionPath?: string | null
+  readAt?: string | null
+  createdAt: string
+}
+
+const PRIORITY_LABELS: Record<NotificationItem['priority'], string> = {
+  critical: 'CRITICAL',
+  urgent: 'URGENT',
+  important: 'IMPORTANT',
+  community: 'COMMUNITY',
+  digest: 'UPDATE',
+}
+
+function timeLabel(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Recently'
+  return date.toLocaleString(undefined, {
+    day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
+  })
+}
+
+export default function NotificationsScreen() {
+  const router = useRouter()
+  const { colors } = useAppTheme()
+  const styles = createStyles(colors)
+  const [items, setItems] = useState<NotificationItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState('')
+  const [markingAll, setMarkingAll] = useState(false)
+
+  const load = useCallback(async () => {
+    setError('')
+    const token = await authStorage.getToken()
+    if (!token) {
+      router.replace('/login')
+      return
+    }
+    try {
+      const response = await api.get('/notifications?limit=50', {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      setItems(response.data?.data || [])
+    } catch (requestError: any) {
+      setError(requestError.response?.data?.error || 'Could not load your notifications. Check your connection and try again.')
+    }
+  }, [router])
+
+  useEffect(() => {
+    load().finally(() => setLoading(false))
+  }, [load])
+
+  async function markRead(item: NotificationItem) {
+    if (item.readAt) return
+    const token = await authStorage.getToken()
+    if (!token) return
+    try {
+      await api.patch(`/notifications/${item._id}/read`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      setItems(current => current.map(entry => entry._id === item._id
+        ? { ...entry, readAt: new Date().toISOString() }
+        : entry))
+    } catch {
+      setError('We could not update this notification. Please try again.')
+    }
+  }
+
+  async function markAllRead() {
+    const token = await authStorage.getToken()
+    if (!token) return
+    setMarkingAll(true)
+    try {
+      await api.patch('/notifications/read-all', {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      const now = new Date().toISOString()
+      setItems(current => current.map(item => ({ ...item, readAt: item.readAt || now })))
+    } catch {
+      setError('Could not mark all notifications as read. Please try again.')
+    } finally {
+      setMarkingAll(false)
+    }
+  }
+
+  async function openNotification(item: NotificationItem) {
+    await markRead(item)
+    const path = item.actionPath
+    // Only navigate to known internal app routes; never pass arbitrary URLs to the router.
+    if (path === '/announcements') router.push('/home')
+    else if (path === '/timetable') router.push('/timetable')
+  }
+
+  const unreadCount = items.filter(item => !item.readAt).length
+
+  return (
+    <View style={styles.container}>
+      <Stack.Screen options={{ title: 'Notifications', headerShown: true, headerTintColor: colors.text, headerStyle: { backgroundColor: colors.background } }} />
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.heading}>Your activity</Text>
+          <Text style={styles.subheading}>{unreadCount} unread {unreadCount === 1 ? 'notification' : 'notifications'}</Text>
+        </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          disabled={unreadCount === 0 || markingAll}
+          onPress={markAllRead}
+          style={[styles.markAllButton, (unreadCount === 0 || markingAll) && styles.disabled]}
+        >
+          {markingAll ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.markAllText}>Mark all read</Text>}
+        </TouchableOpacity>
+      </View>
+
+      {error ? (
+        <TouchableOpacity accessibilityRole="button" onPress={load} style={styles.errorCard}>
+          <Ionicons name="cloud-offline-outline" size={20} color={colors.danger} />
+          <Text style={styles.errorText}>{error} Tap to retry.</Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {loading ? (
+        <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /><Text style={styles.helper}>Loading notifications…</Text></View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={item => item._id}
+          contentContainerStyle={items.length ? styles.list : styles.emptyList}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await load() } finally { setRefreshing(false) } }} tintColor={colors.primary} />}
+          ListEmptyComponent={error ? null : (
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIcon}><Ionicons name="notifications-off-outline" size={30} color={colors.primary} /></View>
+              <Text style={styles.emptyTitle}>You&apos;re all caught up</Text>
+              <Text style={styles.emptyText}>Important university updates and activity will appear here when they are available.</Text>
+            </View>
+          )}
+          renderItem={({ item }) => {
+            const canOpen = item.actionPath === '/announcements' || item.actionPath === '/timetable'
+            return (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}. ${item.readAt ? 'Read' : 'Unread'}`}
+              onPress={() => openNotification(item)}
+              style={[styles.card, !item.readAt && styles.unreadCard]}
+            >
+              <View style={styles.cardTop}>
+                <Text style={[styles.priority, item.priority === 'critical' || item.priority === 'urgent' ? styles.urgent : null]}>{PRIORITY_LABELS[item.priority] || 'UPDATE'}</Text>
+                <Text style={styles.time}>{timeLabel(item.createdAt)}</Text>
+              </View>
+              <View style={styles.titleRow}>
+                <Text style={styles.itemTitle}>{item.title}</Text>
+                {!item.readAt ? <View style={styles.unreadDot} /> : null}
+              </View>
+              <Text style={styles.body} numberOfLines={4}>{item.body}</Text>
+              <View style={styles.cardFooter}>
+                <Text style={styles.category}>{item.category.replace('-', ' ').toUpperCase()}</Text>
+                <Text style={styles.openText}>{canOpen ? 'Open' : 'Mark read'} {canOpen ? <Ionicons name="chevron-forward" size={12} color={colors.primary} /> : null}</Text>
+              </View>
+            </TouchableOpacity>
+            )
+          }}
+        />
+      )}
+    </View>
+  )
+}
+
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    header: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    heading: { color: colors.text, fontSize: 21, fontWeight: '800' },
+    subheading: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
+    markAllButton: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9 },
+    markAllText: { color: colors.primary, fontWeight: '700', fontSize: 12 },
+    disabled: { opacity: 0.45 },
+    list: { paddingHorizontal: 16, paddingBottom: 36 },
+    emptyList: { flexGrow: 1, justifyContent: 'center', padding: 22 },
+    card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 15, marginBottom: 11 },
+    unreadCard: { borderColor: colors.primary, backgroundColor: colors.surfaceAlt },
+    cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
+    priority: { color: colors.primary, fontSize: 10, fontWeight: '900', letterSpacing: 0.7 },
+    urgent: { color: colors.danger },
+    time: { color: colors.textMuted, fontSize: 11 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    itemTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '800' },
+    unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+    body: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: 6 },
+    cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 13, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border },
+    category: { color: colors.textMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+    openText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
+    centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+    helper: { color: colors.textMuted, fontSize: 13 },
+    errorCard: { marginHorizontal: 16, marginBottom: 8, padding: 12, borderRadius: 12, backgroundColor: colors.dangerSoft, flexDirection: 'row', alignItems: 'center', gap: 9 },
+    errorText: { flex: 1, color: colors.danger, fontSize: 12, lineHeight: 17 },
+    emptyCard: { alignItems: 'center', padding: 24, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+    emptyIcon: { width: 58, height: 58, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+    emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+    emptyText: { color: colors.textMuted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6 },
+  })
+}
