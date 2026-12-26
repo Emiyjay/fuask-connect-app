@@ -129,7 +129,11 @@ export default function NotificationsScreen() {
       if (active) setLoading(false)
     }
     initialLoad()
-    return () => { active = false }
+    return () => {
+      active = false
+      requestVersionRef.current += 1
+      loadingMoreRef.current = false
+    }
   }, [load])
 
   async function markRead(item: NotificationItem) {
