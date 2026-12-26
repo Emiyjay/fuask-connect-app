@@ -249,3 +249,18 @@ Use this template for each screen or API module during the detailed audit:
 - Update the university-wide improvement register whenever a finding, decision, PR status or acceptance result changes.
 - Record unresolved institutional policy questions instead of inventing answers.
 - Do not merge or deploy without explicit release approval.
+
+
+---
+
+## Release status and next delivery gates — 26 December 2026
+
+The production programme is now being delivered incrementally from the current frontend/backend `main` baselines. The following Phase 1 surfaces have been merged: Campus Pulse, verified announcement infrastructure, timetable error states, Learning Hub session/error handling and the persistent in-app notification inbox. HOD timetable management and Dean-scoped actions are also present.
+
+The notification inbox is an in-app system, not a push-notification service. Its backend uses a MongoDB outbox and an API-process worker. It still requires authoritative cohort assignments, enqueue-failure reconciliation, queue monitoring and human device testing.
+
+Registration now supports only confirmed matriculation patterns. Transfer format remains intentionally unavailable until Registry confirmation. The current implementation validates syntax and admission category; it does not establish a student's legal identity. Registry-backed account claiming and controlled manual review remain a separate, approval-gated capability.
+
+The release process has a staging-only k6 baseline and a tester validation matrix. No load test has been run, so there are no approved throughput, latency or capacity claims. Health and readiness endpoints are deployed, but Render's configured health-check path has not been changed.
+
+The next architectural gates are: (1) authoritative academic cohort/curriculum data, (2) browser session and CSRF design, (3) notification recovery and observability, (4) audited messaging protocol/device-key lifecycle, and (5) a server-side super-admin role and scope model. Do not implement these by merging stale stacked branches or by trusting client-supplied role, faculty or department values.
