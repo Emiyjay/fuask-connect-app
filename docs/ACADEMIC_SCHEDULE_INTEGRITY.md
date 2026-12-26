@@ -179,7 +179,15 @@ Avoid a uniqueness constraint on class timetable rows unless the institution def
 - All old clients have a defined response/upgrade path.
 - Test session transitions, semester transitions, resumption/placement corrections and concurrent publication.
 
-## 8. Decisions required before implementation
+## 8. Public-source evidence checked (2026-12-26)
+
+The official FUASK website publishes a notice titled **Notice of Resumption for Returning Students — 2026/2027 Academic Session**. It states that the session for returning students commenced on Saturday, 5 September 2026. This establishes a published resumption date, but it does not provide the complete 2026/2027 semester calendar, semester boundaries, faculty-specific exceptions, or the authority workflow for schedule publication.
+
+The official academic-calendar page currently indexed by the university website exposes a 2025/2026 first-semester calendar. It is useful historical evidence of a semester-based calendar, but it must not be copied forward as the 2026/2027 calendar. The live calendar page could not be opened during this review, so the indexed 2025/2026 content is not treated as a current authoritative calendar.
+
+Consequently, public evidence does not yet resolve the session/semester dates or governance questions below. The 5 September 2026 resumption date must not be treated as a substitute for the full approved calendar or used to auto-map existing timetable records.
+
+## 9. Decisions required before implementation
 
 The following must be confirmed from an authorised FUAS academic calendar/policy source:
 
@@ -192,6 +200,9 @@ The following must be confirmed from an authorised FUAS academic calendar/policy
 
 Until answered, these remain configurable policy decisions; do not encode assumptions.
 
-## 9. Delivery boundary
+## 10. Delivery boundary
 
 This document is a design and migration plan only. It does not change schemas, production records, API behaviour, timetable publication or the university calendar. Implementation should be split into reviewed backend schema/API work, admin calendar/placement workflows, frontend period selection/metadata, and a separately approved migration.
+
+
+**Public references reviewed:** [FUASK returning-student resumption notice for 2026/2027](https://fuask.edu.ng/news-details.php?slug=notice-of-resumption-for-returning-students-2026-2027-academic-session); [FUASK academic calendar page](https://fuask.edu.ng/calendar.php). The resumption notice states 5 September 2026; the indexed calendar page surfaced 2025/2026 first-semester dates only during this review.
