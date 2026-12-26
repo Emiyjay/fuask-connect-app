@@ -54,7 +54,7 @@ export default function RegisterScreen() {
     : ''
   const admissionTypeLabel = admissionType === 'UTME' ? 'UTME' : admissionType === 'DIRECT_ENTRY' ? 'Direct Entry' : 'Transfer'
   const currentYear = new Date().getFullYear()
-  const lastAdmissionYear = currentYear + 30
+  const lastAdmissionYear = currentYear
   const pickerOptions = pickerMode === 'admission'
     ? [
       { label: 'UTME', value: 'UTME', disabled: false },
@@ -152,7 +152,7 @@ export default function RegisterScreen() {
         <Ionicons name="chevron-down" size={19} color={colors.textMuted} />
       </TouchableOpacity>
       <TextInput style={styles.input} placeholder={admissionType === 'TRANSFER' ? 'Serial assigned by the Registry' : '4-digit matriculation serial (e.g. 0002)'} value={serialNumber} onChangeText={value => { setSerialNumber(value.replace(/[^0-9]/g, '').slice(0, 4)); setFeedback('') }} editable={!loading && admissionType !== 'TRANSFER'} keyboardType="number-pad" maxLength={4} />
-      <Text style={styles.serialHint}>{admissionType === 'TRANSFER' ? 'Transfer students receive a new FUASK matriculation number. Do not invent a serial; the official transfer format is awaiting confirmation.' : 'Enter only the four numeric serial digits. FUASK Connect adds the confirmed faculty, department, year and admission-category segments. Keep leading zeros (for example, 0002).'}</Text>
+      <Text style={styles.serialHint}>{admissionType === 'TRANSFER' ? 'Transfer students receive a new FUASK matriculation number. Do not invent a serial; the official transfer format is awaiting confirmation.' : 'Enter only the four numeric serial digits. FUASK Connect inserts only the faculty, department, year and admission-category segments confirmed for your selection. Keep leading zeros (for example, 0002).'}</Text>
       <TouchableOpacity style={styles.selectInput} onPress={() => setPickerMode('year')} disabled={loading}>
         <Text style={styles.selectValue}>Admission year: {enrollmentYear}</Text>
         <Ionicons name="chevron-down" size={19} color={colors.textMuted} />
