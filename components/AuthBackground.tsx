@@ -25,7 +25,9 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <Animated.Image source={SLIDES[index]} style={[styles.bgImage, { opacity }]} pointerEvents="none" />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Animated.Image source={SLIDES[index]} style={[styles.bgImage, { opacity }]} />
+      </View>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
