@@ -59,7 +59,7 @@ export default function ProfileScreen() {
         // silently skip — profile still works without the breadcrumb
       }
     })
-  }, [])
+  }, [router])
 
   function handleRowPress(row: (typeof SETTINGS_ROWS)[number]) {
     if (row.key === 'appearance') {
