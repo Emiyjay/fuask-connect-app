@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Image, Modal, TextInput, ScrollView, Linking } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import api from '../../config/api'
 import { useAppTheme } from '../../context/ThemeContext'
 import SafeRemoteImage from '../../components/SafeRemoteImage'
+import { authStorage } from '../../utils/authStorage'
 
 
 type Business = {
@@ -44,7 +44,7 @@ export default function MarketScreen() {
   const [imageUri, setImageUri] = useState<string | null>(null)
 
   const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) {
       router.replace('/login')
       return null
