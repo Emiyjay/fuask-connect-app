@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { useAppTheme } from '../context/ThemeContext'
-import { View, Animated, StyleSheet, ScrollView } from 'react-native'
+import { View, Animated, StyleSheet, ScrollView, useWindowDimensions } from 'react-native'
 
 const WATERMARK_OPACITY = 0.07
 
@@ -9,8 +9,10 @@ const SLIDES = [require('../assets/images/logo.png')]
 
 export default function AuthBackground({ children }: { children: ReactNode }) {
   const { colors } = useAppTheme()
+  const { width, height } = useWindowDimensions()
   const [index, setIndex] = useState(0)
   const opacity = useRef(new Animated.Value(WATERMARK_OPACITY)).current
+  const watermarkSize = Math.max(0, Math.min(width * 0.72, 260, height * 0.48))
 
   useEffect(() => {
     if (SLIDES.length <= 1) return
@@ -25,7 +27,22 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <Animated.Image source={SLIDES[index]} style={[styles.bgImage, { opacity }]} pointerEvents="none" />
+      <View pointerEvents="none" style={styles.backgroundLayer}>
+        <Animated.Image
+          source={SLIDES[index]}
+          resizeMode="contain"
+          style={[
+            styles.bgImage,
+            {
+              width: watermarkSize,
+              height: watermarkSize,
+              left: (width - watermarkSize) / 2,
+              top: (height - watermarkSize) / 2,
+              opacity,
+            },
+          ]}
+        />
+      </View>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -42,13 +59,9 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   root: { flex: 1, width: '100%', overflow: 'hidden' },
   scroll: { flex: 1, width: '100%' },
+  backgroundLayer: { ...StyleSheet.absoluteFillObject },
   bgImage: {
-    width: '100%',
-    height: '100%',
     position: 'absolute',
-    resizeMode: 'contain',
-    alignSelf: 'center',
-    top: 0,
   },
   content: {
     flexGrow: 1,
