@@ -249,3 +249,26 @@ Use this template for each screen or API module during the detailed audit:
 - Update the university-wide improvement register whenever a finding, decision, PR status or acceptance result changes.
 - Record unresolved institutional policy questions instead of inventing answers.
 - Do not merge or deploy without explicit release approval.
+
+
+---
+
+## Release status and next delivery gates — 26 December 2026
+
+The production programme is now being delivered incrementally from the current frontend/backend `main` baselines. The following Phase 1 surfaces have been merged: Campus Pulse, verified announcement infrastructure, timetable error states, Learning Hub session/error handling and the persistent in-app notification inbox. HOD timetable management and Dean-scoped actions are also present.
+
+The notification inbox is an in-app system, not a push-notification service. Its backend uses a MongoDB outbox and an API-process worker. It still requires authoritative cohort assignments, enqueue-failure reconciliation, queue monitoring and human device testing.
+
+Registration now supports only confirmed matriculation patterns. Transfer format remains intentionally unavailable until Registry confirmation. The current implementation validates syntax and admission category; it does not establish a student's legal identity. Registry-backed account claiming and controlled manual review remain a separate, approval-gated capability.
+
+The release process has a staging-only k6 baseline and a tester validation matrix. No load test has been run, so there are no approved throughput, latency or capacity claims. Health and readiness endpoints are deployed, but Render's configured health-check path has not been changed.
+
+The next architectural gates are: (1) authoritative academic cohort/curriculum data, (2) browser session and CSRF design, (3) notification recovery and observability, (4) audited messaging protocol/device-key lifecycle, and (5) a server-side super-admin role and scope model. Do not implement these by merging stale stacked branches or by trusting client-supplied role, faculty or department values.
+
+
+### Production deployment evidence — 26 December 2026
+
+- Render production service `fuask-connect-backend` is live on backend main `8b18a6dab4df3775d772adb66a9a446e1eeaff3e` (deployment `dep-dcnve815efls73e83e90`). This includes the notification, admission-format, OTP privacy, health-probe and HOD-scope runtime changes.
+- Vercel runtime deployment `dpl_wG4WDnG6szwMgfyD6uJLcfznUdp1` for frontend commit `5ea075a1fd02cc97af2b9ebd43fdfa5bfa5f7233` reached `READY`. The later frontend main commit `04aab17346edb6c18aba7470db98ff829dc0f821` contains documentation-only changes and its Vercel build was still `BUILDING` at this audit.
+- Smoke checks: production homepage and `/register` returned HTTP 200; unauthenticated `/notifications` redirected to login; `/health/live` and `/health/ready` returned HTTP 200; unauthenticated `/api/notifications` returned HTTP 401.
+- The Render health-check path has not been changed; the new readiness endpoint is available and verified, but Render service configuration still needs an explicit update and subsequent deployment check.
