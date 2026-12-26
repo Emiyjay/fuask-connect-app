@@ -264,3 +264,11 @@ Registration now supports only confirmed matriculation patterns. Transfer format
 The release process has a staging-only k6 baseline and a tester validation matrix. No load test has been run, so there are no approved throughput, latency or capacity claims. Health and readiness endpoints are deployed, but Render's configured health-check path has not been changed.
 
 The next architectural gates are: (1) authoritative academic cohort/curriculum data, (2) browser session and CSRF design, (3) notification recovery and observability, (4) audited messaging protocol/device-key lifecycle, and (5) a server-side super-admin role and scope model. Do not implement these by merging stale stacked branches or by trusting client-supplied role, faculty or department values.
+
+
+### Production deployment evidence — 26 December 2026
+
+- Render production service `fuask-connect-backend` is live on backend main `8b18a6dab4df3775d772adb66a9a446e1eeaff3e` (deployment `dep-dcnve815efls73e83e90`). This includes the notification, admission-format, OTP privacy, health-probe and HOD-scope runtime changes.
+- Vercel runtime deployment `dpl_wG4WDnG6szwMgfyD6uJLcfznUdp1` for frontend commit `5ea075a1fd02cc97af2b9ebd43fdfa5bfa5f7233` reached `READY`. The later frontend main commit `04aab17346edb6c18aba7470db98ff829dc0f821` contains documentation-only changes and its Vercel build was still `BUILDING` at this audit.
+- Smoke checks: production homepage and `/register` returned HTTP 200; unauthenticated `/notifications` redirected to login; `/health/live` and `/health/ready` returned HTTP 200; unauthenticated `/api/notifications` returned HTTP 401.
+- The Render health-check path has not been changed; the new readiness endpoint is available and verified, but Render service configuration still needs an explicit update and subsequent deployment check.
