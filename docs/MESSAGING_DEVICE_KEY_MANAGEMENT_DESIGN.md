@@ -207,3 +207,58 @@ Authorization rules:
 7. Who owns security review, incident response and key-directory transparency operations?
 
 **Implementation gate:** No custom cryptographic protocol, private-key server storage, silent trust-on-first-use promotion, or browser localStorage workaround. Resolve the open decisions and obtain independent protocol review first.
+
+
+## 14. Initial protocol candidate research (26 December 2026)
+
+This is a screening pass, not a security endorsement or final selection. Vendor documentation and repository statements are claims to verify, not independent assurance.
+
+### Candidate A — Signal's official libsignal
+
+- The official repository describes Rust implementations with Java, Swift and TypeScript interfaces and includes the Signal Protocol/Double Ratchet.
+- The repository explicitly says it is used by Signal clients and server; use outside Signal is unsupported and APIs/implementations may change without notice.
+- The older `signalapp/libsignal-protocol-javascript` repository is archived and explicitly unmaintained; do not select it for new work.
+- **Assessment:** technically relevant reference implementation, but unsupported external use and platform/build integration make it a high-risk default for this Expo application. Investigate only if Signal's licensing, distribution, platform bindings, API stability and support limitations are acceptable after legal and engineering review.
+
+References:
+- https://github.com/signalapp/libsignal
+- https://github.com/signalapp/libsignal-protocol-javascript
+
+### Candidate B — OpenE2EE Signal Protocol SDK
+
+- Its public documentation advertises a TypeScript implementation for Expo, React Native, browsers and Node, with device management, ratcheting, multi-device and safety-number features.
+- Its documentation states that the implementation is not affiliated with Signal Messenger and is not wire-compatible with Signal Messenger or libsignal. It implements its own versioned profile.
+- Its public assurance document states that it has **not** been audited by an independent firm; some engineering tests are private.
+- Its stated Expo support begins at SDK 55 and React Native 0.83.6. FUASK Connect currently uses Expo SDK 54, so the existing app is below the stated minimum. A migration to a supported Expo/RN baseline would need its own dependency, native build, Android/iOS, web and regression review.
+- The browser storage documentation says its IndexedDB key is co-located in the same origin; same-origin JavaScript can access both key and encrypted records. This is not protection against XSS or compromised same-origin application code.
+- **Assessment:** worth a controlled technical proof-of-concept only if the team accepts a non-Signal-compatible protocol profile, a platform upgrade, vendor/dependency risk and the absence of independent audit. Do not use its hosted relay by default; separately evaluate self-hosted transport, operational dependence and data processing.
+
+References:
+- https://github.com/open-e2ee/signal-protocol-js
+- https://github.com/open-e2ee/signal-protocol-js/blob/main/docs/ASSURANCE.md
+- https://github.com/open-e2ee/signal-protocol-js/blob/main/docs/SECURITY.md
+- https://github.com/open-e2ee/signal-protocol-js/blob/main/local/store/web/README.md
+
+### Candidate C — Matrix Rust crypto / WASM
+
+- The Matrix crypto WASM package exposes bindings to the Rust `matrix-sdk-crypto` state machine and is designed for JavaScript hosts. It is a no-network-I/O crypto component of a Matrix client implementation, not a generic drop-in replacement for the existing custom REST messaging backend.
+- The Matrix ecosystem's Vodozemac implementation has a published 2022 audit report covering Olm/Megolm cryptographic implementation and related key/session handling. That historical audit is useful evidence but does not certify current SDK bindings, current application integration, or FUASK Connect's threat model.
+- **Assessment:** relevant if FUASK Connect is willing to adopt Matrix's broader protocol and interoperability model or evaluate a Matrix-based messaging subsystem. Do not assume it can be inserted into the current backend without a protocol and data-model redesign.
+
+References:
+- https://github.com/matrix-org/matrix-sdk-crypto-wasm
+- https://matrix.org/media/Least%20Authority%20-%20Matrix%20vodozemac%20Final%20Audit%20Report.pdf
+
+### Screening conclusion
+
+No candidate is approved for production selection. The next step is a bounded proof-of-concept comparison with the same acceptance suite:
+
+1. Expo SDK 54 compatibility or a documented upgrade path with a tested native build.
+2. Browser storage behavior under XSS, same-origin compromise, CSP and browser storage eviction.
+3. Device identity, key-change detection, safety-number verification, multi-device enrollment and revocation.
+4. Recovery and legacy-message migration behavior.
+5. Offline delivery, duplicate/reordered messages, prekey exhaustion and session-state atomicity.
+6. Licensing, maintenance responsiveness, reproducible builds, dependency chain and independent security review.
+7. Self-hosted transport feasibility with the existing Express/MongoDB backend and no plaintext/key access by the relay.
+
+Do not select the candidate with the broadest feature list. Select only after threat-model fit, independent review, real platform tests and a migration plan are demonstrated.
