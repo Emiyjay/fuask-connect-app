@@ -41,6 +41,7 @@ export default function NotificationsScreen() {
   const { colors } = useAppTheme()
   const styles = createStyles(colors)
   const [items, setItems] = useState<NotificationItem[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
@@ -70,6 +71,16 @@ export default function NotificationsScreen() {
       })
       if (requestVersion !== requestVersionRef.current) return
       setItems(response.data?.data || [])
+      try {
+        const countResponse = await api.get('/notifications/unread-count', {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        if (requestVersion === requestVersionRef.current) {
+          setUnreadCount(Number(countResponse.data?.count) || 0)
+        }
+      } catch {
+        // Keep the inbox usable if the optional count request fails.
+      }
       const pagination = response.data?.pagination
       setHasMore(Boolean(pagination?.hasMore && pagination?.nextBefore && pagination?.nextBeforeId))
       setCursor(pagination?.hasMore && pagination?.nextBefore && pagination?.nextBeforeId
@@ -147,6 +158,7 @@ export default function NotificationsScreen() {
       setItems(current => current.map(entry => entry._id === item._id
         ? { ...entry, readAt: new Date().toISOString() }
         : entry))
+      setUnreadCount(current => Math.max(0, current - 1))
     } catch {
       setError('We could not update this notification. Please try again.')
     }
@@ -162,6 +174,7 @@ export default function NotificationsScreen() {
       })
       const now = new Date().toISOString()
       setItems(current => current.map(item => ({ ...item, readAt: item.readAt || now })))
+      setUnreadCount(0)
     } catch {
       setError('Could not mark all notifications as read. Please try again.')
     } finally {
@@ -176,8 +189,6 @@ export default function NotificationsScreen() {
     if (path === '/announcements') router.push('/home')
     else if (path === '/timetable') router.push('/timetable')
   }
-
-  const unreadCount = items.filter(item => !item.readAt).length
 
   return (
     <View style={styles.container}>
