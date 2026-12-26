@@ -9,7 +9,8 @@ import Logo from '../components/Logo'
 import AuthBackground from '../components/AuthBackground'
 import { FUASK_FACULTIES } from '../data/fuask-academic-catalogue'
 
-type PickerMode = 'year' | 'faculty' | 'department' | null
+type AdmissionType = 'UTME' | 'DIRECT_ENTRY' | 'TRANSFER'
+type PickerMode = 'year' | 'faculty' | 'department' | 'admission' | null
 
 function isValidEmailAddress(value: string): boolean {
   const email = value.trim()
@@ -30,6 +31,7 @@ export default function RegisterScreen() {
   const router = useRouter()
   const [displayName, setDisplayName] = useState('')
   const [serialNumber, setSerialNumber] = useState('')
+  const [admissionType, setAdmissionType] = useState<AdmissionType>('UTME')
   const [enrollmentYear, setEnrollmentYear] = useState(String(new Date().getFullYear()))
   const [facultyId, setFacultyId] = useState('')
   const [departmentName, setDepartmentName] = useState('')
@@ -43,12 +45,23 @@ export default function RegisterScreen() {
 
   const selectedFaculty = FUASK_FACULTIES.find(item => item.id === facultyId)
   const selectedDepartment = selectedFaculty?.departments.find(item => item.name === departmentName)
-  const generatedMatricNumber = selectedDepartment?.matricFacultyCode && selectedDepartment?.matricDepartmentCode && /^[0-9]{4}$/.test(serialNumber) && Number(serialNumber) > 0 && enrollmentYear
-    ? `FUAS/${selectedDepartment.matricFacultyCode}/${selectedDepartment.matricDepartmentCode}/${enrollmentYear.slice(-2)}/${serialNumber}`
+  const canGenerateSelectedFormat = !!selectedDepartment?.matricFacultyCode &&
+    !!selectedDepartment?.matricDepartmentCode &&
+    (admissionType !== 'DIRECT_ENTRY' || selectedDepartment.directEntryFormatConfirmed === true)
+  const generatedMatricNumber = admissionType !== 'TRANSFER' && canGenerateSelectedFormat &&
+    /^[0-9]{4}$/.test(serialNumber) && Number(serialNumber) > 0 && enrollmentYear
+    ? `FUAS/${selectedDepartment!.matricFacultyCode}/${selectedDepartment!.matricDepartmentCode}/${enrollmentYear.slice(-2)}${admissionType === 'DIRECT_ENTRY' ? '/DE' : ''}/${serialNumber}`
     : ''
+  const admissionTypeLabel = admissionType === 'UTME' ? 'UTME' : admissionType === 'DIRECT_ENTRY' ? 'Direct Entry' : 'Transfer'
   const currentYear = new Date().getFullYear()
   const lastAdmissionYear = currentYear + 30
-  const pickerOptions = pickerMode === 'year'
+  const pickerOptions = pickerMode === 'admission'
+    ? [
+      { label: 'UTME', value: 'UTME', disabled: false },
+      { label: 'Direct Entry', value: 'DIRECT_ENTRY', disabled: false },
+      { label: 'Transfer student', value: 'TRANSFER', disabled: false },
+    ]
+    : pickerMode === 'year'
     ? Array.from({ length: lastAdmissionYear - 2025 + 1 }, (_, index) => 2025 + index).map(year => ({ label: String(year), value: String(year), disabled: false }))
     : pickerMode === 'faculty'
       ? FUASK_FACULTIES.map(item => ({ label: item.name, value: item.id, disabled: false }))
@@ -60,8 +73,12 @@ export default function RegisterScreen() {
 
   async function handleRegister() {
     if (loading) return
-    if (!displayName.trim() || !serialNumber.trim() || !enrollmentYear || !facultyId || !departmentName || !email.trim() || !password) {
+    if (!displayName.trim() || !enrollmentYear || !facultyId || !departmentName || !email.trim() || !password) {
       setFeedback('Please complete all fields, including your faculty and department.')
+      return
+    }
+    if (admissionType === 'TRANSFER') {
+      setFeedback('FUASK issues a new matriculation number to transfer students. The Registry format for transfer admissions has not yet been confirmed, so registration is temporarily unavailable for this category. Please contact the Registry rather than guessing a serial number or format.')
       return
     }
     if (!isValidEmailAddress(email)) {
@@ -70,6 +87,10 @@ export default function RegisterScreen() {
     }
     if (!selectedDepartment?.matricFacultyCode || !selectedDepartment?.matricDepartmentCode) {
       setFeedback('The matriculation code for this programme has not yet been confirmed by the University. Please contact the Registry.')
+      return
+    }
+    if (admissionType === 'DIRECT_ENTRY' && !selectedDepartment.directEntryFormatConfirmed) {
+      setFeedback('The Direct Entry matriculation format for this department has not yet been confirmed by the University. Please contact the Registry.')
       return
     }
     if (!/^[0-9]{4}$/.test(serialNumber) || Number(serialNumber) === 0 || !generatedMatricNumber) {
@@ -89,6 +110,7 @@ export default function RegisterScreen() {
         enrollmentYear: Number(enrollmentYear),
         facultyCode: selectedDepartment.matricFacultyCode,
         deptCode: selectedDepartment.matricDepartmentCode,
+        admissionType,
         email: email.trim().toLowerCase(),
         password,
       })
@@ -105,6 +127,9 @@ export default function RegisterScreen() {
   function chooseOption(value: string) {
     if (pickerMode === 'year') {
       setEnrollmentYear(value)
+    } else if (pickerMode === 'admission') {
+      setAdmissionType(value as AdmissionType)
+      setSerialNumber('')
     } else if (pickerMode === 'faculty') {
       setFacultyId(value)
       setDepartmentName('')
@@ -122,8 +147,12 @@ export default function RegisterScreen() {
       <Text style={styles.subtitle}>Create an account to connect with other FUASK students, share ideas, and access the right information and materials.</Text>
       <Text style={styles.sectionLabel}>Kindly Fill In Your School Details</Text>
       <TextInput style={styles.input} placeholder="Full name" value={displayName} onChangeText={value => { setDisplayName(value); setFeedback('') }} editable={!loading} />
-      <TextInput style={styles.input} placeholder="4-digit matriculation serial (e.g. 0002)" value={serialNumber} onChangeText={value => { setSerialNumber(value.replace(/[^0-9]/g, '').slice(0, 4)); setFeedback('') }} editable={!loading} keyboardType="number-pad" maxLength={4} />
-      <Text style={styles.serialHint}>Enter only the four numeric digits at the end of your FUASK matriculation number. Do not enter the faculty code, department code, admission year or DE segment. Keep leading zeros (for example, 0002).</Text>
+      <TouchableOpacity style={styles.selectInput} onPress={() => setPickerMode('admission')} disabled={loading}>
+        <Text style={styles.selectValue}>Admission category: {admissionTypeLabel}</Text>
+        <Ionicons name="chevron-down" size={19} color={colors.textMuted} />
+      </TouchableOpacity>
+      <TextInput style={styles.input} placeholder={admissionType === 'TRANSFER' ? 'Serial assigned by the Registry' : '4-digit matriculation serial (e.g. 0002)'} value={serialNumber} onChangeText={value => { setSerialNumber(value.replace(/[^0-9]/g, '').slice(0, 4)); setFeedback('') }} editable={!loading && admissionType !== 'TRANSFER'} keyboardType="number-pad" maxLength={4} />
+      <Text style={styles.serialHint}>{admissionType === 'TRANSFER' ? 'Transfer students receive a new FUASK matriculation number. Do not invent a serial; the official transfer format is awaiting confirmation.' : 'Enter only the four numeric serial digits. FUASK Connect adds the confirmed faculty, department, year and admission-category segments. Keep leading zeros (for example, 0002).'}</Text>
       <TouchableOpacity style={styles.selectInput} onPress={() => setPickerMode('year')} disabled={loading}>
         <Text style={styles.selectValue}>Admission year: {enrollmentYear}</Text>
         <Ionicons name="chevron-down" size={19} color={colors.textMuted} />
@@ -138,7 +167,7 @@ export default function RegisterScreen() {
       </TouchableOpacity>
       <View style={styles.matricPreview}>
         <Text style={styles.catalogueHint}>YOUR GENERATED MATRIC NUMBER</Text>
-        <Text style={styles.matricPreviewValue}>{generatedMatricNumber || 'Select a confirmed department and enter the four-digit serial portion'}</Text>
+        <Text style={styles.matricPreviewValue}>{generatedMatricNumber || (admissionType === 'TRANSFER' ? 'Transfer matriculation format awaiting Registry confirmation' : admissionType === 'DIRECT_ENTRY' && selectedDepartment && !selectedDepartment.directEntryFormatConfirmed ? 'Direct Entry format not yet confirmed for this department' : 'Select a confirmed department and enter the four-digit serial portion')}</Text>
       </View>
       <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={value => { setEmail(value); setFeedback('') }} editable={!loading} autoCapitalize="none" keyboardType="email-address" />
       <View style={styles.passwordWrapper}>
@@ -175,7 +204,7 @@ export default function RegisterScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{pickerMode === 'year' ? 'Select admission year' : pickerMode === 'faculty' ? 'Select faculty' : 'Select department'}</Text>
+              <Text style={styles.modalTitle}>{pickerMode === 'year' ? 'Select admission year' : pickerMode === 'faculty' ? 'Select faculty' : pickerMode === 'admission' ? 'Select admission category' : 'Select department'}</Text>
               <TouchableOpacity onPress={() => setPickerMode(null)} accessibilityLabel="Close selection">
                 <Ionicons name="close" size={24} color={colors.text} />
               </TouchableOpacity>
