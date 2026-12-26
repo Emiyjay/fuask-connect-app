@@ -40,6 +40,7 @@ export default function LearnScreen() {
   const [groupsLoaded, setGroupsLoaded] = useState(false)
   const [groupsError, setGroupsError] = useState<string | null>(null)
   const [materialsError, setMaterialsError] = useState<string | null>(null)
+  const [materialsLoading, setMaterialsLoading] = useState(false)
 
   const [uploadVisible, setUploadVisible] = useState(false)
   const [pickedFile, setPickedFile] = useState<{ uri: string; name: string; mimeType?: string } | null>(null)
@@ -86,6 +87,7 @@ export default function LearnScreen() {
     const token = await getToken()
     if (!token) return
     if (tab === 'cohort' && !groupsLoaded) return
+    setMaterialsLoading(true)
     try {
       let response
       if (tab === 'mine') {
@@ -109,6 +111,8 @@ export default function LearnScreen() {
         return
       }
       setMaterialsError('We could not load learning materials. Check your connection and try again.')
+    } finally {
+      setMaterialsLoading(false)
     }
   }, [getToken, groupsLoaded, router])
 
@@ -257,7 +261,7 @@ export default function LearnScreen() {
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
-        ListEmptyComponent={materialsError || (activeTab === 'cohort' && (!groupsLoaded || groupsError)) ? null : <Text style={styles.emptyText}>Nothing here yet.</Text>}
+        ListEmptyComponent={materialsLoading ? <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} /> : materialsError || (activeTab === 'cohort' && (!groupsLoaded || groupsError)) ? null : <Text style={styles.emptyText}>Nothing here yet.</Text>}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Ionicons name="document-text-outline" size={24} color={colors.primary} style={styles.cardIcon} />
