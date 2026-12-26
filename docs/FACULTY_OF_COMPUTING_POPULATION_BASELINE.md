@@ -27,6 +27,7 @@ The supplied figures do not include a separate numerical breakdown by admission 
 - Before presenting the figures as official enrolment, reconcile them with an authorised Registry/student-record source, define the census date, deduplicate students across source lists, and document exclusions and late changes.
 - If FUASK Connect later displays live population statistics, derive them from authorised, deduplicated student records and show the reporting date and inclusion criteria. Do not hard-code this snapshot as a live dashboard metric.
 - Do not infer admission category from matriculation-number syntax alone.
+- These are population headcounts, not evidence of the highest serial number issued. Do not use a department's population as a serial-number ceiling unless the Registry confirms that serials are contiguous, unique within the relevant department/year/admission format, and have no gaps or reserved numbers.
 
 ## Source note
 
