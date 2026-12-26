@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Image, Modal, TextInput, ScrollView, Linking } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
@@ -31,6 +31,7 @@ export default function MarketScreen() {
   const router = useRouter()
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [modalVisible, setModalVisible] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -43,14 +44,14 @@ export default function MarketScreen() {
   const [contactWhatsapp, setContactWhatsapp] = useState('')
   const [imageUri, setImageUri] = useState<string | null>(null)
 
-  const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+  const getToken = useCallback(async () => {
+    const token = await authStorage.getToken()
     if (!token) {
       router.replace('/login')
       return null
     }
     return token
-  }
+  }, [router])
 
   const loadBusinesses = useCallback(async () => {
     const token = await getToken()
@@ -59,13 +60,16 @@ export default function MarketScreen() {
       const response = await api.get('/marketplace/businesses', {
         headers: { Authorization: 'Bearer ' + token }
       })
-      setBusinesses(response.data.data || [])
+      setBusinesses(Array.isArray(response.data.data) ? response.data.data : [])
+      setLoadError(null)
     } catch (err: any) {
-      if (err.response?.status !== 401) {
-        Alert.alert('Error', 'Could not load the marketplace.')
+      if (err.response?.status === 401) {
+        router.replace('/login')
+        return
       }
+      setLoadError('We could not load marketplace listings. Check your connection and try again.')
     }
-  }, [])
+  }, [getToken, router])
 
   useEffect(() => {
     loadBusinesses().finally(() => setLoading(false))
@@ -73,8 +77,11 @@ export default function MarketScreen() {
 
   async function onRefresh() {
     setRefreshing(true)
-    await loadBusinesses()
-    setRefreshing(false)
+    try {
+      await loadBusinesses()
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   async function pickImage() {
@@ -191,12 +198,20 @@ export default function MarketScreen() {
         </TouchableOpacity>
       </View>
 
+      {loadError ? (
+        <View style={styles.errorBanner} accessibilityRole="alert">
+          <Text style={styles.errorText}>{loadError}</Text>
+          <TouchableOpacity onPress={loadBusinesses} accessibilityRole="button">
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       <FlatList
         data={businesses}
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
-        ListEmptyComponent={<Text style={styles.emptyText}>No verified businesses listed yet. Be the first to submit one.</Text>}
+        ListEmptyComponent={loadError ? null : <Text style={styles.emptyText}>No verified businesses listed yet. Be the first to submit one.</Text>}
         renderItem={({ item }) => (
           <View style={[styles.card, item.isFeatured && styles.featuredCard]}>
             {(item.imageUrl || item.image) ? (
@@ -342,6 +357,9 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   addButtonText: { color: '#fff', fontWeight: '600', fontSize: 12 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 60, paddingHorizontal: 30 },
+  errorBanner: { marginHorizontal: 20, marginBottom: 10, padding: 12, borderRadius: 10, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  errorText: { flex: 1, color: colors.text, fontSize: 12, lineHeight: 18 },
+  retryText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
   card: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   featuredCard: { borderColor: colors.warning },
   cardImage: { width: 68, height: 68, borderRadius: 8, marginRight: 12 },
