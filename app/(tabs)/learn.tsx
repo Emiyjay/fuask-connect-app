@@ -37,6 +37,9 @@ export default function LearnScreen() {
   const [userId, setUserId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [groupsLoaded, setGroupsLoaded] = useState(false)
+  const [groupsError, setGroupsError] = useState<string | null>(null)
+  const [materialsError, setMaterialsError] = useState<string | null>(null)
 
   const [uploadVisible, setUploadVisible] = useState(false)
   const [pickedFile, setPickedFile] = useState<{ uri: string; name: string; mimeType?: string } | null>(null)
@@ -56,58 +59,75 @@ export default function LearnScreen() {
     return token
   }, [router])
 
-  const loadGroupsAndUser = useCallback(async () => {
+  const loadGroupsAndUser = useCallback(async (): Promise<GroupItem[]> => {
     const token = await getToken()
-    if (!token) return
-    const user = await authStorage.getUser<{ id?: string }>()
-    if (user) setUserId(user.id || null)
+    if (!token) return []
+    const user = await authStorage.getUser<{ id?: string; _id?: string }>()
+    if (user) setUserId(user.id || user._id || null)
     try {
       const res = await api.get('/groups/mine', { headers: { Authorization: `Bearer ${token}` } })
-      setGroups(res.data.data || [])
-    } catch {
-      // non-fatal — cohort tab just shows empty until this loads
+      const loadedGroups: GroupItem[] = Array.isArray(res.data.data) ? res.data.data : []
+      setGroups(loadedGroups)
+      setGroupsError(null)
+      setGroupsLoaded(true)
+      return loadedGroups
+    } catch (err: any) {
+      if (err.response?.status === 401) {
+        router.replace('/login')
+        return []
+      }
+      setGroupsError('We could not load your group information. Refresh to try again.')
+      setGroupsLoaded(true)
+      return []
     }
-  }, [getToken])
+  }, [getToken, router])
 
   const loadMaterials = useCallback(async (tab: Tab, groupList: GroupItem[]) => {
     const token = await getToken()
     if (!token) return
+    if (tab === 'cohort' && !groupsLoaded) return
     try {
+      let response
       if (tab === 'mine') {
-        const res = await api.get('/materials/mine', { headers: { Authorization: `Bearer ${token}` } })
-        setMaterials(res.data.data || [])
+        response = await api.get('/materials/mine', { headers: { Authorization: `Bearer ${token}` } })
       } else if (tab === 'general') {
-        const res = await api.get('/materials/general', { headers: { Authorization: `Bearer ${token}` } })
-        setMaterials(res.data.data || [])
+        response = await api.get('/materials/general', { headers: { Authorization: `Bearer ${token}` } })
       } else {
         const cohort = groupList.find((g) => g.type === 'cohort')
         if (!cohort) {
           setMaterials([])
+          setMaterialsError(null)
           return
         }
-        const res = await api.get(`/materials/group/${cohort.id}`, { headers: { Authorization: `Bearer ${token}` } })
-        setMaterials(res.data.data || [])
+        response = await api.get(`/materials/group/${cohort.id}`, { headers: { Authorization: `Bearer ${token}` } })
       }
+      setMaterials(Array.isArray(response.data.data) ? response.data.data : [])
+      setMaterialsError(null)
     } catch (err: any) {
-      if (err.response?.status !== 401) {
-        Alert.alert('Error', 'Could not load materials.')
+      if (err.response?.status === 401) {
+        router.replace('/login')
+        return
       }
+      setMaterialsError('We could not load learning materials. Check your connection and try again.')
     }
-  }, [getToken])
+  }, [getToken, groupsLoaded, router])
 
   useEffect(() => {
-    loadGroupsAndUser().then(() => setLoading(false))
+    loadGroupsAndUser().finally(() => setLoading(false))
   }, [loadGroupsAndUser])
 
   useEffect(() => {
     loadMaterials(activeTab, groups)
-  }, [activeTab, groups, loadMaterials])
+  }, [activeTab, groups, groupsLoaded, loadMaterials])
 
   async function onRefresh() {
     setRefreshing(true)
-    await loadGroupsAndUser()
-    await loadMaterials(activeTab, groups)
-    setRefreshing(false)
+    try {
+      const loadedGroups = await loadGroupsAndUser()
+      await loadMaterials(activeTab, loadedGroups)
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   async function pickFile() {
@@ -218,16 +238,26 @@ export default function LearnScreen() {
         </TouchableOpacity>
       </View>
 
-      {activeTab === 'cohort' && !cohortGroup && (
-        <Text style={styles.infoBanner}>Could not find your cohort group.</Text>
-      )}
+      {activeTab === 'cohort' && groupsError ? (
+        <Text style={styles.infoBanner}>{groupsError}</Text>
+      ) : activeTab === 'cohort' && groupsLoaded && !cohortGroup ? (
+        <Text style={styles.infoBanner}>No cohort is linked to your account yet. Contact your department if this is unexpected.</Text>
+      ) : null}
+      {materialsError ? (
+        <View style={styles.errorBanner} accessibilityRole="alert">
+          <Text style={styles.errorText}>{materialsError}</Text>
+          <TouchableOpacity onPress={onRefresh} accessibilityRole="button">
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       <FlatList
         data={materials}
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
-        ListEmptyComponent={<Text style={styles.emptyText}>Nothing here yet.</Text>}
+        ListEmptyComponent={materialsError || (activeTab === 'cohort' && (!groupsLoaded || groupsError)) ? null : <Text style={styles.emptyText}>Nothing here yet.</Text>}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Ionicons name="document-text-outline" size={24} color={colors.primary} style={styles.cardIcon} />
@@ -323,6 +353,9 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   infoBanner: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 60 },
+  errorBanner: { marginHorizontal: 20, marginBottom: 10, padding: 12, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  errorText: { flex: 1, color: colors.text, fontSize: 12, lineHeight: 18 },
+  retryText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
   card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   cardIcon: { marginRight: 12 },
   cardMain: { flex: 1 },
