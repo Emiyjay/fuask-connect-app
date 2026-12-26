@@ -71,6 +71,7 @@ export default function NotificationsScreen() {
       })
       if (requestVersion !== requestVersionRef.current) return
       setItems(response.data?.data || [])
+      setUnreadCount((response.data?.data || []).filter((item: NotificationItem) => !item.readAt).length)
       try {
         const countResponse = await api.get('/notifications/unread-count', {
           headers: { Authorization: `Bearer ${token}` }
