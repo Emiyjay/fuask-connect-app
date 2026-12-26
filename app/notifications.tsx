@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text,
   TouchableOpacity, View
@@ -49,12 +49,18 @@ export default function NotificationsScreen() {
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [paginationError, setPaginationError] = useState('')
+  const requestVersionRef = useRef(0)
+  const loadingMoreRef = useRef(false)
 
   const load = useCallback(async () => {
+    const requestVersion = ++requestVersionRef.current
+    loadingMoreRef.current = false
+    setLoadingMore(false)
     setError('')
     setPaginationError('')
     try {
       const token = await authStorage.getToken()
+      if (requestVersion !== requestVersionRef.current) return
       if (!token) {
         router.replace('/login')
         return
@@ -62,6 +68,7 @@ export default function NotificationsScreen() {
       const response = await api.get('/notifications?limit=50', {
         headers: { Authorization: `Bearer ${token}` }
       })
+      if (requestVersion !== requestVersionRef.current) return
       setItems(response.data?.data || [])
       const pagination = response.data?.pagination
       setHasMore(Boolean(pagination?.hasMore && pagination?.nextBefore && pagination?.nextBeforeId))
@@ -69,16 +76,21 @@ export default function NotificationsScreen() {
         ? { before: pagination.nextBefore, beforeId: pagination.nextBeforeId }
         : null)
     } catch (requestError: any) {
-      setError(requestError.response?.data?.error || 'Could not load your notifications. Check your connection and try again.')
+      if (requestVersion === requestVersionRef.current) {
+        setError(requestError.response?.data?.error || 'Could not load your notifications. Check your connection and try again.')
+      }
     }
   }, [router])
 
   const loadMore = useCallback(async () => {
-    if (!hasMore || !cursor || loadingMore) return
+    if (!hasMore || !cursor || loadingMoreRef.current || loadingMore) return
+    const requestVersion = requestVersionRef.current
+    loadingMoreRef.current = true
     setLoadingMore(true)
     setPaginationError('')
     try {
       const token = await authStorage.getToken()
+      if (requestVersion !== requestVersionRef.current) return
       if (!token) {
         router.replace('/login')
         return
@@ -87,6 +99,7 @@ export default function NotificationsScreen() {
         params: { limit: 50, before: cursor.before, beforeId: cursor.beforeId },
         headers: { Authorization: `Bearer ${token}` }
       })
+      if (requestVersion !== requestVersionRef.current) return
       const nextItems: NotificationItem[] = response.data?.data || []
       setItems(current => {
         const existing = new Set(current.map(item => item._id))
@@ -98,9 +111,14 @@ export default function NotificationsScreen() {
         ? { before: pagination.nextBefore, beforeId: pagination.nextBeforeId }
         : null)
     } catch (requestError: any) {
-      setPaginationError(requestError.response?.data?.error || 'Could not load more notifications. Please try again.')
+      if (requestVersion === requestVersionRef.current) {
+        setPaginationError(requestError.response?.data?.error || 'Could not load more notifications. Please try again.')
+      }
     } finally {
-      setLoadingMore(false)
+      if (requestVersion === requestVersionRef.current) {
+        loadingMoreRef.current = false
+        setLoadingMore(false)
+      }
     }
   }, [cursor, hasMore, loadingMore, router])
 
