@@ -143,13 +143,13 @@ export default function NotificationsScreen() {
           keyExtractor={item => item._id}
           contentContainerStyle={items.length ? styles.list : styles.emptyList}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await load() } finally { setRefreshing(false) } }} tintColor={colors.primary} />}
-          ListEmptyComponent={
+          ListEmptyComponent={error ? null : (
             <View style={styles.emptyCard}>
               <View style={styles.emptyIcon}><Ionicons name="notifications-off-outline" size={30} color={colors.primary} /></View>
               <Text style={styles.emptyTitle}>You&apos;re all caught up</Text>
               <Text style={styles.emptyText}>Important university updates and activity will appear here when they are available.</Text>
             </View>
-          }
+          )}
           renderItem={({ item }) => (
             <TouchableOpacity
               accessibilityRole="button"
