@@ -150,7 +150,9 @@ export default function NotificationsScreen() {
               <Text style={styles.emptyText}>Important university updates and activity will appear here when they are available.</Text>
             </View>
           )}
-          renderItem={({ item }) => (
+          renderItem={({ item }) => {
+            const canOpen = item.actionPath === '/announcements' || item.actionPath === '/timetable'
+            return (
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={`${item.title}. ${item.readAt ? 'Read' : 'Unread'}`}
@@ -168,10 +170,11 @@ export default function NotificationsScreen() {
               <Text style={styles.body} numberOfLines={4}>{item.body}</Text>
               <View style={styles.cardFooter}>
                 <Text style={styles.category}>{item.category.replace('-', ' ').toUpperCase()}</Text>
-                <Text style={styles.openText}>Open <Ionicons name="chevron-forward" size={12} color={colors.primary} /></Text>
+                <Text style={styles.openText}>{canOpen ? 'Open' : 'Mark read'} {canOpen ? <Ionicons name="chevron-forward" size={12} color={colors.primary} /> : null}</Text>
               </View>
             </TouchableOpacity>
-          )}
+            )
+          }}
         />
       )}
     </View>
