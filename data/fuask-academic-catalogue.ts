@@ -8,6 +8,7 @@ export type DepartmentOption = {
   name: string
   matricFacultyCode?: string
   matricDepartmentCode?: string
+  directEntryFormatConfirmed?: boolean
 }
 
 export const FUASK_FACULTIES: FacultyOption[] = [
@@ -17,7 +18,7 @@ export const FUASK_FACULTIES: FacultyOption[] = [
     departments: [
       { name: 'Artificial Intelligence' },
       { name: 'Computer Science', matricFacultyCode: 'CPC', matricDepartmentCode: 'CSC' },
-      { name: 'Cyber Security', matricFacultyCode: 'CPC', matricDepartmentCode: 'CSE' },
+      { name: 'Cyber Security', matricFacultyCode: 'CPC', matricDepartmentCode: 'CSE', directEntryFormatConfirmed: true },
       { name: 'Information Technology', matricFacultyCode: 'CPC', matricDepartmentCode: 'IT' },
       { name: 'Software Engineering', matricFacultyCode: 'CPC', matricDepartmentCode: 'SE' },
     ],
@@ -74,8 +75,8 @@ export const FUASK_FACULTIES: FacultyOption[] = [
     id: 'allied-health',
     name: 'Faculty of Allied Health Sciences',
     departments: [
-      { name: 'Community Health Science' },
-      { name: 'Doctor of Physiotherapy' },
+      { name: 'Community Health Science', matricFacultyCode: 'AHS', matricDepartmentCode: 'CHS' },
+      { name: 'Doctor of Physiotherapy', matricFacultyCode: 'AHS', matricDepartmentCode: 'DT' },
       { name: 'Health Information Management', matricFacultyCode: 'AHS', matricDepartmentCode: 'HIM' },
       { name: 'Medical Laboratory Science', matricFacultyCode: 'AHS', matricDepartmentCode: 'BMLS' },
       { name: 'Nursing Science', matricFacultyCode: 'AHS', matricDepartmentCode: 'NS' },
