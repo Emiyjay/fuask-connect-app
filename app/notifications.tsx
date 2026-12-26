@@ -45,33 +45,80 @@ export default function NotificationsScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [markingAll, setMarkingAll] = useState(false)
+  const [cursor, setCursor] = useState<{ before: string; beforeId: string } | null>(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [paginationError, setPaginationError] = useState('')
 
   const load = useCallback(async () => {
     setError('')
-    const token = await authStorage.getToken()
-    if (!token) {
-      router.replace('/login')
-      return
-    }
+    setPaginationError('')
     try {
+      const token = await authStorage.getToken()
+      if (!token) {
+        router.replace('/login')
+        return
+      }
       const response = await api.get('/notifications?limit=50', {
         headers: { Authorization: `Bearer ${token}` }
       })
       setItems(response.data?.data || [])
+      const pagination = response.data?.pagination
+      setHasMore(Boolean(pagination?.hasMore && pagination?.nextBefore && pagination?.nextBeforeId))
+      setCursor(pagination?.hasMore && pagination?.nextBefore && pagination?.nextBeforeId
+        ? { before: pagination.nextBefore, beforeId: pagination.nextBeforeId }
+        : null)
     } catch (requestError: any) {
       setError(requestError.response?.data?.error || 'Could not load your notifications. Check your connection and try again.')
     }
   }, [router])
 
+  const loadMore = useCallback(async () => {
+    if (!hasMore || !cursor || loadingMore) return
+    setLoadingMore(true)
+    setPaginationError('')
+    try {
+      const token = await authStorage.getToken()
+      if (!token) {
+        router.replace('/login')
+        return
+      }
+      const response = await api.get('/notifications', {
+        params: { limit: 50, before: cursor.before, beforeId: cursor.beforeId },
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      const nextItems: NotificationItem[] = response.data?.data || []
+      setItems(current => {
+        const existing = new Set(current.map(item => item._id))
+        return [...current, ...nextItems.filter(item => !existing.has(item._id))]
+      })
+      const pagination = response.data?.pagination
+      setHasMore(Boolean(pagination?.hasMore && pagination?.nextBefore && pagination?.nextBeforeId))
+      setCursor(pagination?.hasMore && pagination?.nextBefore && pagination?.nextBeforeId
+        ? { before: pagination.nextBefore, beforeId: pagination.nextBeforeId }
+        : null)
+    } catch (requestError: any) {
+      setPaginationError(requestError.response?.data?.error || 'Could not load more notifications. Please try again.')
+    } finally {
+      setLoadingMore(false)
+    }
+  }, [cursor, hasMore, loadingMore, router])
+
   useEffect(() => {
-    load().finally(() => setLoading(false))
+    let active = true
+    const initialLoad = async () => {
+      await load()
+      if (active) setLoading(false)
+    }
+    initialLoad()
+    return () => { active = false }
   }, [load])
 
   async function markRead(item: NotificationItem) {
     if (item.readAt) return
-    const token = await authStorage.getToken()
-    if (!token) return
     try {
+      const token = await authStorage.getToken()
+      if (!token) { router.replace('/login'); return }
       await api.patch(`/notifications/${item._id}/read`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -84,10 +131,10 @@ export default function NotificationsScreen() {
   }
 
   async function markAllRead() {
-    const token = await authStorage.getToken()
-    if (!token) return
     setMarkingAll(true)
     try {
+      const token = await authStorage.getToken()
+      if (!token) { router.replace('/login'); return }
       await api.patch('/notifications/read-all', {}, {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -143,6 +190,14 @@ export default function NotificationsScreen() {
           keyExtractor={item => item._id}
           contentContainerStyle={items.length ? styles.list : styles.emptyList}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await load() } finally { setRefreshing(false) } }} tintColor={colors.primary} />}
+          ListFooterComponent={hasMore ? (
+            <View style={styles.paginationFooter}>
+              {paginationError ? <Text style={styles.paginationError}>{paginationError}</Text> : null}
+              <TouchableOpacity accessibilityRole="button" disabled={loadingMore} onPress={loadMore} style={[styles.loadMoreButton, loadingMore && styles.disabled]}>
+                {loadingMore ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.markAllText}>Load more notifications</Text>}
+              </TouchableOpacity>
+            </View>
+          ) : paginationError ? <Text style={styles.paginationError}>{paginationError}</Text> : null}
           ListEmptyComponent={error ? null : (
             <View style={styles.emptyCard}>
               <View style={styles.emptyIcon}><Ionicons name="notifications-off-outline" size={30} color={colors.primary} /></View>
@@ -192,6 +247,9 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     disabled: { opacity: 0.45 },
     list: { paddingHorizontal: 16, paddingBottom: 36 },
     emptyList: { flexGrow: 1, justifyContent: 'center', padding: 22 },
+    paginationFooter: { alignItems: 'center', paddingVertical: 18, gap: 8 },
+    loadMoreButton: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 18, paddingVertical: 11, minWidth: 180, alignItems: 'center' },
+    paginationError: { color: colors.danger, fontSize: 12, textAlign: 'center', marginBottom: 8 },
     card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 15, marginBottom: 11 },
     unreadCard: { borderColor: colors.primary, backgroundColor: colors.surfaceAlt },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
