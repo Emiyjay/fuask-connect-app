@@ -1,0 +1,35 @@
+name: Expo Compatibility
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  expo-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify Expo-managed dependency versions
+        run: npx expo install --check
+
+      - name: Check Expo SDK and package compatibility
+        run: npx expo-doctor
+
+      - name: Validate static web export
+        run: npx expo export --platform web
