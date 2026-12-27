@@ -31,6 +31,33 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Simulate non-breaking audit remediation
+        shell: bash
+        run: |
+          cp package-lock.json package-lock.before.json
+          npm audit fix --package-lock-only || true
+          cp package-lock.json package-lock.after.json
+          node <<'NODE'
+          const before = require('./package-lock.before.json')
+          const after = require('./package-lock.after.json')
+          const names = new Set([
+            'axios', 'cross-spawn', 'shell-quote', '@xmldom/xmldom', 'node-forge',
+            'expo', 'expo-router', 'react-native-worklets', 'postcss', 'query-string',
+            'semver', 'tar', 'undici', 'ws', 'follow-redirects', 'image-size',
+            'nanoid', 'source-map-js', 'js-yaml', 'brace-expansion', 'glob',
+            'minimatch', 'compression', 'terser', 'uuid'
+          ])
+          const rows = []
+          for (const [path, entry] of Object.entries(after.packages || {})) {
+            const name = path.split('node_modules/').pop()
+            if (!names.has(name)) continue
+            const previous = before.packages?.[path]?.version
+            if (previous !== entry.version) rows.push({ name, path, before: previous || null, after: entry.version })
+          }
+          console.log('NON-BREAKING LOCKFILE CHANGES:', JSON.stringify(rows, null, 2))
+          console.log('LOCKFILE CHANGE COUNT:', rows.length)
+          NODE
+          npm ci
       - name: Run full dependency audit
         run: |
           npm audit --json > npm-audit.json || true
@@ -39,11 +66,13 @@ jobs:
         run: |
           npm audit --omit=dev --json > npm-audit-production.json || true
           node -e "const a=require('./npm-audit-production.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{name:x.name,title:x.title,url:x.url,range:x.range})}))},null,2))"
-      - name: Upload complete audit reports
+      - name: Upload audit and remediation reports
         uses: actions/upload-artifact@v4
         with:
           name: fuask-connect-npm-audit
           path: |
             npm-audit.json
             npm-audit-production.json
+            package-lock.before.json
+            package-lock.after.json
           retention-days: 14
