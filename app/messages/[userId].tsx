@@ -32,11 +32,11 @@ export default function ConversationScreen() {
   const [reportContent, setReportContent] = useState('')
   const [reporting, setReporting] = useState(false)
 
-  const getToken = async () => {
+  const getToken = useCallback(async () => {
     const token = await SecureStore.getItemAsync('token')
     if (!token) { router.replace('/login'); return null }
     return token
-  }
+  }, [router])
 
   const loadThread = useCallback(async () => {
     const token = await getToken(); if (!token || !userId) return
@@ -65,7 +65,7 @@ export default function ConversationScreen() {
         decryptionFailed: !plainText
       }
     }))
-  }, [userId, myId])
+  }, [userId, myId, getToken])
 
   useEffect(() => {
     SecureStore.getItemAsync('user').then(raw => {
