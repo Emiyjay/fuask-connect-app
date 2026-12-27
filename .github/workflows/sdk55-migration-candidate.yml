@@ -1,0 +1,68 @@
+name: Generate SDK 55 Migration Candidate
+
+on:
+  push:
+    branches:
+      - modernisation/sdk55-dependency-migration
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sdk55-migration-candidate
+  cancel-in-progress: false
+
+jobs:
+  migrate-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: modernisation/sdk55-dependency-migration
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Install current locked dependencies
+        run: npm ci
+
+      - name: Upgrade Expo to SDK 55
+        run: npm install expo@~55.0.0
+
+      - name: Align Expo-managed dependencies
+        run: npx expo install --fix
+
+      - name: Reinstall from generated lockfile
+        run: npm ci
+
+      - name: Verify Expo dependency versions
+        run: npx expo install --check
+
+      - name: Run Expo Doctor
+        run: npx expo-doctor
+
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Validate static web export
+        run: npx expo export --platform web
+
+      - name: Commit generated SDK 55 dependency files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency changes were generated."
+            exit 1
+          fi
+          git commit -m "chore: generate Expo SDK 55 dependency baseline"
+          git push origin HEAD:modernisation/sdk55-dependency-migration
