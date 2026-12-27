@@ -33,6 +33,20 @@ For each SDK checkpoint:
 7. Build an Android development client and test on a physical Android device. Verify auth/session persistence, OTP, navigation, file picking/upload, notifications, deep links and offline/error states.
 8. Compare bundle/build output and run dependency/security audits. Record unresolved advisories rather than hiding them with overrides.
 
+## SDK 55 checkpoint — first migration step
+
+SDK 55 targets React Native 0.83 and React 19.2.0. The SDK 55 package release also changes Expo SDK package versioning: Expo SDK packages use major version 55 for their compatible SDK 55 release. Do not simply retain SDK 54 package versions or bulk-replace version strings; use the SDK 55 compatibility resolver and inspect its complete lockfile diff.
+
+- SDK 55 runs only on React Native's New Architecture. This repository already declares `newArchEnabled: true`; verify the resolved native build actually uses it and test all native modules.
+- SDK 55 supports Node.js `^20.19.4`, `^22.13.0`, `^24.3.0` and `^25.0.0`. CI is pinned to Node 22.13.0 for a reproducible supported baseline.
+- Check the SDK 55 deprecations and breaking changes against the actual source tree before applying dependency changes.
+- Do not assume Expo Go is an adequate production acceptance environment. Use a development build for native-module verification.
+
+References:
+- https://expo.dev/changelog/sdk-55
+- https://docs.expo.dev/versions/v55.0.0/
+- https://docs.expo.dev/guides/new-architecture/
+
 ## SDK 58-specific review
 
 - React Native 0.87/0.88 makes the Strict TypeScript API the default. Search for deep imports from `react-native/Libraries/*`, deprecated `InteractionManager`, removed Touchable root exports, removed Modal `animated` prop and removed StatusBar props. Resolve these before treating the SDK 58 checkpoint as complete.
