@@ -99,6 +99,7 @@ export default function ClubsScreen() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
       data={[]}
+      renderItem={() => null}
       ListHeaderComponent={
         <>
           <Text style={styles.title}>Clubs & Societies</Text>
