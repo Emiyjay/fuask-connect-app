@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
+import { Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
@@ -29,7 +29,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
         setRole(user?.role || '')
       })
     }
-  }, [visible])
+  }, [slideAnim, visible])
 
   async function handleLogout() {
     const token = await authStorage.getToken()
