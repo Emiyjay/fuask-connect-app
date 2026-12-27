@@ -231,8 +231,8 @@ export default function NotificationsScreen() {
                 {loadingMore ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.markAllText}>Load more notifications</Text>}
               </TouchableOpacity>
             </View>
-          ) : paginationError ? <Text style={styles.paginationError}>{paginationError}</Text> : null}
-          ListEmptyComponent={error ? null : (
+          ) : paginationError ? <Text style={styles.paginationError}>{paginationError}</Text> : undefined}
+          ListEmptyComponent={error ? undefined : (
             <View style={styles.emptyCard}>
               <View style={styles.emptyIcon}><Ionicons name="notifications-off-outline" size={30} color={colors.primary} /></View>
               <Text style={styles.emptyTitle}>You&apos;re all caught up</Text>

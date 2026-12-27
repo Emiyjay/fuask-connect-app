@@ -59,7 +59,7 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   root: { flex: 1, width: '100%', overflow: 'hidden' },
   scroll: { flex: 1, width: '100%' },
-  backgroundLayer: { ...StyleSheet.absoluteFillObject },
+  backgroundLayer: { ...StyleSheet.absoluteFill },
   bgImage: {
     position: 'absolute',
   },

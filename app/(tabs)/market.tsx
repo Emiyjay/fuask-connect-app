@@ -211,7 +211,7 @@ export default function MarketScreen() {
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
-        ListEmptyComponent={loadError ? null : <Text style={styles.emptyText}>No verified businesses listed yet. Be the first to submit one.</Text>}
+        ListEmptyComponent={loadError ? undefined : <Text style={styles.emptyText}>No verified businesses listed yet. Be the first to submit one.</Text>}
         renderItem={({ item }) => (
           <View style={[styles.card, item.isFeatured && styles.featuredCard]}>
             {(item.imageUrl || item.image) ? (

@@ -261,7 +261,7 @@ export default function LearnScreen() {
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
-        ListEmptyComponent={materialsLoading ? <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} /> : materialsError || (activeTab === 'cohort' && (!groupsLoaded || groupsError)) ? null : <Text style={styles.emptyText}>Nothing here yet.</Text>}
+        ListEmptyComponent={materialsLoading ? <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} /> : materialsError || (activeTab === 'cohort' && (!groupsLoaded || groupsError)) ? undefined : <Text style={styles.emptyText}>Nothing here yet.</Text>}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Ionicons name="document-text-outline" size={24} color={colors.primary} style={styles.cardIcon} />
