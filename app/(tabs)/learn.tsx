@@ -19,7 +19,7 @@ type Material = {
   fileType?: string | null
   isPrivate: boolean
   scope?: 'general' | 'cohort'
-  uploaderId: string
+  isOwner: boolean
   createdAt: string
 }
 
@@ -34,7 +34,6 @@ export default function LearnScreen() {
   const [activeTab, setActiveTab] = useState<Tab>('general')
   const [materials, setMaterials] = useState<Material[]>([])
   const [groups, setGroups] = useState<GroupItem[]>([])
-  const [userId, setUserId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [groupsLoaded, setGroupsLoaded] = useState(false)
@@ -63,8 +62,6 @@ export default function LearnScreen() {
   const loadGroupsAndUser = useCallback(async (): Promise<GroupItem[]> => {
     const token = await getToken()
     if (!token) return []
-    const user = await authStorage.getUser<{ id?: string; _id?: string }>()
-    if (user) setUserId(user.id || user._id || null)
     try {
       const res = await api.get('/groups/mine', { headers: { Authorization: `Bearer ${token}` } })
       const loadedGroups: GroupItem[] = Array.isArray(res.data.data) ? res.data.data : []
@@ -272,7 +269,7 @@ export default function LearnScreen() {
             <TouchableOpacity onPress={() => Linking.openURL(item.fileUrl)} style={styles.iconButton}>
               <Ionicons name="download-outline" size={20} color={colors.primary} />
             </TouchableOpacity>
-            {item.uploaderId === userId && (
+            {item.isOwner && (
               <TouchableOpacity onPress={() => handleDelete(item._id)} style={styles.iconButton}>
                 <Ionicons name="trash-outline" size={20} color={colors.danger} />
               </TouchableOpacity>
