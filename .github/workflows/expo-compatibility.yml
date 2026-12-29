@@ -41,7 +41,7 @@ jobs:
 
           assert.equal(app.android.package, 'com.emiyjay.fuaskconnect', 'Android application ID must remain stable');
           assert.equal(app.android.versionCode, 1, 'Initial Android versionCode must be 1');
-          assert.match(eas.cli.version, /^>=\\s*24\\./, 'EAS CLI minimum version must be configured');
+          assert.equal(eas.cli.version, '>= 24.12.1', 'EAS CLI minimum version must be configured');
           assert.equal(eas.cli.appVersionSource, 'remote', 'Remote app versioning must be enabled');
           assert.equal(pkg.dependencies['expo-dev-client'], '~58.0.23', 'Expo development client must be installed');
 
