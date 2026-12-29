@@ -86,7 +86,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     try {
       await Storage.setItemAsync(STORAGE_KEY, value)
     } catch (error) {
-      console.warn('Could not save appearance preference:', error)
+      console.warn('Could not save appearance preference.')
     }
   }, [])
 
