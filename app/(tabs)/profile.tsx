@@ -103,12 +103,16 @@ export default function ProfileScreen() {
         Alert.alert('Session expired', 'Sign in again before deleting your account.')
         return
       }
-      await api.delete('/auth/account', {
+      const response = await api.delete('/auth/account', {
         data: { password: deletePassword, confirmation: 'DELETE' },
         headers: { Authorization: `Bearer ${token}` },
       })
+      const cleanupPending = Number(response.data?.uploadedAssetCleanupPending || 0)
       await authStorage.clearSession()
       setDeleteModalVisible(false)
+      if (cleanupPending > 0) {
+        Alert.alert('Account deleted', 'Your account data was deleted, but some uploaded files require administrator cleanup.')
+      }
       router.replace('/login')
     } catch (error: any) {
       Alert.alert('Deletion unsuccessful', error.response?.data?.error || 'Your account could not be deleted. Contact support before retrying.')
