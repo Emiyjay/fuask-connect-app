@@ -22,7 +22,7 @@ expo-env.d.ts
 .metro-health-check*
 
 # debug
-npm-debug.*
+npm-debug.* 
 yarn-debug.*
 yarn-error.*
 
@@ -30,8 +30,10 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# Environment files: keep only the documented, secret-free template
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
