@@ -1,7 +1,7 @@
 import { useAppTheme } from '../context/ThemeContext'
 import { useState } from 'react'
 import { Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, View } from 'react-native'
-import { useRouter, useLocalSearchParams } from 'expo-router'
+import { useRouter } from 'expo-router'
 import api from '../config/api'
 import { authStorage } from '../utils/authStorage'
 import Logo from '../components/Logo'
