@@ -115,7 +115,7 @@ export default function RegisterScreen() {
         password,
       })
       setFeedback('Account created. Taking you to email verification…')
-      router.push({ pathname: '/verify', params: { email: email.trim().toLowerCase() } })
+      router.push('/verify')
     } catch (error: any) {
       const message = error.response?.data?.error || 'Something went wrong. Check your connection.'
       setFeedback(message)
@@ -193,7 +193,7 @@ export default function RegisterScreen() {
       <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={loading}>
         {loading ? <><ActivityIndicator color="#fff" /><Text style={styles.buttonText}> Creating account…</Text></> : <Text style={styles.buttonText}>Sign Up</Text>}
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => router.push({ pathname: '/verify', params: { email: email.trim().toLowerCase() } })} style={styles.resendEntry} disabled={loading}>
+      <TouchableOpacity onPress={() => router.push('/verify')} style={styles.resendEntry} disabled={loading}>
         <Text style={styles.resendEntryText}>Already registered but didn&apos;t get a code? Resend OTP</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={() => router.replace('/login')} style={styles.backRow} disabled={loading}>
