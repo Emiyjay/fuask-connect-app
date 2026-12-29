@@ -9,8 +9,20 @@ let webUserCache: string | null = null
 
 async function getItem(key: string) {
   if (Platform.OS === 'web') {
-    if (key === USER_KEY) return webUserCache
-    return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(key)
+    if (key === USER_KEY) {
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(USER_KEY)
+      return webUserCache
+    }
+    if (typeof sessionStorage === 'undefined') return null
+    const current = sessionStorage.getItem(key)
+    if (current) return current
+    // Migrate older releases away from persistent localStorage token storage.
+    const legacy = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null
+    if (legacy) {
+      sessionStorage.setItem(key, legacy)
+      localStorage.removeItem(key)
+    }
+    return legacy
   }
   return SecureStore.getItemAsync(key)
 }
@@ -22,6 +34,7 @@ async function setItem(key: string, value: string) {
       return
     }
     if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, value)
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(key)
     return
   }
   await SecureStore.setItemAsync(key, value)
@@ -34,6 +47,7 @@ async function removeItem(key: string) {
       return
     }
     if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key)
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(key)
     return
   }
   await SecureStore.deleteItemAsync(key)
