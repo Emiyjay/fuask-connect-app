@@ -2,7 +2,7 @@ name: Expo Compatibility
 
 on:
   pull_request:
-    branches: [main, modernisation/expo-sdk55]
+    branches: [main, modernisation/expo-sdk55, build/android-eas-configuration]
   push:
     branches: [main, modernisation/expo-sdk55, build/android-eas-configuration]
 
