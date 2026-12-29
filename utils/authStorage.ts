@@ -4,14 +4,24 @@ import * as SecureStore from 'expo-secure-store'
 const TOKEN_KEY = 'token'
 const USER_KEY = 'user'
 
+// On web, keep profile PII in memory only. A reload restores it from /auth/me.
+let webUserCache: string | null = null
+
 async function getItem(key: string) {
-  if (Platform.OS === 'web') return localStorage.getItem(key)
+  if (Platform.OS === 'web') {
+    if (key === USER_KEY) return webUserCache
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(key)
+  }
   return SecureStore.getItemAsync(key)
 }
 
 async function setItem(key: string, value: string) {
   if (Platform.OS === 'web') {
-    localStorage.setItem(key, value)
+    if (key === USER_KEY) {
+      webUserCache = value
+      return
+    }
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, value)
     return
   }
   await SecureStore.setItemAsync(key, value)
@@ -19,7 +29,11 @@ async function setItem(key: string, value: string) {
 
 async function removeItem(key: string) {
   if (Platform.OS === 'web') {
-    localStorage.removeItem(key)
+    if (key === USER_KEY) {
+      webUserCache = null
+      return
+    }
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key)
     return
   }
   await SecureStore.deleteItemAsync(key)
