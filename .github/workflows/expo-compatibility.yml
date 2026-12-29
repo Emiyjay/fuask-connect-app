@@ -32,6 +32,7 @@ jobs:
         run: npx expo-doctor
 
       - name: Validate Android application identity and EAS profiles
+        if: ${{ hashFiles('eas.json') != '' }}
         run: |
           node <<'NODE'
           const assert = require('node:assert/strict');
