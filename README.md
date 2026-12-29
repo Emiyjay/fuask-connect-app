@@ -48,3 +48,16 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+
+## Environment configuration
+
+Copy `.env.example` to `.env` for local development and set only public client configuration there.
+
+**Important:** Expo variables prefixed with `EXPO_PUBLIC_` are embedded in the client bundle and are visible to anyone who can inspect the application. Use this prefix only for public values such as the API base URL. Never place API secrets, database credentials, OAuth client secrets, signing keys, or service-role keys in this repository's client environment.
+
+Local `.env` files are ignored by Git. Keep the tracked `.env.example` free of real credentials.
+
+## Secret-history warning
+
+If any credential was ever committed to this repository, deleting it from the current source does not remove it from Git history. **Rotate every previously committed secret immediately**, revoke the old credential, and review provider access logs. Treat a history scan as detection, not as a substitute for rotation.
