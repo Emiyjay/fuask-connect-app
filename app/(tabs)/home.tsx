@@ -296,11 +296,11 @@ export default function HomeScreen() {
     authStorage.getToken().then((token) => {
       if (token) {
         ensureKeysRegistered(token).catch((error) => {
-          console.warn('Key registration failed:', error)
+          console.warn('Key registration failed', { errorName: error instanceof Error ? error.name : 'UnknownError' })
         })
       }
     }).catch((error) => {
-      console.warn('Could not check session:', error)
+      console.warn('Could not check session', { errorName: error instanceof Error ? error.name : 'UnknownError' })
     })
 
     loadHome(scope)
