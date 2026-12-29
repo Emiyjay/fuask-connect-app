@@ -2,9 +2,9 @@ name: Expo Compatibility
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, modernisation/expo-sdk55]
   push:
-    branches: [main]
+    branches: [main, modernisation/expo-sdk55, build/android-eas-configuration]
 
 permissions:
   contents: read
@@ -30,6 +30,15 @@ jobs:
 
       - name: Check Expo SDK and package compatibility
         run: npx expo-doctor
+
+      - name: Validate EAS development profile
+        run: npx --yes eas-cli@28.5.0 config --platform android --profile development --json
+
+      - name: Validate EAS preview profile
+        run: npx --yes eas-cli@28.5.0 config --platform android --profile preview --json
+
+      - name: Validate EAS production profile
+        run: npx --yes eas-cli@28.5.0 config --platform android --profile production --json
 
       - name: Validate static web export
         run: npx expo export --platform web
