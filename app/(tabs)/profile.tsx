@@ -182,7 +182,7 @@ export default function ProfileScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Delete your account?</Text>
-            <Text style={styles.modalBody}>This permanently removes your account, messages, posts, listings, uploads, notifications and associated records. This action cannot be undone.</Text>
+            <Text style={styles.modalBody}>This permanently removes your account, messages, posts, listings, personal uploads, notifications and associated records. This action cannot be undone.</Text>
             <TextInput
               style={styles.modalInput}
               value={deletePassword}
