@@ -8,7 +8,7 @@ on:
       - 'package-lock.json'
       - '.github/workflows/dependency-audit.yml'
   pull_request:
-    branches: [main, modernisation/expo-sdk55]
+    branches: [main, modernisation/expo-sdk55, build/android-eas-configuration]
     paths:
       - 'package.json'
       - 'package-lock.json'
