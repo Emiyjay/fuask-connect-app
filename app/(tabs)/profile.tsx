@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native'
+import { View, Text, TextInput, Modal, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
@@ -35,6 +35,10 @@ export default function ProfileScreen() {
   const styles = createStyles(colors)
   const [user, setUser] = useState<UserData | null>(null)
   const [academicChain, setAcademicChain] = useState<GroupItem[]>([])
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deletePhrase, setDeletePhrase] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     authStorage.getUser<UserData>().then((storedUser) => {
@@ -84,6 +88,34 @@ export default function ProfileScreen() {
     } finally {
       await authStorage.clearSession()
       router.replace('/login')
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!deletePassword || deletePhrase.trim().toUpperCase() !== 'DELETE') {
+      Alert.alert('Confirmation required', 'Enter your password and type DELETE to confirm.')
+      return
+    }
+    setDeleting(true)
+    try {
+      const token = await authStorage.getToken()
+      if (!token) {
+        Alert.alert('Session expired', 'Sign in again before deleting your account.')
+        return
+      }
+      await api.delete('/auth/account', {
+        data: { password: deletePassword, confirmation: 'DELETE' },
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      await authStorage.clearSession()
+      setDeleteModalVisible(false)
+      router.replace('/login')
+    } catch (error: any) {
+      Alert.alert('Deletion unsuccessful', error.response?.data?.error || 'Your account could not be deleted. Contact support before retrying.')
+    } finally {
+      setDeleting(false)
+      setDeletePassword('')
+      setDeletePhrase('')
     }
   }
 
@@ -137,6 +169,42 @@ export default function ProfileScreen() {
         <Ionicons name="log-out-outline" size={20} color={colors.danger} style={styles.settingsIcon} />
         <Text style={styles.logoutText}>Log Out</Text>
       </TouchableOpacity>
+      <TouchableOpacity style={styles.deleteRow} onPress={() => setDeleteModalVisible(true)}>
+        <Ionicons name="trash-outline" size={20} color={colors.danger} style={styles.settingsIcon} />
+        <Text style={styles.deleteText}>Delete Account</Text>
+      </TouchableOpacity>
+
+      <Modal visible={deleteModalVisible} transparent animationType="fade" onRequestClose={() => setDeleteModalVisible(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Delete your account?</Text>
+            <Text style={styles.modalBody}>This permanently removes your account, messages, posts, listings, uploads, notifications and associated records. This action cannot be undone.</Text>
+            <TextInput
+              style={styles.modalInput}
+              value={deletePassword}
+              onChangeText={setDeletePassword}
+              placeholder="Confirm your password"
+              secureTextEntry
+              editable={!deleting}
+              autoComplete="current-password"
+            />
+            <TextInput
+              style={styles.modalInput}
+              value={deletePhrase}
+              onChangeText={setDeletePhrase}
+              placeholder="Type DELETE to confirm"
+              autoCapitalize="characters"
+              editable={!deleting}
+            />
+            <TouchableOpacity style={styles.modalButton} onPress={handleDeleteAccount} disabled={deleting}>
+              {deleting ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalButtonText}>Permanently Delete Account</Text>}
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cancelButton} onPress={() => setDeleteModalVisible(false)} disabled={deleting}>
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   )
 }
@@ -165,6 +233,17 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   settingsLabel: { fontSize: 15, color: colors.text },
   settingsHint: { fontSize: 11, color: colors.textMuted, marginTop: 3 },
   logoutRow: { flexDirection: 'row', alignItems: 'center', width: '100%', backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 16 },
-  logoutText: { fontSize: 15, color: colors.danger, fontWeight: '600' }
+  logoutText: { fontSize: 15, color: colors.danger, fontWeight: '600' },
+  deleteRow: { flexDirection: 'row', alignItems: 'center', width: '100%', backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.danger, padding: 16, marginTop: 12 },
+  deleteText: { fontSize: 15, color: colors.danger, fontWeight: '600' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 },
+  modalCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: colors.border },
+  modalTitle: { fontSize: 19, fontWeight: '700', color: colors.text, marginBottom: 10 },
+  modalBody: { fontSize: 13, lineHeight: 19, color: colors.textMuted, marginBottom: 16 },
+  modalInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 9, padding: 12, color: colors.text, marginBottom: 10 },
+  modalButton: { backgroundColor: colors.danger, padding: 14, borderRadius: 9, alignItems: 'center', marginTop: 4 },
+  modalButtonText: { color: '#fff', fontWeight: '700' },
+  cancelButton: { padding: 12, alignItems: 'center', marginTop: 4 },
+  cancelButtonText: { color: colors.text, fontWeight: '600' }
   })
 }
