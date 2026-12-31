@@ -6,7 +6,6 @@ import api from '../config/api'
 
 const SECRET_KEY_STORE = 'e2e_secret_key'
 const PUBLIC_KEY_STORE = 'e2e_public_key'
-const publicKeyCache = new Map<string, string>()
 
 type KeyPair = { secretKey: string; publicKey: string }
 
@@ -63,9 +62,8 @@ export async function ensureKeysRegistered(token: string) {
 }
 
 export async function getTheirPublicKey(userId: string, token: string) {
-  const cached = publicKeyCache.get(userId)
-  if (cached) return cached
-
+  // Do not cache public keys indefinitely: users may rotate or replace their
+  // messaging key, and stale keys would make new messages undecryptable.
   const res = await api.get(`/messages/public-key/${encodeURIComponent(userId)}`, {
     headers: { Authorization: `Bearer ${token}` }
   })
@@ -78,7 +76,6 @@ export async function getTheirPublicKey(userId: string, token: string) {
     return null
   }
 
-  publicKeyCache.set(userId, key)
   return key
 }
 
