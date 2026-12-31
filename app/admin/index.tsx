@@ -2,7 +2,7 @@ import { useAppTheme } from '../../context/ThemeContext'
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, TextInput } from 'react-native'
 import { useRouter } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 
@@ -41,18 +41,10 @@ export default function AdminDashboard() {
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
-    const raw = await SecureStore.getItemAsync('user')
-    const token = await SecureStore.getItemAsync('token')
+    const parsed = await authStorage.getUser<User>()
+    const token = await authStorage.getToken()
 
-    if (!token || !raw) {
-      router.replace('/login')
-      return
-    }
-
-    let parsed: User
-    try {
-      parsed = JSON.parse(raw)
-    } catch {
+    if (!token || !parsed) {
       router.replace('/login')
       return
     }
@@ -106,7 +98,7 @@ export default function AdminDashboard() {
   }
 
   async function decideBusiness(id: string, decision: 'approved' | 'rejected') {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) return
     try {
       await api.patch('/marketplace/businesses/' + id + '/verify', {
@@ -128,7 +120,7 @@ export default function AdminDashboard() {
       return
     }
 
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) return
 
     setPublishing(true)

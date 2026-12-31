@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Modal, TextInput } from 'react-native'
 import { useRouter } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 import { ensureKeysRegistered } from '../../utils/e2e'
@@ -24,7 +24,7 @@ export default function ConversationsListScreen() {
   const [searching, setSearching] = useState(false)
 
   const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) { router.replace('/login'); return null }
     return token
   }

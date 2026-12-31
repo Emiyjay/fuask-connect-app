@@ -1,7 +1,7 @@
 import 'react-native-get-random-values'
 import nacl from 'tweetnacl'
 import { encodeBase64, decodeBase64, encodeUTF8, decodeUTF8 } from 'tweetnacl-util'
-import * as SecureStore from 'expo-secure-store'
+import { getItemAsync, setItemAsync } from './storage'
 import api from '../config/api'
 
 const SECRET_KEY_STORE = 'e2e_secret_key'
@@ -9,13 +9,13 @@ const PUBLIC_KEY_STORE = 'e2e_public_key'
 const publicKeyCache: Record<string, string> = {}
 
 export async function getOrCreateKeyPair() {
-  const secretKey = await SecureStore.getItemAsync(SECRET_KEY_STORE)
-  const publicKey = await SecureStore.getItemAsync(PUBLIC_KEY_STORE)
+  const secretKey = await getItemAsync(SECRET_KEY_STORE)
+  const publicKey = await getItemAsync(PUBLIC_KEY_STORE)
   if (secretKey && publicKey) return { secretKey, publicKey }
   const pair = nacl.box.keyPair()
   const next = { secretKey: encodeBase64(pair.secretKey), publicKey: encodeBase64(pair.publicKey) }
-  await SecureStore.setItemAsync(SECRET_KEY_STORE, next.secretKey)
-  await SecureStore.setItemAsync(PUBLIC_KEY_STORE, next.publicKey)
+  await setItemAsync(SECRET_KEY_STORE, next.secretKey)
+  await setItemAsync(PUBLIC_KEY_STORE, next.publicKey)
   return next
 }
 

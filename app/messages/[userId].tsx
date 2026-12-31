@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Alert, RefreshControl, Modal } from 'react-native'
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 import { ensureKeysRegistered, getOrCreateKeyPair, getTheirPublicKey, encryptForBoth, decryptMessage } from '../../utils/e2e'
@@ -33,7 +33,7 @@ export default function ConversationScreen() {
   const [reporting, setReporting] = useState(false)
 
   const getToken = async () => {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) { router.replace('/login'); return null }
     return token
   }
@@ -68,8 +68,8 @@ export default function ConversationScreen() {
   }, [userId, myId])
 
   useEffect(() => {
-    SecureStore.getItemAsync('user').then(raw => {
-      if (raw) { const parsed = JSON.parse(raw); setMyId(parsed?.id || parsed?._id || null) }
+    authStorage.getUser<{ id?: string; _id?: string }>().then(parsed => {
+      if (parsed) setMyId(parsed.id || parsed._id || null)
     })
   }, [])
 
