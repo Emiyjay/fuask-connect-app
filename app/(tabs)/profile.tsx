@@ -140,6 +140,7 @@ export default function ProfileScreen() {
     }
   }
 
+  const isStudent = user?.role?.toLowerCase() === 'student'
   const initials = user?.displayName
     ? user.displayName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()
     : '—'
@@ -147,7 +148,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.pageHeader}>
-        <Text style={styles.eyebrow}>STUDENT ACCOUNT</Text>
+        <Text style={styles.eyebrow}>{isStudent ? 'STUDENT ACCOUNT' : 'ACCOUNT PROFILE'}</Text>
         <Text style={styles.pageTitle}>My profile</Text>
         <Text style={styles.pageSubtitle}>Your identity, academic information and campus services.</Text>
       </View>
@@ -189,7 +190,7 @@ export default function ProfileScreen() {
 
       <View style={styles.sectionHeader}>
         <View>
-          <Text style={styles.sectionTitle}>Private student information</Text>
+          <Text style={styles.sectionTitle}>{isStudent ? 'Private student information' : 'Private contact information'}</Text>
           <Text style={styles.sectionSubtitle}>Hidden by default on this screen.</Text>
         </View>
         <TouchableOpacity
@@ -203,6 +204,7 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
       <View style={styles.privateCard}>
+{isStudent ? (
         <View style={styles.privateRow}>
           <View style={styles.privateIcon}><Ionicons name="id-card-outline" size={19} color={colors.primary} /></View>
           <View style={styles.privateText}>
@@ -211,6 +213,7 @@ export default function ProfileScreen() {
           </View>
         </View>
         <View style={styles.privateDivider} />
+        ) : null}
         <View style={styles.privateRow}>
           <View style={styles.privateIcon}><Ionicons name="mail-outline" size={19} color={colors.primary} /></View>
           <View style={styles.privateText}>
@@ -241,34 +244,38 @@ export default function ProfileScreen() {
         </View>
       )}
 
-      <View style={styles.sectionHeader}>
-        <View>
-          <Text style={styles.sectionTitle}>Institution services</Text>
-          <Text style={styles.sectionSubtitle}>University services available through your account.</Text>
-        </View>
-      </View>
-      <View style={styles.servicesGrid}>
-        {INSTITUTION_SERVICES.map((service) => (
-          <TouchableOpacity
-            key={service.key}
-            accessibilityRole="button"
-            style={styles.serviceCard}
-            onPress={() => handleServicePress(service)}
-          >
-            <View style={styles.serviceIcon}>
-              <Ionicons name={service.icon as any} size={21} color={colors.primary} />
+      {isStudent ? (
+        <>
+          <View style={styles.sectionHeader}>
+            <View>
+              <Text style={styles.sectionTitle}>Institution services</Text>
+              <Text style={styles.sectionSubtitle}>University services available through your account.</Text>
             </View>
-            <View style={styles.serviceText}>
-              <Text style={styles.serviceTitle}>{service.title}</Text>
-              <Text style={styles.serviceDescription}>{service.description}</Text>
-              <Text style={[styles.serviceStatus, service.connected ? styles.connectedStatus : styles.pendingStatus]}>
-                {service.connected ? 'Available' : 'Institution integration required'}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={17} color={colors.iconMuted} />
-          </TouchableOpacity>
-        ))}
-      </View>
+          </View>
+          <View style={styles.servicesGrid}>
+            {INSTITUTION_SERVICES.map((service) => (
+              <TouchableOpacity
+                key={service.key}
+                accessibilityRole="button"
+                style={styles.serviceCard}
+                onPress={() => handleServicePress(service)}
+              >
+                <View style={styles.serviceIcon}>
+                  <Ionicons name={service.icon as any} size={21} color={colors.primary} />
+                </View>
+                <View style={styles.serviceText}>
+                  <Text style={styles.serviceTitle}>{service.title}</Text>
+                  <Text style={styles.serviceDescription}>{service.description}</Text>
+                  <Text style={[styles.serviceStatus, service.connected ? styles.connectedStatus : styles.pendingStatus]}>
+                    {service.connected ? 'Available' : 'Institution integration required'}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={17} color={colors.iconMuted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </>
+      ) : null}
 
       <View style={styles.sectionHeader}>
         <View>
