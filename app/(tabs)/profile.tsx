@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native'
+import { View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native'
+import * as ImagePicker from 'expo-image-picker'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
@@ -11,6 +12,7 @@ const HIERARCHY_ORDER = ['school', 'faculty', 'department', 'cohort']
 type UserData = {
   id: string
   displayName: string
+  profileImageUrl: string | null
   email: string | null
   phoneNumber: string | null
   matricNumber: string | null
@@ -69,6 +71,7 @@ export default function ProfileScreen() {
   const [academicChain, setAcademicChain] = useState<GroupItem[]>([])
   const [showSensitive, setShowSensitive] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [photoUploading, setPhotoUploading] = useState(false)
 
   const loadProfile = useCallback(async () => {
     const token = await authStorage.getToken()
@@ -117,6 +120,49 @@ export default function ProfileScreen() {
     }
   }
 
+  async function handlePhotoEdit() {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+      if (!permission.granted) {
+        Alert.alert('Photo permission required', 'Allow photo-library access to choose and crop your profile picture.')
+        return
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.85,
+      })
+      if (result.canceled || !result.assets?.[0]) return
+
+      const token = await authStorage.getToken()
+      if (!token) {
+        router.replace('/login')
+        return
+      }
+      const asset = result.assets[0]
+      const formData = new FormData()
+      formData.append('avatar', {
+        uri: asset.uri,
+        name: asset.fileName || 'profile-photo.jpg',
+        type: asset.mimeType || 'image/jpeg',
+      } as any)
+
+      setPhotoUploading(true)
+      const response = await api.patch('/auth/profile-photo', formData, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const profileImageUrl = response.data?.data?.profileImageUrl
+      if (typeof profileImageUrl === 'string' && profileImageUrl) {
+        setUser((current) => current ? { ...current, profileImageUrl } : current)
+      }
+    } catch (error: any) {
+      Alert.alert('Photo update failed', error?.response?.data?.error || 'Your profile photo could not be updated. Please try again.')
+    } finally {
+      setPhotoUploading(false)
+    }
+  }
+
   function handleServicePress(service: typeof INSTITUTION_SERVICES[number]) {
     if (service.key === 'timetable') {
       router.push('/timetable')
@@ -155,8 +201,23 @@ export default function ProfileScreen() {
 
       <View style={styles.identityCard}>
         <View style={styles.identityTop}>
-          <View style={styles.avatarCircle}>
-            <Text style={styles.avatarText}>{initials}</Text>
+          <View style={styles.avatarWrap}>
+            <View style={styles.avatarCircle}>
+              {user?.profileImageUrl ? (
+                <Image source={{ uri: user.profileImageUrl }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarText}>{initials}</Text>
+              )}
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Choose and crop profile photo"
+              disabled={photoUploading}
+              style={styles.avatarEditButton}
+              onPress={handlePhotoEdit}
+            >
+              {photoUploading ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="camera-outline" size={15} color="#fff" />}
+            </TouchableOpacity>
           </View>
           <View style={styles.identityHeading}>
             <Text style={styles.name}>{user?.displayName || (loading ? 'Loading profile…' : 'Profile unavailable')}</Text>
@@ -321,7 +382,10 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     pageSubtitle: { fontSize: 13, color: colors.textMuted, marginTop: 5, lineHeight: 19 },
     identityCard: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 18, marginBottom: 22 },
     identityTop: { flexDirection: 'row', alignItems: 'center' },
-    avatarCircle: { width: 68, height: 68, borderRadius: 34, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
+    avatarWrap: { width: 68, height: 68, marginRight: 14 },
+    avatarCircle: { width: 68, height: 68, borderRadius: 34, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    avatarImage: { width: 68, height: 68, borderRadius: 34 },
+    avatarEditButton: { position: 'absolute', right: -2, bottom: -2, width: 25, height: 25, borderRadius: 13, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: '#fff', fontSize: 23, fontWeight: '800' },
     identityHeading: { flex: 1 },
     name: { fontSize: 19, fontWeight: '800', color: colors.text },
