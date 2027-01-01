@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import * as DocumentPicker from 'expo-document-picker'
 import { decodeBase64, encodeBase64 } from 'tweetnacl-util'
+import { File, Paths } from 'expo-file-system'
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio'
 import api from '../../config/api'
 import { ensureKeysRegistered, getOrCreateKeyPair, getTheirPublicKey, encryptForBoth, decryptMessage, encryptBytesForBoth, decryptBytes } from '../../utils/e2e'
@@ -70,6 +71,9 @@ export default function ConversationScreen() {
     const raw: Message[] = res.data.data || []
     const hydrated = await Promise.all(raw.map(async message => {
       const mine = message.senderId.toString() === myId
+      if (message.kind === 'attachment' && message.mediaKind === 'file') {
+        return { ...message, plainText: message.fileName || 'Attachment' }
+      }
       if (message.kind === 'attachment' && message.attachmentId) {
         try {
           const mediaRes = await api.get(`/messages/attachments/${message.attachmentId}`, { headers: { Authorization: `Bearer ${token}` } })
@@ -241,6 +245,32 @@ export default function ConversationScreen() {
     }
   }
 
+
+  async function openFileAttachment(message: DisplayMessage) {
+    if (!message.attachmentId || Platform.OS === 'web') {
+      Alert.alert('Open attachment', 'File preview is currently available in the mobile app.')
+      return
+    }
+    const token = await getToken()
+    if (!token) return
+    try {
+      const response = await api.get(`/messages/attachments/${message.attachmentId}`, { headers: { Authorization: `Bearer ${token}` } })
+      const media = response.data.data
+      const mine = message.senderId.toString() === myId
+      const pair = await getOrCreateKeyPair(myId!, token)
+      const peerKey = await getTheirPublicKey(userId, token)
+      if (!peerKey) throw new Error('The sender key is unavailable.')
+      const bytes = decryptBytes(media.ciphertext, media.nonce, mine ? pair.publicKey : peerKey, pair.secretKey)
+      if (!bytes) throw new Error('The file could not be decrypted on this device.')
+      const safeName = String(media.fileName || 'attachment').replace(/[^A-Za-z0-9._ -]/g, '_')
+      const file = new File(Paths.cache, `${Date.now()}-${safeName}`)
+      await file.write(bytes)
+      await file.preview({ title: safeName, mimeType: media.mimeType })
+    } catch (error: any) {
+      Alert.alert('Could not open attachment', error?.response?.data?.error || error?.message || 'Please try again.')
+    }
+  }
+
   async function handleVoiceNote() {
     if (mediaSending || sending) return
     if (!recorderState.isRecording) {
@@ -318,7 +348,7 @@ export default function ConversationScreen() {
         </TouchableOpacity>
       ) }} />
       <View style={styles.securityBar} accessibilityRole="text" accessibilityLiveRegion="polite" accessibilityLabel={secureReady ? "End-to-end encrypted messaging is active" : "Secure messaging is unavailable"}><Ionicons name={secureReady ? 'lock-closed' : 'lock-open-outline'} size={14} color={secureReady ? colors.primary : '#a66b00'} /><Text style={[styles.securityText, !secureReady && styles.securityWarning]}>{secureReady ? 'End-to-end encrypted' : 'Secure messaging unavailable'}</Text></View>
-      <FlatList ref={listRef} data={messages} accessibilityLabel="Conversation messages" keyExtractor={m => m._id} contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await loadThread() } finally { setRefreshing(false) } }} colors={[colors.primary]} />} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })} ListEmptyComponent={<Text style={styles.emptyText}>{secureReady ? 'No messages yet. Say hello.' : 'The recipient needs to enable secure messaging before you can chat.'}</Text>} renderItem={({ item }) => { const mine = item.senderId.toString() === myId; const time = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]} accessible accessibilityRole="text" accessibilityLabel={(mine ? "You" : (name || "Contact")) + " sent: " + item.plainText + ". " + time}>{item.gifUrl ? <Image source={{ uri: item.gifUrl }} style={styles.attachmentImage} resizeMode="cover" /> : item.imageDataUri ? <Image source={{ uri: item.imageDataUri }} style={styles.attachmentImage} resizeMode="cover" /> : item.audioDataUri ? <VoiceNotePlayer uri={item.audioDataUri} colors={colors} /> : item.kind === 'attachment' ? <View style={styles.attachmentRow}><Ionicons name={item.mediaKind === 'voice' ? 'mic-outline' : 'document-outline'} size={22} color={mine ? '#fff' : colors.primary} /><View style={styles.attachmentText}><Text style={[styles.bubbleText, mine && styles.bubbleTextMine]} numberOfLines={2}>{item.plainText}</Text><Text style={[styles.attachmentMeta, mine && styles.timeMine]}>{item.fileSize ? `${(item.fileSize / 1024 / 1024).toFixed(2)} MB` : 'Encrypted attachment'}</Text></View></View> : <Text style={[styles.bubbleText, mine && styles.bubbleTextMine, item.decryptionFailed && styles.decryptWarning]}>{item.plainText}</Text>}<View style={styles.bubbleFooter}><Text style={[styles.time, mine && styles.timeMine]}>{time}</Text>{!mine && <TouchableOpacity onPress={() => openReport(item)} accessibilityRole="button" accessibilityLabel="Report this message"><Ionicons name="flag-outline" size={14} color={colors.textMuted} /></TouchableOpacity>}</View></View> }} />
+      <FlatList ref={listRef} data={messages} accessibilityLabel="Conversation messages" keyExtractor={m => m._id} contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await loadThread() } finally { setRefreshing(false) } }} colors={[colors.primary]} />} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })} ListEmptyComponent={<Text style={styles.emptyText}>{secureReady ? 'No messages yet. Say hello.' : 'The recipient needs to enable secure messaging before you can chat.'}</Text>} renderItem={({ item }) => { const mine = item.senderId.toString() === myId; const time = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]} accessible accessibilityRole="text" accessibilityLabel={(mine ? "You" : (name || "Contact")) + " sent: " + item.plainText + ". " + time}>{item.gifUrl ? <Image source={{ uri: item.gifUrl }} style={styles.attachmentImage} resizeMode="cover" /> : item.imageDataUri ? <Image source={{ uri: item.imageDataUri }} style={styles.attachmentImage} resizeMode="cover" /> : item.audioDataUri ? <VoiceNotePlayer uri={item.audioDataUri} colors={colors} /> : item.kind === 'attachment' ? <TouchableOpacity onPress={() => void openFileAttachment(item)} style={styles.attachmentRow} accessibilityRole="button" accessibilityLabel={`Open encrypted file ${item.plainText}`}><Ionicons name="document-outline" size={22} color={mine ? '#fff' : colors.primary} /><View style={styles.attachmentText}><Text style={[styles.bubbleText, mine && styles.bubbleTextMine]} numberOfLines={2}>{item.plainText}</Text><Text style={[styles.attachmentMeta, mine && styles.timeMine]}>{item.fileSize ? `${(item.fileSize / 1024 / 1024).toFixed(2)} MB · Tap to open` : 'Encrypted attachment'}</Text></View></TouchableOpacity> : <Text style={[styles.bubbleText, mine && styles.bubbleTextMine, item.decryptionFailed && styles.decryptWarning]}>{item.plainText}</Text>}<View style={styles.bubbleFooter}><Text style={[styles.time, mine && styles.timeMine]}>{time}</Text>{!mine && <TouchableOpacity onPress={() => openReport(item)} accessibilityRole="button" accessibilityLabel="Report this message"><Ionicons name="flag-outline" size={14} color={colors.textMuted} /></TouchableOpacity>}</View></View> }} />
       {stickersOpen && <View style={styles.stickerTray}>{['👍','❤️','😂','🎉','🔥','👏','🙏','💯','😍','🤝','🥳','💡'].map(sticker => <TouchableOpacity key={sticker} onPress={() => handleSend(sticker)} style={styles.stickerChoice}><Text style={styles.stickerEmoji}>{sticker}</Text></TouchableOpacity>)}</View>}<View style={styles.inputRow}><TouchableOpacity onPress={openAttachmentMenu} disabled={!secureReady || mediaSending} style={styles.attachButton} accessibilityRole="button" accessibilityLabel="Attach photo or document"><Ionicons name="add" size={24} color={secureReady ? colors.primary : colors.textMuted} /></TouchableOpacity><TouchableOpacity onPress={() => setStickersOpen(value => !value)} disabled={!secureReady} style={styles.attachButton} accessibilityRole="button" accessibilityLabel="Open stickers"><Ionicons name="happy-outline" size={21} color={secureReady ? colors.primary : colors.textMuted} /></TouchableOpacity><TouchableOpacity onPress={() => setGifOpen(true)} disabled={!secureReady} style={styles.gifButton} accessibilityRole="button" accessibilityLabel="Search GIFs"><Text style={styles.gifButtonText}>GIF</Text></TouchableOpacity><TextInput style={styles.input} placeholder={secureReady ? 'Message…' : 'Secure messaging unavailable'} placeholderTextColor="#888" value={text} onChangeText={setText} multiline editable={secureReady && !sending} maxLength={2000} accessibilityLabel="Message" accessibilityHint="Type your message. It will be end-to-end encrypted before sending." returnKeyType="default" /><TouchableOpacity onPress={handleVoiceNote} disabled={!secureReady || sending || mediaSending} style={styles.attachButton} accessibilityRole="button" accessibilityLabel={recorderState.isRecording ? 'Stop and send voice note' : 'Record voice note'}><Ionicons name={recorderState.isRecording ? 'stop-circle' : 'mic-outline'} size={22} color={recorderState.isRecording ? '#c0392b' : colors.primary} /></TouchableOpacity><TouchableOpacity onPress={handleSend} disabled={!secureReady || sending || mediaSending || !text.trim()} style={[styles.sendButton, (!secureReady || !text.trim()) && styles.sendDisabled]} accessibilityRole="button" accessibilityLabel="Send encrypted message" accessibilityHint="Sends the typed message securely" accessibilityState={{ disabled: !secureReady || sending || !text.trim() }}>{sending || mediaSending ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="send" size={18} color="#fff" />}</TouchableOpacity></View>
       <Modal visible={actionsOpen} transparent animationType="fade" onRequestClose={() => setActionsOpen(false)}>
         <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={() => setActionsOpen(false)}>
