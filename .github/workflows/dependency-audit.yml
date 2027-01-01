@@ -39,6 +39,22 @@ jobs:
         run: |
           npm audit --omit=dev --json > npm-audit-production.json || true
           node -e "const a=require('./npm-audit-production.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{name:x.name,title:x.title,url:x.url,range:x.range})}))},null,2))"
+      - name: Fail on remaining vulnerabilities
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs')
+          for (const file of ['npm-audit.json', 'npm-audit-production.json']) {
+            const report = JSON.parse(fs.readFileSync(file, 'utf8'))
+            const counts = report.metadata?.vulnerabilities || {}
+            const total = Number(counts.total || 0)
+            if (total > 0) {
+              console.error(`${file}: ${total} vulnerabilities remain`)
+              console.error(JSON.stringify(counts))
+              process.exitCode = 1
+            }
+          }
+          if (!process.exitCode) console.log('Dependency audits passed: zero vulnerabilities in full and production trees.')
+          NODE
       - name: Upload audit reports
         uses: actions/upload-artifact@v4
         with:
