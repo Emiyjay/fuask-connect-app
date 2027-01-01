@@ -147,3 +147,39 @@ export function decryptMessage(ciphertextB64: string, nonceB64: string, theirPub
     return null
   }
 }
+
+export function encryptBytesForBoth(bytes: Uint8Array, theirPublicKeyB64: string, myPublicKeyB64: string, mySecretKeyB64: string) {
+  const theirPublicKey = decodeBase64(theirPublicKeyB64)
+  const myPublicKey = decodeBase64(myPublicKeyB64)
+  const mySecretKey = decodeBase64(mySecretKeyB64)
+  if (theirPublicKey.length !== nacl.box.publicKeyLength ||
+      myPublicKey.length !== nacl.box.publicKeyLength ||
+      mySecretKey.length !== nacl.box.secretKeyLength ||
+      !(bytes instanceof Uint8Array) || bytes.length < 1) {
+    throw new Error('Invalid encryption input')
+  }
+  const nonce = nacl.randomBytes(nacl.box.nonceLength)
+  const senderNonce = nacl.randomBytes(nacl.box.nonceLength)
+  return {
+    ciphertext: encodeBase64(nacl.box(bytes, nonce, theirPublicKey, mySecretKey)),
+    nonce: encodeBase64(nonce),
+    senderCiphertext: encodeBase64(nacl.box(bytes, senderNonce, myPublicKey, mySecretKey)),
+    senderNonce: encodeBase64(senderNonce)
+  }
+}
+
+export function decryptBytes(ciphertextB64: string, nonceB64: string, theirPublicKeyB64: string, mySecretKeyB64: string): Uint8Array | null {
+  try {
+    const ciphertext = decodeBase64(ciphertextB64)
+    const nonce = decodeBase64(nonceB64)
+    const theirPublicKey = decodeBase64(theirPublicKeyB64)
+    const mySecretKey = decodeBase64(mySecretKeyB64)
+    if (nonce.length !== nacl.box.nonceLength ||
+        theirPublicKey.length !== nacl.box.publicKeyLength ||
+        mySecretKey.length !== nacl.box.secretKeyLength ||
+        ciphertext.length < nacl.box.overheadLength) return null
+    return nacl.box.open(ciphertext, nonce, theirPublicKey, mySecretKey)
+  } catch {
+    return null
+  }
+}
