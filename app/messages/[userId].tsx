@@ -25,6 +25,8 @@ export default function ConversationScreen() {
   const recorder = useAudioRecorder(RecordingPresets.LOW_QUALITY)
   const recorderState = useAudioRecorderState(recorder)
   const recordingStartedAt = useRef<number | null>(null)
+
+  useEffect(() => () => { void recorder.stop().catch(() => undefined) }, [recorder])
   const [messages, setMessages] = useState<DisplayMessage[]>([])
   const [myId, setMyId] = useState<string | null>(null)
   const [text, setText] = useState('')
