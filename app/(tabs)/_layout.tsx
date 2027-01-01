@@ -15,12 +15,12 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 10, fontWeight: '700', marginTop: 1 },
       }}
     >
-      <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={typeof color === 'number' ? '#64748b' : color} /> }} />
-      <Tabs.Screen name="learn" options={{ title: 'Study', tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" size={size} color={typeof color === 'number' ? '#64748b' : color} /> }} />
-      <Tabs.Screen name="community" options={{ title: 'Community', tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" size={size} color={typeof color === 'number' ? '#64748b' : color} /> }} />
+      <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color == null || typeof color === 'number' ? '#64748b' : color} /> }} />
+      <Tabs.Screen name="learn" options={{ title: 'Study', tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" size={size} color={color == null || typeof color === 'number' ? '#64748b' : color} /> }} />
+      <Tabs.Screen name="community" options={{ title: 'Community', tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" size={size} color={color == null || typeof color === 'number' ? '#64748b' : color} /> }} />
       <Tabs.Screen name="clubs" options={{ href: null }} />
-      <Tabs.Screen name="market" options={{ title: 'Market', tabBarIcon: ({ color, size }) => <Ionicons name="storefront-outline" size={size} color={typeof color === 'number' ? '#64748b' : color} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={typeof color === 'number' ? '#64748b' : color} /> }} />
+      <Tabs.Screen name="market" options={{ title: 'Market', tabBarIcon: ({ color, size }) => <Ionicons name="storefront-outline" size={size} color={color == null || typeof color === 'number' ? '#64748b' : color} /> }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={color == null || typeof color === 'number' ? '#64748b' : color} /> }} />
     </Tabs>
   )
 }
