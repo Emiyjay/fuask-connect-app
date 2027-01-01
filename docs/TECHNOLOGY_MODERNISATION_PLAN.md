@@ -1,13 +1,13 @@
 # FUASK Connect — Technology Modernisation Plan
 
-**Status:** Readiness phase; no runtime dependency changes in this change.
+**Status:** SDK 58 candidate validation; no production rollout.
 **Baseline:** Expo SDK 54, React Native 0.81.5, React 19.1.0, Node.js 22 in CI.
-**Target:** Expo SDK 58 stable, React Native 0.88, React 19.3.0, React Native Web 0.21.0.
+**Target:** Expo SDK 58 stable, React Native 0.88, React 19.3.0, React Native Web 0.21.x.
 **Decision:** Modernise the supported platform deliberately; do not perform blind lockfile rewrites or isolated vulnerability overrides.
 
 ## Why SDK 58
 
-Expo SDK 58 was released on 15 October 2026 and targets React Native 0.88. Expo's SDK reference specifies React 19.3.0, React Native Web 0.21.0 and Node.js 22.13.x minimum. SDK 58 is the current stable target selected for this programme; pre-release SDKs are not production targets.
+Expo SDK 58 was released on 15 October 2026 and targets React Native 0.88. Expo's SDK reference specifies React 19.3.0, React Native Web 0.21.x and Node.js 22.13.x minimum. SDK 58 is the current stable target selected for this programme; pre-release SDKs are not production targets.
 
 References:
 - https://expo.dev/changelog/sdk-58
@@ -37,7 +37,7 @@ For each SDK checkpoint:
 
 SDK 55 targets React Native 0.83 and React 19.2.0. The SDK 55 package release also changes Expo SDK package versioning: Expo SDK packages use major version 55 for their compatible SDK 55 release. Do not simply retain SDK 54 package versions or bulk-replace version strings; use the SDK 55 compatibility resolver and inspect its complete lockfile diff.
 
-- SDK 55 runs only on React Native's New Architecture. This repository already declares `newArchEnabled: true`; verify the resolved native build actually uses it and test all native modules.
+- SDK 55 runs only on React Native's New Architecture. This repository already declared `newArchEnabled: true`; verify the resolved native build actually uses it and test all native modules.
 - SDK 55 supports Node.js `^20.19.4`, `^22.13.0`, `^24.3.0` and `^25.0.0`. CI is pinned to Node 22.13.0 for a reproducible supported baseline.
 - Check the SDK 55 deprecations and breaking changes against the actual source tree before applying dependency changes.
 - Do not assume Expo Go is an adequate production acceptance environment. Use a development build for native-module verification.
@@ -65,13 +65,30 @@ References:
 
 | Gate | Required evidence | State |
 |---|---|---|
-| G0 — baseline | CI, Expo Doctor and web export on current main | Added as automated CI checks; run evidence pending |
-| G1 — SDK 55 | Dependency alignment, Doctor, TS, lint, web export, Android dev build | Not started |
-| G2 — SDK 56 | Same checks plus regression matrix | Not started |
-| G3 — SDK 57 | Same checks plus regression matrix | Not started |
-| G4 — SDK 58 | SDK 58 checks, strict API review, Android device acceptance | Not started |
-| G5 — release | Security audit, performance comparison, staging sign-off, rollback plan | Blocked on G1–G4 |
+| G0 — baseline | CI, Expo Doctor and web export on current main | Added as automated CI checks; baseline evidence recorded |
+| G1 — SDK 55 | Dependency alignment, Doctor, TS, lint, web export, Android dev build | Historical intermediate checkpoint; not separately released |
+| G2 — SDK 56 | Same checks plus regression matrix | Historical intermediate checkpoint; not separately released |
+| G3 — SDK 57 | Same checks plus regression matrix | Historical intermediate checkpoint; not separately released |
+| G4 — SDK 58 | SDK 58 checks, strict API review, Android device acceptance | Automated checks pass; manual acceptance pending |
+| G5 — release | Security audit, performance comparison, staging sign-off, rollback plan | Blocked on G4 manual acceptance and final review |
 
 ## Explicit exclusions
 
-This readiness change does not update application dependencies, lockfile versions, backend packages, database schemas, deployment settings or production code. It establishes reproducible validation before the actual staged migration begins.
+This modernisation does not replace the backend architecture, alter database schemas, change production secrets, or authorise a production deployment. It is a frontend SDK candidate and must be released incrementally only after all gates pass.
+
+## SDK 58 candidate validation — 27 December 2026
+
+Candidate branch: `modernisation/expo-sdk55`; draft PR: https://github.com/Emiyjay/fuask-connect-app/pull/60.
+
+The candidate commit `65a7b902061f476e16c21a6e3b52bb60ca2e948d` passed all three GitHub Actions workflows:
+- Frontend CI: TypeScript and ESLint completed successfully. React Hooks migration findings remain as warnings; they are not considered resolved simply because the job is green.
+- Expo Compatibility: locked dependency installation, Expo-managed package alignment, Expo Doctor and static web export passed.
+- Dependency Security Audit: full and production-only audits completed and reports uploaded. Each graph reports 3 moderate, 0 high and 0 critical findings.
+
+The three npm audit findings form one transitive `minimatch` advisory chain through `@expo/fingerprint` and `expo`. Expo maintainers closed SDK 58 issue https://github.com/expo/expo/issues/52735 and stated that the relevant resource-exhaustion advisories concern development/build tooling rather than packages shipped in the production app bundle. The SDK's dependency range remains `minimatch@^10` because of breaking changes. Do not force an incompatible minimatch 11 override; track the upstream Expo patch line and re-audit.
+
+Vercel Preview for the exact candidate commit must reach READY and be checked separately; a successful CI run is not proof of a successful deployment. The current candidate still requires physical Android development-build testing and browser acceptance for authentication/session persistence, OTP, navigation, uploads, notifications, deep links, responsive layouts and error/offline states.
+
+The two React Hooks rules `react-hooks/refs` and `react-hooks/set-state-in-effect` are temporarily warning-level to make existing migration debt visible without blocking compatibility checks. Remediate component-by-component with behavioural tests, then restore error severity. Do not suppress the rules globally.
+
+PR #60 remains draft and must not be merged to production until manual acceptance, warning remediation, performance review and rollback evidence are complete.
