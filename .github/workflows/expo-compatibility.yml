@@ -63,5 +63,10 @@ jobs:
           console.log('Android identity and all three EAS build profiles passed structural validation.');
           NODE
 
+      - name: Validate Android native project generation
+        env:
+          CI: '1'
+        run: npx expo prebuild --platform android --no-install
+
       - name: Validate static web export
         run: npx expo export --platform web
