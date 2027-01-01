@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, modernisation/expo-sdk55]
   push:
-    branches: [main]
+    branches: [main, modernisation/expo-sdk55, build/android-eas-configuration]
 
 jobs:
   validate:
