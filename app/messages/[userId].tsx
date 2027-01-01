@@ -183,7 +183,7 @@ export default function ConversationScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
-      <Modal visible={reportOpen} transparent animationType="slide" onRequestClose={() => !reporting && setReportOpen(false)}>
+      <Modal visible={reportOpen} transparent animationType="slide" onRequestClose={() => { if (!reporting) setReportOpen(false) }}>
         <View style={styles.modalBackdrop}>
           <View style={styles.reportCard}>
             <Text style={styles.modalTitle}>Report message</Text>
