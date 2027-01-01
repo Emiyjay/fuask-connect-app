@@ -18,7 +18,8 @@ type Item = {
   location: string
   imageUrl?: string | null
   status: 'open' | 'resolved'
-  reporterId?: { _id?: string; displayName?: string; department?: string } | string
+  reporterId?: { displayName?: string; department?: string } | null
+  isOwner: boolean
   createdAt: string
 }
 
@@ -172,10 +173,10 @@ export default function LostFoundScreen() {
               <View style={styles.meta}><Ionicons name="location-outline" size={15} color={colors.iconMuted} /><Text style={styles.metaText}>{item.location}</Text></View>
               {!!item.category && <View style={styles.meta}><Ionicons name="pricetag-outline" size={14} color={colors.iconMuted} /><Text style={styles.metaText}>{item.category}</Text></View>}
               {!!item.reporterId && <Text style={styles.reporter}>Reported by {typeof item.reporterId === 'object' ? item.reporterId.displayName || 'FUASK member' : 'FUASK member'}</Text>}
-              <TouchableOpacity style={styles.resolveButton} onPress={() => resolve(item)}>
+              {item.isOwner && <TouchableOpacity style={styles.resolveButton} onPress={() => resolve(item)}>
                 <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
                 <Text style={styles.resolveText}>Mark as resolved</Text>
-              </TouchableOpacity>
+              </TouchableOpacity>}
             </View>
           </View>
         ))}
