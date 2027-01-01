@@ -9,9 +9,8 @@ import {
 } from 'expo-router'
 import api from '../config/api'
 import PWAInstallPrompt from '../components/PWAInstallPrompt'
-import { ThemeProvider } from '../context/ThemeContext'
+import { ThemeProvider, useAppTheme } from '../context/ThemeContext'
 import { authStorage } from '../utils/authStorage'
-import { useAppTheme } from '../context/ThemeContext'
 
 const PUBLIC_ROUTES = new Set([
   'index',
@@ -104,7 +103,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

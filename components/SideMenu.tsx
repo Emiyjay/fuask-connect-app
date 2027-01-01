@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Modal } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
@@ -19,7 +19,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
   const router = useRouter()
   const { colors } = useAppTheme()
   const styles = createStyles(colors)
-  const slideAnim = useRef(new Animated.Value(-WIDTH)).current
+  const [slideAnim] = useState(() => new Animated.Value(-WIDTH))
   const [role, setRole] = useState('')
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
         setRole(user?.role || '')
       })
     }
-  }, [visible])
+  }, [slideAnim, visible])
 
   async function handleLogout() {
     const token = await authStorage.getToken()

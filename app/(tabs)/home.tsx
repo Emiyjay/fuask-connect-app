@@ -100,12 +100,11 @@ export default function HomeScreen() {
   const router = useRouter()
   const { colors } = useAppTheme()
   const styles = createStyles(colors)
-  const heroProgress = useRef(new Animated.Value(0)).current
+  const [heroProgress] = useState(() => new Animated.Value(0))
   const [currentDate, setCurrentDate] = useState(() => new Date())
 
   useEffect(() => {
     const refreshClock = () => setCurrentDate(new Date())
-    refreshClock()
     const interval = setInterval(refreshClock, 30_000)
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') refreshClock()
