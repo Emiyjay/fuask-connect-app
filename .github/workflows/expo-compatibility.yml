@@ -2,9 +2,9 @@ name: Expo Compatibility
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, modernisation/expo-sdk55]
   push:
-    branches: [main]
+    branches: [main, modernisation/expo-sdk55, build/android-eas-configuration]
 
 permissions:
   contents: read
@@ -30,6 +30,38 @@ jobs:
 
       - name: Check Expo SDK and package compatibility
         run: npx expo-doctor
+
+      - name: Validate Android application identity and EAS profiles
+        if: ${{ hashFiles('eas.json') != '' }}
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const app = require('./app.json').expo;
+          const eas = require('./eas.json');
+          const pkg = require('./package.json');
+
+          assert.equal(app.android.package, 'com.emiyjay.fuaskconnect', 'Android application ID must remain stable');
+          assert.equal(app.android.versionCode, 1, 'Initial Android versionCode must be 1');
+          assert.equal(eas.cli.version, '>= 24.12.1', 'EAS CLI minimum version must be configured');
+          assert.equal(eas.cli.appVersionSource, 'remote', 'Remote app versioning must be enabled');
+          assert.equal(pkg.dependencies['expo-dev-client'], '~58.0.23', 'Expo development client must be installed');
+
+          const profiles = eas.build;
+          assert.ok(profiles.development, 'Missing development profile');
+          assert.equal(profiles.development.developmentClient, true, 'Development profile must build a development client');
+          assert.equal(profiles.development.distribution, 'internal');
+          assert.equal(profiles.development.android.buildType, 'apk');
+
+          assert.ok(profiles.preview, 'Missing preview profile');
+          assert.equal(profiles.preview.distribution, 'internal');
+          assert.equal(profiles.preview.android.buildType, 'apk');
+
+          assert.ok(profiles.production, 'Missing production profile');
+          assert.equal(profiles.production.autoIncrement, true);
+          assert.equal(profiles.production.android.buildType, 'app-bundle');
+
+          console.log('Android identity and all three EAS build profiles passed structural validation.');
+          NODE
 
       - name: Validate static web export
         run: npx expo export --platform web
