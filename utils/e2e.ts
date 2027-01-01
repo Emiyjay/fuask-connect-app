@@ -186,6 +186,12 @@ export function encryptBytesForBoth(bytes: Uint8Array, theirPublicKeyB64: string
       !(bytes instanceof Uint8Array) || bytes.length < 1) {
     throw new Error('Invalid encryption input')
   }
+
+  const derivedMyPublicKey = nacl.box.keyPair.fromSecretKey(mySecretKey).publicKey
+  if (derivedMyPublicKey.some((byte, index) => byte !== myPublicKey[index])) {
+    throw new Error('Sender public and secret messaging keys do not match')
+  }
+
   const nonce = nacl.randomBytes(nacl.box.nonceLength)
   const senderNonce = nacl.randomBytes(nacl.box.nonceLength)
   return {
