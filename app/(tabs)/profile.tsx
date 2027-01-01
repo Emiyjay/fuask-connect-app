@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native'
+import { View, Text, TextInput, Modal, Image, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -72,6 +72,10 @@ export default function ProfileScreen() {
   const [showSensitive, setShowSensitive] = useState(false)
   const [loading, setLoading] = useState(true)
   const [photoUploading, setPhotoUploading] = useState(false)
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deletePhrase, setDeletePhrase] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   const loadProfile = useCallback(async () => {
     const token = await authStorage.getToken()
@@ -183,6 +187,39 @@ export default function ProfileScreen() {
     } finally {
       await authStorage.clearSession()
       router.replace('/login')
+    }
+  }
+
+
+  async function handleDeleteAccount() {
+    if (!deletePassword || deletePhrase.trim().toUpperCase() !== 'DELETE') {
+      Alert.alert('Confirmation required', 'Enter your password and type DELETE to confirm.')
+      return
+    }
+    setDeleting(true)
+    try {
+      const token = await authStorage.getToken()
+      if (!token) {
+        Alert.alert('Session expired', 'Sign in again before deleting your account.')
+        return
+      }
+      const response = await api.delete('/auth/account', {
+        data: { password: deletePassword, confirmation: 'DELETE' },
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const cleanupPending = Number(response.data?.uploadedAssetCleanupPending || 0)
+      await authStorage.clearSession()
+      setDeleteModalVisible(false)
+      if (cleanupPending > 0) {
+        Alert.alert('Account deleted', 'Your account data was deleted, but some uploaded files require administrator cleanup.')
+      }
+      router.replace('/login')
+    } catch (error: any) {
+      Alert.alert('Deletion unsuccessful', error?.response?.data?.error || 'Your account could not be deleted. Contact support before retrying.')
+    } finally {
+      setDeleting(false)
+      setDeletePassword('')
+      setDeletePhrase('')
     }
   }
 
@@ -369,6 +406,53 @@ export default function ProfileScreen() {
         <Ionicons name="log-out-outline" size={20} color={colors.danger} style={styles.settingsIcon} />
         <Text style={styles.logoutText}>Log out</Text>
       </TouchableOpacity>
+
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Delete account"
+        style={styles.deleteRow}
+        onPress={() => setDeleteModalVisible(true)}
+      >
+        <Ionicons name="trash-outline" size={20} color={colors.danger} style={styles.settingsIcon} />
+        <Text style={styles.deleteText}>Delete Account</Text>
+      </TouchableOpacity>
+
+      <Modal visible={deleteModalVisible} transparent animationType="fade" onRequestClose={() => !deleting && setDeleteModalVisible(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Delete your account?</Text>
+            <Text style={styles.modalBody}>This permanently removes your account and associated personal records. This action cannot be undone. Some uploaded files may require administrator cleanup if the storage provider is unavailable.</Text>
+            <TextInput
+              style={styles.modalInput}
+              value={deletePassword}
+              onChangeText={setDeletePassword}
+              placeholder="Confirm your password"
+              placeholderTextColor={colors.textMuted}
+              secureTextEntry
+              editable={!deleting}
+              autoComplete="current-password"
+              accessibilityLabel="Confirm your password"
+            />
+            <TextInput
+              style={styles.modalInput}
+              value={deletePhrase}
+              onChangeText={setDeletePhrase}
+              placeholder="Type DELETE to confirm"
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="characters"
+              editable={!deleting}
+              accessibilityLabel="Type DELETE to confirm account deletion"
+            />
+            <TouchableOpacity style={styles.modalButton} onPress={handleDeleteAccount} disabled={deleting}>
+              {deleting ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalButtonText}>Permanently Delete Account</Text>}
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cancelButton} onPress={() => setDeleteModalVisible(false)} disabled={deleting}>
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {loading ? <ActivityIndicator color={colors.primary} style={styles.loadingIndicator} /> : null}
     </ScrollView>
   )
@@ -433,6 +517,19 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     settingsHint: { fontSize: 11, color: colors.textMuted, marginTop: 3 },
     logoutRow: { flexDirection: 'row', alignItems: 'center', width: '100%', backgroundColor: colors.surface, borderRadius: 13, borderWidth: 1, borderColor: colors.border, padding: 15 },
     logoutText: { fontSize: 14, color: colors.danger, fontWeight: '700' },
+
+    deleteRow: { flexDirection: 'row', alignItems: 'center', width: '100%', backgroundColor: colors.surface, borderRadius: 13, borderWidth: 1, borderColor: colors.danger, padding: 15, marginTop: 12 },
+    deleteText: { fontSize: 14, color: colors.danger, fontWeight: '700' },
+    modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 },
+    modalCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: colors.border },
+    modalTitle: { fontSize: 19, fontWeight: '800', color: colors.text, marginBottom: 10 },
+    modalBody: { fontSize: 13, lineHeight: 19, color: colors.textMuted, marginBottom: 16 },
+    modalInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 9, padding: 12, color: colors.text, marginBottom: 10 },
+    modalButton: { backgroundColor: colors.danger, padding: 14, borderRadius: 9, alignItems: 'center', marginTop: 4 },
+    modalButtonText: { color: '#fff', fontWeight: '700' },
+    cancelButton: { padding: 12, alignItems: 'center', marginTop: 4 },
+    cancelButtonText: { color: colors.text, fontWeight: '600' },
+
     loadingIndicator: { marginTop: 15 },
   })
 }
