@@ -48,8 +48,7 @@ export default function ConnectionRequestsScreen() {
       style={styles.container}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      data={[]}
-      renderItem={null}
+      data={[] as RequestItem[]}
       ListHeaderComponent={<>
         <Text style={styles.heading}>Incoming requests</Text>
         {incoming.length === 0 ? <Text style={styles.empty}>No new connection requests.</Text> : incoming.map(item => <View key={item.requestId} style={styles.card}><View style={styles.main}><Text style={styles.name}>{item.user.displayName}</Text><Text style={styles.meta}>{item.user.department || item.user.role}</Text></View><TouchableOpacity style={styles.accept} disabled={busyId === item.requestId} onPress={() => act(item.requestId, 'accept')}><Text style={styles.buttonText}>Accept</Text></TouchableOpacity><TouchableOpacity style={styles.decline} disabled={busyId === item.requestId} onPress={() => act(item.requestId, 'decline')}><Text style={styles.declineText}>Decline</Text></TouchableOpacity></View>)}
