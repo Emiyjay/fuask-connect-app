@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, Image, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { Stack } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../utils/authStorage'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
@@ -44,7 +44,7 @@ export default function LostFoundScreen() {
   const [image, setImage] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) return
     try {
       const params: Record<string, string> = {}
@@ -85,7 +85,7 @@ export default function LostFoundScreen() {
       Alert.alert('Missing details', 'Title, description, and location are required.')
       return
     }
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) return
     const formData = new FormData()
     formData.append('type', type)
@@ -107,7 +107,7 @@ export default function LostFoundScreen() {
   }
 
   async function resolve(item: Item) {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) return
     try {
       await api.patch(`/lostfound/${item._id}/resolve`, {}, { headers: { Authorization: `Bearer ${token}` } })
