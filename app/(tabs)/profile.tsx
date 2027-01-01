@@ -422,7 +422,7 @@ export default function ProfileScreen() {
         <Text style={styles.deleteText}>Delete Account</Text>
       </TouchableOpacity>
 
-      <Modal visible={deleteModalVisible} transparent animationType="fade" onRequestClose={() => !deleting && setDeleteModalVisible(false)}>
+      <Modal visible={deleteModalVisible} transparent animationType="fade" onRequestClose={() => { if (!deleting) setDeleteModalVisible(false) }}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Delete your account?</Text>
