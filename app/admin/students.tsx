@@ -2,7 +2,7 @@ import { useAppTheme } from '../../context/ThemeContext'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../../config/api'
 
@@ -34,18 +34,10 @@ export default function StudentDirectory() {
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async (showLoader = true) => {
-    const token = await SecureStore.getItemAsync('token')
-    const raw = await SecureStore.getItemAsync('user')
+    const token = await authStorage.getToken()
+    const parsed = await authStorage.getUser<{ role?: Role }>()
 
-    if (!token || !raw) {
-      router.replace('/login')
-      return
-    }
-
-    let parsed: { role?: Role }
-    try {
-      parsed = JSON.parse(raw)
-    } catch {
+    if (!token || !parsed) {
       router.replace('/login')
       return
     }
