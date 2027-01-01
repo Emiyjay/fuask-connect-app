@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, modernisation/expo-sdk55]
   push:
-    branches: [main, modernisation/expo-sdk55, build/android-eas-configuration]
+    branches: [main, modernisation/expo-sdk55, build/android-eas-configuration, feature/rich-media-messaging-sdk58-v1]
 
 permissions:
   contents: read
