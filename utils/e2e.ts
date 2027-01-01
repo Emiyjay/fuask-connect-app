@@ -126,11 +126,39 @@ export async function getTheirPublicKey(userId: string, token: string) {
 }
 
 export function encryptForBoth(plaintext: string, theirPublicKeyB64: string, myPublicKeyB64: string, mySecretKeyB64: string) {
+  if (typeof plaintext !== 'string' || !plaintext.length) {
+    throw new Error('Message text must be a non-empty string')
+  }
+
+  let theirPublicKey: Uint8Array
+  let myPublicKey: Uint8Array
+  let mySecretKey: Uint8Array
+  try {
+    theirPublicKey = decodeBase64(theirPublicKeyB64)
+    myPublicKey = decodeBase64(myPublicKeyB64)
+    mySecretKey = decodeBase64(mySecretKeyB64)
+  } catch {
+    throw new Error('Invalid messaging key encoding')
+  }
+
+  if (theirPublicKey.length !== nacl.box.publicKeyLength ||
+      myPublicKey.length !== nacl.box.publicKeyLength ||
+      mySecretKey.length !== nacl.box.secretKeyLength) {
+    throw new Error('Invalid messaging key length')
+  }
+
+  // The sender envelope must use the public key derived from this secret key.
+  // Otherwise the sender cannot open their own copy of the message.
+  const derivedMyPublicKey = nacl.box.keyPair.fromSecretKey(mySecretKey).publicKey
+  if (derivedMyPublicKey.some((byte, index) => byte !== myPublicKey[index])) {
+    throw new Error('Sender public and secret messaging keys do not match')
+  }
+
   const messageBytes = decodeUTF8(plaintext)
   const receiverNonce = nacl.randomBytes(nacl.box.nonceLength)
   const senderNonce = nacl.randomBytes(nacl.box.nonceLength)
-  const ciphertext = nacl.box(messageBytes, receiverNonce, decodeBase64(theirPublicKeyB64), decodeBase64(mySecretKeyB64))
-  const senderCiphertext = nacl.box(messageBytes, senderNonce, decodeBase64(myPublicKeyB64), decodeBase64(mySecretKeyB64))
+  const ciphertext = nacl.box(messageBytes, receiverNonce, theirPublicKey, mySecretKey)
+  const senderCiphertext = nacl.box(messageBytes, senderNonce, myPublicKey, mySecretKey)
   return {
     ciphertext: encodeBase64(ciphertext),
     nonce: encodeBase64(receiverNonce),
@@ -141,8 +169,58 @@ export function encryptForBoth(plaintext: string, theirPublicKeyB64: string, myP
 
 export function decryptMessage(ciphertextB64: string, nonceB64: string, theirPublicKeyB64: string, mySecretKeyB64: string) {
   try {
-    const opened = nacl.box.open(decodeBase64(ciphertextB64), decodeBase64(nonceB64), decodeBase64(theirPublicKeyB64), decodeBase64(mySecretKeyB64))
+    const ciphertext = decodeBase64(ciphertextB64)
+    const nonce = decodeBase64(nonceB64)
+    const theirPublicKey = decodeBase64(theirPublicKeyB64)
+    const mySecretKey = decodeBase64(mySecretKeyB64)
+    if (nonce.length !== nacl.box.nonceLength ||
+        theirPublicKey.length !== nacl.box.publicKeyLength ||
+        mySecretKey.length !== nacl.box.secretKeyLength ||
+        ciphertext.length < nacl.box.overheadLength) return null
+    const opened = nacl.box.open(ciphertext, nonce, theirPublicKey, mySecretKey)
     return opened ? encodeUTF8(opened) : null
+  } catch {
+    return null
+  }
+}
+
+export function encryptBytesForBoth(bytes: Uint8Array, theirPublicKeyB64: string, myPublicKeyB64: string, mySecretKeyB64: string) {
+  const theirPublicKey = decodeBase64(theirPublicKeyB64)
+  const myPublicKey = decodeBase64(myPublicKeyB64)
+  const mySecretKey = decodeBase64(mySecretKeyB64)
+  if (theirPublicKey.length !== nacl.box.publicKeyLength ||
+      myPublicKey.length !== nacl.box.publicKeyLength ||
+      mySecretKey.length !== nacl.box.secretKeyLength ||
+      !(bytes instanceof Uint8Array) || bytes.length < 1) {
+    throw new Error('Invalid encryption input')
+  }
+
+  const derivedMyPublicKey = nacl.box.keyPair.fromSecretKey(mySecretKey).publicKey
+  if (derivedMyPublicKey.some((byte, index) => byte !== myPublicKey[index])) {
+    throw new Error('Sender public and secret messaging keys do not match')
+  }
+
+  const nonce = nacl.randomBytes(nacl.box.nonceLength)
+  const senderNonce = nacl.randomBytes(nacl.box.nonceLength)
+  return {
+    ciphertext: encodeBase64(nacl.box(bytes, nonce, theirPublicKey, mySecretKey)),
+    nonce: encodeBase64(nonce),
+    senderCiphertext: encodeBase64(nacl.box(bytes, senderNonce, myPublicKey, mySecretKey)),
+    senderNonce: encodeBase64(senderNonce)
+  }
+}
+
+export function decryptBytes(ciphertextB64: string, nonceB64: string, theirPublicKeyB64: string, mySecretKeyB64: string): Uint8Array | null {
+  try {
+    const ciphertext = decodeBase64(ciphertextB64)
+    const nonce = decodeBase64(nonceB64)
+    const theirPublicKey = decodeBase64(theirPublicKeyB64)
+    const mySecretKey = decodeBase64(mySecretKeyB64)
+    if (nonce.length !== nacl.box.nonceLength ||
+        theirPublicKey.length !== nacl.box.publicKeyLength ||
+        mySecretKey.length !== nacl.box.secretKeyLength ||
+        ciphertext.length < nacl.box.overheadLength) return null
+    return nacl.box.open(ciphertext, nonce, theirPublicKey, mySecretKey)
   } catch {
     return null
   }
