@@ -314,9 +314,11 @@ export default function ConversationScreen() {
       return
     }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, base64: true })
-    if (result.canceled || !result.assets[0]?.base64) return
+    if (result.canceled || !result.assets[0]) return
     const asset = result.assets[0]
-    await uploadMedia(decodeBase64(asset.base64), asset.fileName || `photo-${Date.now()}.jpg`, asset.mimeType || 'image/jpeg', 'image')
+    const base64 = asset.base64
+    if (!base64) return
+    await uploadMedia(decodeBase64(base64), asset.fileName || `photo-${Date.now()}.jpg`, asset.mimeType || 'image/jpeg', 'image')
   }
 
   async function pickFile() {
