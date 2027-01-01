@@ -19,7 +19,7 @@ export default function DiscoverStudentsScreen() {
   const [sendingId, setSendingId] = useState<string | null>(null)
   const [error, setError] = useState('')
 
-  const load = useCallback(async (search = query) => {
+  const load = useCallback(async (search: string) => {
     const token = await authStorage.getToken()
     if (!token) { router.replace('/login'); return }
     try {
@@ -29,9 +29,12 @@ export default function DiscoverStudentsScreen() {
     } catch (e: any) {
       setError(e.response?.data?.error || 'Could not load students. Try again.')
     }
-  }, [query, router])
+  }, [router])
 
-  useEffect(() => { load(query).finally(() => setLoading(false)) }, [load])
+  useEffect(() => {
+    const timer = setTimeout(() => { load(query).finally(() => setLoading(false)) }, 300)
+    return () => clearTimeout(timer)
+  }, [query, load])
 
   async function sendRequest(userId: string) {
     const token = await authStorage.getToken()
