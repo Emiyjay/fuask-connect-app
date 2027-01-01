@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import { useAppTheme } from '../context/ThemeContext'
 import { View, Animated, StyleSheet, ScrollView, useWindowDimensions } from 'react-native'
 
@@ -11,7 +11,7 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
   const { colors } = useAppTheme()
   const { width, height } = useWindowDimensions()
   const [index, setIndex] = useState(0)
-  const opacity = useRef(new Animated.Value(WATERMARK_OPACITY)).current
+  const [opacity] = useState(() => new Animated.Value(WATERMARK_OPACITY))
   const watermarkSize = Math.max(0, Math.min(width * 0.72, 260, height * 0.48))
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export default function AuthBackground({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   root: { flex: 1, width: '100%', overflow: 'hidden' },
   scroll: { flex: 1, width: '100%' },
-  backgroundLayer: { ...StyleSheet.absoluteFillObject },
+  backgroundLayer: { ...StyleSheet.absoluteFill },
   bgImage: {
     position: 'absolute',
   },
