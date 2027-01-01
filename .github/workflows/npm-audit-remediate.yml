@@ -5,6 +5,12 @@ on:
     branches: [security/npm-transitive-audit-remediation]
     paths:
       - '.github/workflows/npm-audit-remediate.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/npm-audit-remediate.yml'
 
 permissions:
   contents: write
