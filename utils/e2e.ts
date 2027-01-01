@@ -126,11 +126,32 @@ export async function getTheirPublicKey(userId: string, token: string) {
 }
 
 export function encryptForBoth(plaintext: string, theirPublicKeyB64: string, myPublicKeyB64: string, mySecretKeyB64: string) {
+  if (typeof plaintext !== 'string' || !plaintext.length) {
+    throw new Error('Message text must be a non-empty string')
+  }
+
+  let theirPublicKey: Uint8Array
+  let myPublicKey: Uint8Array
+  let mySecretKey: Uint8Array
+  try {
+    theirPublicKey = decodeBase64(theirPublicKeyB64)
+    myPublicKey = decodeBase64(myPublicKeyB64)
+    mySecretKey = decodeBase64(mySecretKeyB64)
+  } catch {
+    throw new Error('Invalid messaging key encoding')
+  }
+
+  if (theirPublicKey.length !== nacl.box.publicKeyLength ||
+      myPublicKey.length !== nacl.box.publicKeyLength ||
+      mySecretKey.length !== nacl.box.secretKeyLength) {
+    throw new Error('Invalid messaging key length')
+  }
+
   const messageBytes = decodeUTF8(plaintext)
   const receiverNonce = nacl.randomBytes(nacl.box.nonceLength)
   const senderNonce = nacl.randomBytes(nacl.box.nonceLength)
-  const ciphertext = nacl.box(messageBytes, receiverNonce, decodeBase64(theirPublicKeyB64), decodeBase64(mySecretKeyB64))
-  const senderCiphertext = nacl.box(messageBytes, senderNonce, decodeBase64(myPublicKeyB64), decodeBase64(mySecretKeyB64))
+  const ciphertext = nacl.box(messageBytes, receiverNonce, theirPublicKey, mySecretKey)
+  const senderCiphertext = nacl.box(messageBytes, senderNonce, myPublicKey, mySecretKey)
   return {
     ciphertext: encodeBase64(ciphertext),
     nonce: encodeBase64(receiverNonce),
