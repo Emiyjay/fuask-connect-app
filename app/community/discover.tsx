@@ -31,11 +31,7 @@ export default function DiscoverStudentsScreen() {
     }
   }, [query, router])
 
-  useEffect(() => { load().finally(() => setLoading(false)) }, [])
-  useEffect(() => {
-    const timer = setTimeout(() => { load(query) }, 300)
-    return () => clearTimeout(timer)
-  }, [query])
+  useEffect(() => { load(query).finally(() => setLoading(false)) }, [load])
 
   async function sendRequest(userId: string) {
     const token = await authStorage.getToken()
@@ -87,7 +83,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     action: { backgroundColor: colors.primary, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 9, minWidth: 76, alignItems: 'center' },
     actionText: { color: '#fff', fontWeight: '700', fontSize: 12 },
     status: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
-    error: { color: colors.danger || '#c0392b', marginBottom: 10 },
+    error: { color: '#c0392b', marginBottom: 10 },
     empty: { color: colors.textMuted, textAlign: 'center', padding: 30 }
   })
 }
