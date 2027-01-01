@@ -32,7 +32,10 @@ export default function ConversationsListScreen() {
   const loadConversations = useCallback(async () => {
     const token = await getToken(); if (!token) return
     try {
-      await ensureKeysRegistered(token)
+      const user = await authStorage.getUser<{ id?: string; _id?: string }>()
+      const currentUserId = user?.id || user?._id
+      if (!currentUserId) throw new Error('Authenticated user ID is unavailable.')
+      await ensureKeysRegistered(token, currentUserId)
       const res = await api.get('/messages/conversations', { headers: { Authorization: `Bearer ${token}` } })
       setConversations(res.data.data || [])
     } catch { Alert.alert('Error', 'Could not load your messages.') }
