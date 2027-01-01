@@ -85,8 +85,9 @@ export default function ConversationScreen() {
       const cipher = mine ? message.senderCiphertext : message.ciphertext
       const nonce = mine ? message.senderNonce : message.nonce
       const plainText = cipher && nonce ? (mine ? decryptMessage(cipher, nonce, pair.publicKey, pair.secretKey) : decryptMessage(cipher, nonce, theirPublicKey, pair.secretKey)) : null
-      const gifMatch = plainText?.match(/^GIF\\|(https:\\/\\/media\\.tenor\\.com\\/[^\\s]+)$/i)
-      return { ...message, plainText: gifMatch ? 'GIF' : plainText || 'Unable to decrypt this message on this device.', gifUrl: gifMatch?.[1], decryptionFailed: !plainText }
+      const gifCandidate = plainText?.startsWith('GIF|') ? plainText.slice(4) : null
+      const gifUrl = gifCandidate && /^https:\/\/media\.tenor\.com\//i.test(gifCandidate) ? gifCandidate : undefined
+      return { ...message, plainText: gifUrl ? 'GIF' : plainText || 'Unable to decrypt this message on this device.', gifUrl, decryptionFailed: !plainText }
     }))
     setMessages(hydrated)
   }, [userId, myId])
