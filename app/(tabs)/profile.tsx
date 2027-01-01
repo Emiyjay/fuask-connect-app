@@ -266,6 +266,7 @@ export default function ProfileScreen() {
       </View>
       <View style={styles.privateCard}>
 {isStudent ? (
+        <>
         <View style={styles.privateRow}>
           <View style={styles.privateIcon}><Ionicons name="id-card-outline" size={19} color={colors.primary} /></View>
           <View style={styles.privateText}>
@@ -274,6 +275,7 @@ export default function ProfileScreen() {
           </View>
         </View>
         <View style={styles.privateDivider} />
+        </>
         ) : null}
         <View style={styles.privateRow}>
           <View style={styles.privateIcon}><Ionicons name="mail-outline" size={19} color={colors.primary} /></View>
