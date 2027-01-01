@@ -178,8 +178,8 @@ export default function ConversationScreen() {
 
   async function uploadMedia(bytes: Uint8Array, fileName: string, mimeType: string, mediaKind: 'image' | 'file' | 'voice', durationMs?: number) {
     if (!userId || sending || mediaSending) return
-    if (!bytes.length || bytes.length > 4 * 1024 * 1024) {
-      Alert.alert('File too large', 'Choose a file smaller than 4 MB.')
+    if (!bytes.length || bytes.length > 3 * 1024 * 1024) {
+      Alert.alert('File too large', 'Choose a file smaller than 3 MB.')
       return
     }
     const token = await getToken()
