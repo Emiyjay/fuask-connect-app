@@ -40,8 +40,8 @@ export default function ConversationScreen() {
 
   const loadThread = useCallback(async () => {
     const token = await getToken(); if (!token || !userId) return
-    const pair = await getOrCreateKeyPair()
-    await ensureKeysRegistered(token)
+    const pair = await getOrCreateKeyPair(myId!, token)
+    await ensureKeysRegistered(token, myId!)
 
     try {
       const blockRes = await api.get(`/messages/${userId}/block`, { headers: { Authorization: `Bearer ${token}` } })
@@ -144,8 +144,8 @@ export default function ConversationScreen() {
     const token = await getToken(); if (!token) return
     setSending(true)
     try {
-      const pair = await getOrCreateKeyPair()
-      await ensureKeysRegistered(token)
+      const pair = await getOrCreateKeyPair(myId!, token)
+      await ensureKeysRegistered(token, myId!)
       const theirPublicKey = await getTheirPublicKey(userId, token)
       if (!theirPublicKey) throw new Error('This user has not enabled secure messaging yet.')
       const encrypted = encryptForBoth(value, theirPublicKey, pair.publicKey, pair.secretKey)

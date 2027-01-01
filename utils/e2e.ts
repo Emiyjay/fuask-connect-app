@@ -4,61 +4,107 @@ import { encodeBase64, decodeBase64, encodeUTF8, decodeUTF8 } from 'tweetnacl-ut
 import { getItemAsync, setItemAsync } from './storage'
 import api from '../config/api'
 
-const SECRET_KEY_STORE = 'e2e_secret_key'
-const PUBLIC_KEY_STORE = 'e2e_public_key'
+const LEGACY_SECRET_KEY_STORE = 'e2e_secret_key'
+const LEGACY_PUBLIC_KEY_STORE = 'e2e_public_key'
 
 type KeyPair = { secretKey: string; publicKey: string }
 
-let keyPairPromise: Promise<KeyPair> | null = null
+const keyPairPromises = new Map<string, Promise<KeyPair>>()
 
-async function loadOrCreateKeyPair(): Promise<KeyPair> {
-  const storedSecretKey = await getItemAsync(SECRET_KEY_STORE)
+export class MessagingKeyMismatchError extends Error {
+  constructor() {
+    super('This account already has a different messaging key registered. Key recovery is required before continuing.')
+    this.name = 'MessagingKeyMismatchError'
+  }
+}
 
-  if (storedSecretKey) {
-    try {
-      const secretBytes = decodeBase64(storedSecretKey)
-      if (secretBytes.length === nacl.box.secretKeyLength) {
-        // Derive the public key from the private key so a stale or partially
-        // written public-key value can never be paired with the wrong secret.
-        const pair = nacl.box.keyPair.fromSecretKey(secretBytes)
-        const publicKey = encodeBase64(pair.publicKey)
-        const storedPublicKey = await getItemAsync(PUBLIC_KEY_STORE)
-        if (storedPublicKey !== publicKey) {
-          await setItemAsync(PUBLIC_KEY_STORE, publicKey)
-        }
-        return { secretKey: storedSecretKey, publicKey }
-      }
-    } catch {
-      // Invalid or corrupt stored key material is replaced below.
+async function getRegisteredOwnPublicKey(userId: string, token: string): Promise<string | null> {
+  try {
+    const response = await api.get(`/messages/public-key/${encodeURIComponent(userId)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    const key = response.data?.data?.publicKey
+    return typeof key === 'string' && decodeBase64(key).length === nacl.box.publicKeyLength ? key : null
+  } catch (error: any) {
+    if (error?.response?.status === 404) return null
+    throw error
+  }
+}
+
+function deriveKeyPair(secretKeyB64: string): KeyPair | null {
+  try {
+    const secretBytes = decodeBase64(secretKeyB64)
+    if (secretBytes.length !== nacl.box.secretKeyLength) return null
+    const pair = nacl.box.keyPair.fromSecretKey(secretBytes)
+    return { secretKey: secretKeyB64, publicKey: encodeBase64(pair.publicKey) }
+  } catch {
+    return null
+  }
+}
+
+async function loadOrCreateKeyPair(userId: string, token: string): Promise<KeyPair> {
+  const secretStore = `e2e_secret_key:${userId}`
+  const publicStore = `e2e_public_key:${userId}`
+  const registeredPublicKey = await getRegisteredOwnPublicKey(userId, token)
+  const storedSecret = await getItemAsync(secretStore)
+
+  if (storedSecret) {
+    const pair = deriveKeyPair(storedSecret)
+    if (!pair) throw new Error('Stored messaging key is invalid. Recovery is required.')
+    if (registeredPublicKey && registeredPublicKey !== pair.publicKey) {
+      throw new MessagingKeyMismatchError()
+    }
+    await setItemAsync(publicStore, pair.publicKey)
+    return pair
+  }
+
+  // Migrate the legacy device-wide key only when the backend proves that it
+  // belongs to this account. Never assign an unowned legacy key to a new user.
+  const legacySecret = await getItemAsync(LEGACY_SECRET_KEY_STORE)
+  if (legacySecret && registeredPublicKey) {
+    const legacyPair = deriveKeyPair(legacySecret)
+    if (legacyPair?.publicKey === registeredPublicKey) {
+      await setItemAsync(secretStore, legacyPair.secretKey)
+      await setItemAsync(publicStore, legacyPair.publicKey)
+      return legacyPair
     }
   }
 
-  const pair = nacl.box.keyPair()
-  const next = {
-    secretKey: encodeBase64(pair.secretKey),
-    publicKey: encodeBase64(pair.publicKey)
-  }
+  // An existing server key with no matching local private key must not be
+  // overwritten: doing so would make previously encrypted messages unreadable.
+  if (registeredPublicKey) throw new MessagingKeyMismatchError()
 
-  // Write the secret first. If the second write fails, the next call can
-  // derive and repair the public key from this secret.
-  await setItemAsync(SECRET_KEY_STORE, next.secretKey)
-  await setItemAsync(PUBLIC_KEY_STORE, next.publicKey)
+  const generated = nacl.box.keyPair()
+  const next = {
+    secretKey: encodeBase64(generated.secretKey),
+    publicKey: encodeBase64(generated.publicKey)
+  }
+  await setItemAsync(secretStore, next.secretKey)
+  await setItemAsync(publicStore, next.publicKey)
   return next
 }
 
-export function getOrCreateKeyPair(): Promise<KeyPair> {
-  if (!keyPairPromise) {
-    keyPairPromise = loadOrCreateKeyPair().catch(error => {
-      keyPairPromise = null
-      throw error
-    })
-  }
-  return keyPairPromise
+export function getOrCreateKeyPair(userId: string, token: string): Promise<KeyPair> {
+  if (!userId || !token) return Promise.reject(new Error('Authenticated user and token are required for messaging keys.'))
+  const existing = keyPairPromises.get(userId)
+  if (existing) return existing
+  const pending = loadOrCreateKeyPair(userId, token).catch(error => {
+    keyPairPromises.delete(userId)
+    throw error
+  })
+  keyPairPromises.set(userId, pending)
+  return pending
 }
 
-export async function ensureKeysRegistered(token: string) {
-  const { publicKey } = await getOrCreateKeyPair()
-  await api.put('/messages/public-key', { publicKey }, { headers: { Authorization: `Bearer ${token}` } })
+export async function ensureKeysRegistered(token: string, userId: string) {
+  const { publicKey } = await getOrCreateKeyPair(userId, token)
+  const registeredPublicKey = await getRegisteredOwnPublicKey(userId, token)
+  if (registeredPublicKey && registeredPublicKey !== publicKey) {
+    throw new MessagingKeyMismatchError()
+  }
+  if (!registeredPublicKey) {
+    await api.put('/messages/public-key', { publicKey }, { headers: { Authorization: `Bearer ${token}` } })
+  }
 }
 
 export async function getTheirPublicKey(userId: string, token: string) {
