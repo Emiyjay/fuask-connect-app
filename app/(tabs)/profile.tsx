@@ -211,9 +211,14 @@ export default function ProfileScreen() {
       await authStorage.clearSession()
       setDeleteModalVisible(false)
       if (cleanupPending > 0) {
-        Alert.alert('Account deleted', 'Your account data was deleted, but some uploaded files require administrator cleanup.')
+        Alert.alert(
+          'Account deleted',
+          'Your account data was deleted, but some uploaded files require administrator cleanup.',
+          [{ text: 'OK', onPress: () => router.replace('/login') }]
+        )
+      } else {
+        router.replace('/login')
       }
-      router.replace('/login')
     } catch (error: any) {
       Alert.alert('Deletion unsuccessful', error?.response?.data?.error || 'Your account could not be deleted. Contact support before retrying.')
     } finally {
