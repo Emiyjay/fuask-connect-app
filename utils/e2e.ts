@@ -169,7 +169,15 @@ export function encryptForBoth(plaintext: string, theirPublicKeyB64: string, myP
 
 export function decryptMessage(ciphertextB64: string, nonceB64: string, theirPublicKeyB64: string, mySecretKeyB64: string) {
   try {
-    const opened = nacl.box.open(decodeBase64(ciphertextB64), decodeBase64(nonceB64), decodeBase64(theirPublicKeyB64), decodeBase64(mySecretKeyB64))
+    const ciphertext = decodeBase64(ciphertextB64)
+    const nonce = decodeBase64(nonceB64)
+    const theirPublicKey = decodeBase64(theirPublicKeyB64)
+    const mySecretKey = decodeBase64(mySecretKeyB64)
+    if (nonce.length !== nacl.box.nonceLength ||
+        theirPublicKey.length !== nacl.box.publicKeyLength ||
+        mySecretKey.length !== nacl.box.secretKeyLength ||
+        ciphertext.length < nacl.box.overheadLength) return null
+    const opened = nacl.box.open(ciphertext, nonce, theirPublicKey, mySecretKey)
     return opened ? encodeUTF8(opened) : null
   } catch {
     return null
