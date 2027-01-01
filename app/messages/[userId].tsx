@@ -6,12 +6,13 @@ import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import * as DocumentPicker from 'expo-document-picker'
 import { decodeBase64, encodeBase64 } from 'tweetnacl-util'
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio'
 import api from '../../config/api'
 import { ensureKeysRegistered, getOrCreateKeyPair, getTheirPublicKey, encryptForBoth, decryptMessage, encryptBytesForBoth, decryptBytes } from '../../utils/e2e'
 import { useAppTheme } from '../../context/ThemeContext'
 
 type Message = { _id: string; senderId: string; receiverId: string; ciphertext: string; nonce: string; senderCiphertext?: string | null; senderNonce?: string | null; createdAt: string; kind?: 'text' | 'attachment'; attachmentId?: string; fileName?: string; mimeType?: string; fileSize?: number; mediaKind?: 'image' | 'file' | 'voice'; durationMs?: number }
-type DisplayMessage = Message & { plainText: string; decryptionFailed?: boolean; imageDataUri?: string }
+type DisplayMessage = Message & { plainText: string; decryptionFailed?: boolean; imageDataUri?: string; audioDataUri?: string }
 
 export default function ConversationScreen() {
   const { colors } = useAppTheme()
@@ -19,6 +20,9 @@ export default function ConversationScreen() {
   const { userId, name } = useLocalSearchParams<{ userId: string; name?: string }>()
   const router = useRouter()
   const listRef = useRef<FlatList>(null)
+  const recorder = useAudioRecorder(RecordingPresets.LOW_QUALITY)
+  const recorderState = useAudioRecorderState(recorder)
+  const recordingStartedAt = useRef<number | null>(null)
   const [messages, setMessages] = useState<DisplayMessage[]>([])
   const [myId, setMyId] = useState<string | null>(null)
   const [text, setText] = useState('')
@@ -26,6 +30,7 @@ export default function ConversationScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [sending, setSending] = useState(false)
   const [mediaSending, setMediaSending] = useState(false)
+  const [stickersOpen, setStickersOpen] = useState(false)
   const [secureReady, setSecureReady] = useState(false)
   const [blocked, setBlocked] = useState(false)
   const [blockLoading, setBlockLoading] = useState(false)
@@ -66,7 +71,8 @@ export default function ConversationScreen() {
           const media = mediaRes.data.data
           const bytes = decryptBytes(media.ciphertext, media.nonce, mine ? pair.publicKey : theirPublicKey, pair.secretKey)
           if (!bytes) throw new Error('Unable to decrypt attachment')
-          return { ...message, plainText: media.fileName || 'Attachment', imageDataUri: media.mediaKind === 'image' ? `data:${media.mimeType};base64,${encodeBase64(bytes)}` : undefined }
+          return { ...message, plainText: media.fileName || 'Attachment', imageDataUri: media.mediaKind === 'image' ? `data:${media.mimeType};base64,${encodeBase64(bytes)}` : undefined,
+            audioDataUri: media.mediaKind === 'voice' ? `data:${media.mimeType};base64,${encodeBase64(bytes)}` : undefined }
         } catch {
           return { ...message, plainText: message.fileName || 'Encrypted attachment unavailable', decryptionFailed: true }
         }
@@ -151,8 +157,8 @@ export default function ConversationScreen() {
     }
   }
 
-  async function handleSend() {
-    const value = text.trim(); if (!value || !userId || sending) return
+  async function handleSend(valueOverride?: string) {
+    const value = (valueOverride ?? text).trim(); if (!value || !userId || sending) return
     const token = await getToken(); if (!token) return
     setSending(true)
     try {
@@ -162,14 +168,15 @@ export default function ConversationScreen() {
       if (!theirPublicKey) throw new Error('This user has not enabled secure messaging yet.')
       const encrypted = encryptForBoth(value, theirPublicKey, pair.publicKey, pair.secretKey)
       await api.post('/messages', { receiverId: userId, ...encrypted }, { headers: { Authorization: `Bearer ${token}` } })
-      setText('')
+      if (valueOverride === undefined) setText('')
+      setStickersOpen(false)
       await loadThread()
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
     } catch (err: any) { Alert.alert('Could not send', err?.response?.data?.error || err?.message || 'Something went wrong.') } finally { setSending(false) }
   }
 
 
-  async function uploadMedia(bytes: Uint8Array, fileName: string, mimeType: string, mediaKind: 'image' | 'file') {
+  async function uploadMedia(bytes: Uint8Array, fileName: string, mimeType: string, mediaKind: 'image' | 'file' | 'voice', durationMs?: number) {
     if (!userId || sending || mediaSending) return
     if (!bytes.length || bytes.length > 4 * 1024 * 1024) {
       Alert.alert('File too large', 'Choose a file smaller than 4 MB.')
@@ -189,7 +196,8 @@ export default function ConversationScreen() {
         fileName: fileName.slice(0, 160),
         mimeType,
         fileSize: bytes.length,
-        mediaKind
+        mediaKind,
+        ...(mediaKind === 'voice' ? { durationMs } : {})
       }, { headers: { Authorization: `Bearer ${token}` } })
       await loadThread()
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
@@ -197,6 +205,40 @@ export default function ConversationScreen() {
       Alert.alert('Upload failed', err?.response?.data?.error || err?.message || 'Could not send encrypted attachment.')
     } finally {
       setMediaSending(false)
+    }
+  }
+
+  async function handleVoiceNote() {
+    if (mediaSending || sending) return
+    if (!recorderState.isRecording) {
+      try {
+        const permission = await AudioModule.requestRecordingPermissionsAsync()
+        if (!permission.granted) {
+          Alert.alert('Microphone permission needed', 'Allow microphone access to record a voice note.')
+          return
+        }
+        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
+        await recorder.prepareToRecordAsync()
+        recorder.record()
+        recordingStartedAt.current = Date.now()
+      } catch (error: any) {
+        Alert.alert('Recording unavailable', error?.message || 'Could not start recording.')
+      }
+      return
+    }
+    try {
+      await recorder.stop()
+      const durationMs = Date.now() - (recordingStartedAt.current || Date.now())
+      recordingStartedAt.current = null
+      const uri = recorder.uri
+      if (!uri) throw new Error('The voice note could not be saved.')
+      if (durationMs > 5 * 60 * 1000) throw new Error('Voice notes are limited to five minutes.')
+      const response = await fetch(uri)
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      const mimeType = Platform.OS === 'android' ? 'audio/3gpp' : Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4'
+      await uploadMedia(bytes, 'voice-note', mimeType, 'voice', durationMs)
+    } catch (error: any) {
+      Alert.alert('Voice note failed', error?.response?.data?.error || error?.message || 'Could not send the recording.')
     }
   }
 
@@ -243,8 +285,8 @@ export default function ConversationScreen() {
         </TouchableOpacity>
       ) }} />
       <View style={styles.securityBar} accessibilityRole="text" accessibilityLiveRegion="polite" accessibilityLabel={secureReady ? "End-to-end encrypted messaging is active" : "Secure messaging is unavailable"}><Ionicons name={secureReady ? 'lock-closed' : 'lock-open-outline'} size={14} color={secureReady ? colors.primary : '#a66b00'} /><Text style={[styles.securityText, !secureReady && styles.securityWarning]}>{secureReady ? 'End-to-end encrypted' : 'Secure messaging unavailable'}</Text></View>
-      <FlatList ref={listRef} data={messages} accessibilityLabel="Conversation messages" keyExtractor={m => m._id} contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await loadThread() } finally { setRefreshing(false) } }} colors={[colors.primary]} />} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })} ListEmptyComponent={<Text style={styles.emptyText}>{secureReady ? 'No messages yet. Say hello.' : 'The recipient needs to enable secure messaging before you can chat.'}</Text>} renderItem={({ item }) => { const mine = item.senderId.toString() === myId; const time = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]} accessible accessibilityRole="text" accessibilityLabel={(mine ? "You" : (name || "Contact")) + " sent: " + item.plainText + ". " + time}>{item.imageDataUri ? <Image source={{ uri: item.imageDataUri }} style={styles.attachmentImage} resizeMode="cover" /> : item.kind === 'attachment' ? <View style={styles.attachmentRow}><Ionicons name={item.mediaKind === 'voice' ? 'mic-outline' : 'document-outline'} size={22} color={mine ? '#fff' : colors.primary} /><View style={styles.attachmentText}><Text style={[styles.bubbleText, mine && styles.bubbleTextMine]} numberOfLines={2}>{item.plainText}</Text><Text style={[styles.attachmentMeta, mine && styles.timeMine]}>{item.fileSize ? `${(item.fileSize / 1024 / 1024).toFixed(2)} MB` : 'Encrypted attachment'}</Text></View></View> : <Text style={[styles.bubbleText, mine && styles.bubbleTextMine, item.decryptionFailed && styles.decryptWarning]}>{item.plainText}</Text>}<View style={styles.bubbleFooter}><Text style={[styles.time, mine && styles.timeMine]}>{time}</Text>{!mine && <TouchableOpacity onPress={() => openReport(item)} accessibilityRole="button" accessibilityLabel="Report this message"><Ionicons name="flag-outline" size={14} color={colors.textMuted} /></TouchableOpacity>}</View></View> }} />
-      <View style={styles.inputRow}><TouchableOpacity onPress={openAttachmentMenu} disabled={!secureReady || mediaSending} style={styles.attachButton} accessibilityRole="button" accessibilityLabel="Attach photo or document"><Ionicons name="add" size={24} color={secureReady ? colors.primary : colors.textMuted} /></TouchableOpacity><TextInput style={styles.input} placeholder={secureReady ? 'Message…' : 'Secure messaging unavailable'} placeholderTextColor="#888" value={text} onChangeText={setText} multiline editable={secureReady && !sending} maxLength={2000} accessibilityLabel="Message" accessibilityHint="Type your message. It will be end-to-end encrypted before sending." returnKeyType="default" /><TouchableOpacity onPress={handleSend} disabled={!secureReady || sending || mediaSending || !text.trim()} style={[styles.sendButton, (!secureReady || !text.trim()) && styles.sendDisabled] accessibilityRole="button" accessibilityLabel="Send encrypted message" accessibilityHint="Sends the typed message securely" accessibilityState={{ disabled: !secureReady || sending || !text.trim() }}>{sending || mediaSending ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="send" size={18} color="#fff" />}</TouchableOpacity></View>
+      <FlatList ref={listRef} data={messages} accessibilityLabel="Conversation messages" keyExtractor={m => m._id} contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await loadThread() } finally { setRefreshing(false) } }} colors={[colors.primary]} />} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })} ListEmptyComponent={<Text style={styles.emptyText}>{secureReady ? 'No messages yet. Say hello.' : 'The recipient needs to enable secure messaging before you can chat.'}</Text>} renderItem={({ item }) => { const mine = item.senderId.toString() === myId; const time = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]} accessible accessibilityRole="text" accessibilityLabel={(mine ? "You" : (name || "Contact")) + " sent: " + item.plainText + ". " + time}>{item.imageDataUri ? <Image source={{ uri: item.imageDataUri }} style={styles.attachmentImage} resizeMode="cover" /> : item.audioDataUri ? <VoiceNotePlayer uri={item.audioDataUri} colors={colors} /> : item.kind === 'attachment' ? <View style={styles.attachmentRow}><Ionicons name={item.mediaKind === 'voice' ? 'mic-outline' : 'document-outline'} size={22} color={mine ? '#fff' : colors.primary} /><View style={styles.attachmentText}><Text style={[styles.bubbleText, mine && styles.bubbleTextMine]} numberOfLines={2}>{item.plainText}</Text><Text style={[styles.attachmentMeta, mine && styles.timeMine]}>{item.fileSize ? `${(item.fileSize / 1024 / 1024).toFixed(2)} MB` : 'Encrypted attachment'}</Text></View></View> : <Text style={[styles.bubbleText, mine && styles.bubbleTextMine, item.decryptionFailed && styles.decryptWarning]}>{item.plainText}</Text>}<View style={styles.bubbleFooter}><Text style={[styles.time, mine && styles.timeMine]}>{time}</Text>{!mine && <TouchableOpacity onPress={() => openReport(item)} accessibilityRole="button" accessibilityLabel="Report this message"><Ionicons name="flag-outline" size={14} color={colors.textMuted} /></TouchableOpacity>}</View></View> }} />
+      {stickersOpen && <View style={styles.stickerTray}>{['👍','❤️','😂','🎉','🔥','👏','🙏','💯','😍','🤝','🥳','💡'].map(sticker => <TouchableOpacity key={sticker} onPress={() => handleSend(sticker)} style={styles.stickerChoice}><Text style={styles.stickerEmoji}>{sticker}</Text></TouchableOpacity>)}</View>}<View style={styles.inputRow}><TouchableOpacity onPress={openAttachmentMenu} disabled={!secureReady || mediaSending} style={styles.attachButton} accessibilityRole="button" accessibilityLabel="Attach photo or document"><Ionicons name="add" size={24} color={secureReady ? colors.primary : colors.textMuted} /></TouchableOpacity><TouchableOpacity onPress={() => setStickersOpen(value => !value)} disabled={!secureReady} style={styles.attachButton} accessibilityRole="button" accessibilityLabel="Open stickers"><Ionicons name="happy-outline" size={21} color={secureReady ? colors.primary : colors.textMuted} /></TouchableOpacity><TextInput style={styles.input} placeholder={secureReady ? 'Message…' : 'Secure messaging unavailable'} placeholderTextColor="#888" value={text} onChangeText={setText} multiline editable={secureReady && !sending} maxLength={2000} accessibilityLabel="Message" accessibilityHint="Type your message. It will be end-to-end encrypted before sending." returnKeyType="default" /><TouchableOpacity onPress={handleVoiceNote} disabled={!secureReady || sending || mediaSending} style={styles.attachButton} accessibilityRole="button" accessibilityLabel={recorderState.isRecording ? 'Stop and send voice note' : 'Record voice note'}><Ionicons name={recorderState.isRecording ? 'stop-circle' : 'mic-outline'} size={22} color={recorderState.isRecording ? '#c0392b' : colors.primary} /></TouchableOpacity><TouchableOpacity onPress={handleSend} disabled={!secureReady || sending || mediaSending || !text.trim()} style={[styles.sendButton, (!secureReady || !text.trim()) && styles.sendDisabled] accessibilityRole="button" accessibilityLabel="Send encrypted message" accessibilityHint="Sends the typed message securely" accessibilityState={{ disabled: !secureReady || sending || !text.trim() }}>{sending || mediaSending ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="send" size={18} color="#fff" />}</TouchableOpacity></View>
       <Modal visible={actionsOpen} transparent animationType="fade" onRequestClose={() => setActionsOpen(false)}>
         <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={() => setActionsOpen(false)}>
           <View style={styles.actionCard}>
@@ -282,12 +324,27 @@ export default function ConversationScreen() {
   )
 }
 
+
+function VoiceNotePlayer({ uri, colors }: { uri: string; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+  const player = useAudioPlayer(uri)
+  const status = useAudioPlayerStatus(player)
+  return (
+    <TouchableOpacity onPress={() => status.playing ? player.pause() : player.play()} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 150, paddingVertical: 6 }} accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause voice note' : 'Play voice note'}>
+      <Ionicons name={status.playing ? 'pause-circle' : 'play-circle'} size={30} color={colors.primary} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>Voice note</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 10 }}>{status.duration > 0 ? `${Math.floor(status.duration)} sec` : 'Tap to play'}</Text>
+      </View>
+    </TouchableOpacity>
+  )
+}
+
 function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background }, decryptWarning: { fontStyle: 'italic', color: colors.warning }, securityWarning: { color: colors.warning }, centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   securityBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 7, backgroundColor: colors.successSoft, borderBottomWidth: 1, borderBottomColor: colors.border }, securityText: { fontSize: 11, color: colors.primary, fontWeight: '700' },
   list: { padding: 16, paddingBottom: 8 }, emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 40, paddingHorizontal: 25, lineHeight: 20 },
   bubble: { maxWidth: '78%', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9, marginBottom: 8 }, bubbleMine: { backgroundColor: colors.primary, alignSelf: 'flex-end', borderBottomRightRadius: 4 }, bubbleTheirs: { backgroundColor: colors.surface, alignSelf: 'flex-start', borderBottomLeftRadius: 4, borderWidth: 1, borderColor: colors.border }, bubbleText: { fontSize: 14, color: colors.text }, bubbleTextMine: { color: '#fff' }, time: { fontSize: 9, color: colors.textMuted, marginTop: 4, alignSelf: 'flex-end' }, timeMine: { color: colors.primarySoft },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 20 }, actionCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 20 }, modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 14 }, actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }, dangerAction: { color: '#b42318', fontSize: 15, fontWeight: '700' }, actionText: { color: colors.text, fontSize: 15 }, reportCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 20 }, modalHint: { color: colors.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 14 }, fieldLabel: { fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 5 }, inputField: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginBottom: 12 }, reportContent: { minHeight: 90, textAlignVertical: 'top' }, reportButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 }, cancelButton: { paddingHorizontal: 16, paddingVertical: 11 }, cancelText: { color: colors.textMuted, fontWeight: '700' }, reportButton: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 11, minWidth: 110, alignItems: 'center' }, reportButtonText: { color: '#fff', fontWeight: '800' }, bubbleFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }, inputRow: { flexDirection: 'row', alignItems: 'flex-end', padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface }, input: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, maxHeight: 100 }, attachButton: { width: 38, height: 40, alignItems: 'center', justifyContent: 'center' }, attachmentImage: { width: 210, height: 180, borderRadius: 10 }, attachmentRow: { flexDirection: 'row', alignItems: 'center', gap: 9, minWidth: 150 }, attachmentText: { flex: 1 }, attachmentMeta: { fontSize: 10, color: colors.textMuted, marginTop: 3 }, sendButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }, sendDisabled: { backgroundColor: colors.surfaceAlt }
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 20 }, actionCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 20 }, modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 14 }, actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }, dangerAction: { color: '#b42318', fontSize: 15, fontWeight: '700' }, actionText: { color: colors.text, fontSize: 15 }, reportCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 20 }, modalHint: { color: colors.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 14 }, fieldLabel: { fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 5 }, inputField: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginBottom: 12 }, reportContent: { minHeight: 90, textAlignVertical: 'top' }, reportButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 }, cancelButton: { paddingHorizontal: 16, paddingVertical: 11 }, cancelText: { color: colors.textMuted, fontWeight: '700' }, reportButton: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 11, minWidth: 110, alignItems: 'center' }, reportButtonText: { color: '#fff', fontWeight: '800' }, bubbleFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }, inputRow: { flexDirection: 'row', alignItems: 'flex-end', padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface }, input: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, maxHeight: 100 }, attachButton: { width: 38, height: 40, alignItems: 'center', justifyContent: 'center' }, attachmentImage: { width: 210, height: 180, borderRadius: 10 }, stickerTray: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 10, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }, stickerChoice: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.surfaceAlt }, stickerEmoji: { fontSize: 24 }, attachmentRow: { flexDirection: 'row', alignItems: 'center', gap: 9, minWidth: 150 }, attachmentText: { flex: 1 }, attachmentMeta: { fontSize: 10, color: colors.textMuted, marginTop: 3 }, sendButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }, sendDisabled: { backgroundColor: colors.surfaceAlt }
   })
 }
