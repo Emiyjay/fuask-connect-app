@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react'
-import { useFocusEffect } from '@react-navigation/native'
+import { useFocusEffect } from 'expo-router'
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Alert } from 'react-native'
 import { useRouter } from 'expo-router'
 import { authStorage } from '../../utils/authStorage'
@@ -17,10 +17,6 @@ export default function ConversationsListScreen() {
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [composerOpen, setComposerOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const [users, setUsers] = useState<User[]>([])
-  const [searching, setSearching] = useState(false)
 
   const getToken = async () => {
     const token = await authStorage.getToken()
