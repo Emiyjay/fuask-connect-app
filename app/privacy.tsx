@@ -57,8 +57,7 @@ export default function PrivacyScreen() {
 
       <Text style={styles.heading}>Your Rights and Account Deletion</Text>
       <Text style={styles.body}>
-        You can request access to your information or delete your account from Profile, using
-        Delete Account. Deletion requires your password and explicit confirmation. It removes
+        You can request a copy of your personal information through the designated support channel. You can delete your account from Profile using Delete Account. Deletion requires your password and explicit confirmation. It removes
         the account and associated messages, posts, comments, reports, listings, materials,
         notifications, group memberships and related records. Deletion of associated Cloudinary assets is attempted; if a provider cleanup fails or an asset cannot be resolved, the app reports that administrator cleanup is required. Backups and provider retention windows may affect
         when all copies are permanently purged.
