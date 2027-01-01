@@ -147,6 +147,13 @@ export function encryptForBoth(plaintext: string, theirPublicKeyB64: string, myP
     throw new Error('Invalid messaging key length')
   }
 
+  // The sender envelope must use the public key derived from this secret key.
+  // Otherwise the sender cannot open their own copy of the message.
+  const derivedMyPublicKey = nacl.box.keyPair.fromSecretKey(mySecretKey).publicKey
+  if (derivedMyPublicKey.some((byte, index) => byte !== myPublicKey[index])) {
+    throw new Error('Sender public and secret messaging keys do not match')
+  }
+
   const messageBytes = decodeUTF8(plaintext)
   const receiverNonce = nacl.randomBytes(nacl.box.nonceLength)
   const senderNonce = nacl.randomBytes(nacl.box.nonceLength)
