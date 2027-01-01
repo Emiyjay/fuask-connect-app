@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, Image, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { Stack } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
+import { authStorage } from '../utils/authStorage'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
@@ -18,7 +18,8 @@ type Item = {
   location: string
   imageUrl?: string | null
   status: 'open' | 'resolved'
-  reporterId?: { _id?: string; displayName?: string; department?: string } | string
+  reporterId?: { displayName?: string; department?: string } | null
+  isOwner: boolean
   createdAt: string
 }
 
@@ -43,7 +44,7 @@ export default function LostFoundScreen() {
   const [image, setImage] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) return
     try {
       const params: Record<string, string> = {}
@@ -84,7 +85,7 @@ export default function LostFoundScreen() {
       Alert.alert('Missing details', 'Title, description, and location are required.')
       return
     }
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) return
     const formData = new FormData()
     formData.append('type', type)
@@ -106,7 +107,7 @@ export default function LostFoundScreen() {
   }
 
   async function resolve(item: Item) {
-    const token = await SecureStore.getItemAsync('token')
+    const token = await authStorage.getToken()
     if (!token) return
     try {
       await api.patch(`/lostfound/${item._id}/resolve`, {}, { headers: { Authorization: `Bearer ${token}` } })
@@ -172,10 +173,10 @@ export default function LostFoundScreen() {
               <View style={styles.meta}><Ionicons name="location-outline" size={15} color={colors.iconMuted} /><Text style={styles.metaText}>{item.location}</Text></View>
               {!!item.category && <View style={styles.meta}><Ionicons name="pricetag-outline" size={14} color={colors.iconMuted} /><Text style={styles.metaText}>{item.category}</Text></View>}
               {!!item.reporterId && <Text style={styles.reporter}>Reported by {typeof item.reporterId === 'object' ? item.reporterId.displayName || 'FUASK member' : 'FUASK member'}</Text>}
-              <TouchableOpacity style={styles.resolveButton} onPress={() => resolve(item)}>
+              {item.isOwner && <TouchableOpacity style={styles.resolveButton} onPress={() => resolve(item)}>
                 <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
                 <Text style={styles.resolveText}>Mark as resolved</Text>
-              </TouchableOpacity>
+              </TouchableOpacity>}
             </View>
           </View>
         ))}
