@@ -33,6 +33,13 @@ function RootNavigator() {
   const [checkingSession, setCheckingSession] = useState(true)
   const checkedRef = useRef(false)
 
+  // Never let session restoration permanently cover public web routes.
+  useEffect(() => {
+    if (!checkingSession) return
+    const timeout = setTimeout(() => setCheckingSession(false), 12000)
+    return () => clearTimeout(timeout)
+  }, [checkingSession])
+
   useEffect(() => {
     if (!navigationState?.key || checkedRef.current || segments.length < 1) {
       return
