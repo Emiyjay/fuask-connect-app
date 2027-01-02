@@ -522,25 +522,6 @@ export default function HomeScreen() {
             </LinearGradient>
             </Animated.View>
 
-            <Animated.View style={[styles.campusPulseCard, {
-              opacity: heroProgress,
-              transform: [{ translateY: heroProgress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }]
-            }]}>
-              <View style={styles.pulseIconWrap}>
-                <Ionicons name="sparkles-outline" size={19} color={colors.primary} />
-              </View>
-              <View style={styles.pulseCopy}>
-                <View style={styles.pulseHeadingRow}>
-                  <Text style={styles.pulseHeading}>Your campus, minus the noise</Text>
-                  <View style={styles.pulseStatus}>
-                    <View style={styles.pulseStatusDot} />
-                    <Text style={styles.pulseStatusText}>TODAY</Text>
-                  </View>
-                </View>
-                <Text style={styles.pulseMessage}>{campusPulseMessage}</Text>
-              </View>
-            </Animated.View>
-
             <View style={styles.quickAccessSection}>
               <View style={styles.quickAccessHeadingRow}>
                 <Text style={styles.quickAccessHeading}>Quick access</Text>
