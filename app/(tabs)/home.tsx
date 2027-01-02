@@ -128,7 +128,6 @@ export default function HomeScreen() {
   const [groups, setGroups] = useState<GroupItem[]>([])
   const [activeGroup, setActiveGroup] = useState<GroupItem | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
-  const [loading, setLoading] = useState(true)
   const [feedLoading, setFeedLoading] = useState(true)
   const [feedError, setFeedError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
@@ -286,7 +285,6 @@ export default function HomeScreen() {
     } finally {
       if (request === requestId.current) {
         setFeedLoading(false)
-        setLoading(false)
         setRefreshing(false)
       }
     }
@@ -412,14 +410,6 @@ export default function HomeScreen() {
 
   function messageAuthor(author: Author) {
     router.push(`/messages/${author._id}?name=${encodeURIComponent(author.displayName)}`)
-  }
-
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    )
   }
 
   const dashboardName = profile?.displayName || 'Student'
