@@ -238,7 +238,7 @@ export default function LearnScreen() {
         <View style={styles.cohortInfo}>
           <Text style={styles.cohortInfoTitle}>{cohortGroup.name}</Text>
           <Text style={styles.cohortInfoText}>
-            Your cohort is your assigned learning group. Materials shared here are available to members of this group, helping classmates in the same academic intake learn and prepare together.
+            Your cohort brings together students from your department and admission year. Share course notes, past questions and other learning resources with members of this group.
           </Text>
         </View>
       ) : null}
