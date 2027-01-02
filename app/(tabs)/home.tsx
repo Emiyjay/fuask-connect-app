@@ -532,9 +532,9 @@ export default function HomeScreen() {
                   <View style={styles.quickAccessIcon}><Ionicons name="calendar-outline" size={20} color={colors.primary} /></View>
                   <Text style={styles.quickAccessLabel}>Timetable</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/learn')} accessibilityRole="button" accessibilityLabel="Open study materials">
+                <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/learn')} accessibilityRole="button" accessibilityLabel="Open Learn">
                   <View style={styles.quickAccessIcon}><Ionicons name="book-outline" size={20} color={colors.primary} /></View>
-                  <Text style={styles.quickAccessLabel}>Learning</Text>
+                  <Text style={styles.quickAccessLabel}>Learn</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.quickAccessItem} onPress={() => router.push('/(tabs)/clubs')} accessibilityRole="button" accessibilityLabel="Explore clubs and societies">
                   <View style={styles.quickAccessIcon}><Ionicons name="people-outline" size={20} color={colors.primary} /></View>
