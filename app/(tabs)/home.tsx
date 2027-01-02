@@ -547,25 +547,6 @@ export default function HomeScreen() {
               </View>
             </View>
 
-            <View style={styles.conversationPromptCard}>
-              <View style={styles.conversationPromptCopy}>
-                <Text style={styles.conversationPromptTitle}>Your people are here.</Text>
-                <Text style={styles.conversationPromptText}>Ask a question, share an idea or tell your cohort what is happening.</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.conversationPromptButton}
-                onPress={() => {
-                  if (scope === 'cohort' && canPostHere) setComposeVisible(true)
-                  else { setActiveGroup(null); setScope('cohort') }
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={scope === 'cohort' && canPostHere ? 'Start a conversation with your cohort' : 'Open my cohort conversations'}
-              >
-                <Text style={styles.conversationPromptButtonText}>{scope === 'cohort' && canPostHere ? 'Start a conversation' : 'Open my cohort'}</Text>
-                <Ionicons name="arrow-forward" size={15} color={colors.primary} />
-              </TouchableOpacity>
-            </View>
-
             <View style={styles.networkCard}>
             <View style={styles.networkHeadingRow}>
             <Ionicons name="git-network-outline" size={17} color={colors.primary} />
