@@ -324,23 +324,53 @@ export default function LearnScreen() {
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
         ListEmptyComponent={materialsLoading ? <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} /> : materialsError || (activeTab === 'cohort' && (!groupsLoaded || groupsError)) ? undefined : <Text style={styles.emptyText}>{searchQuery || materialFilter !== 'all' ? 'No materials match your search or filter.' : 'No materials have been shared here yet.'}</Text>}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Ionicons name="document-text-outline" size={24} color={colors.primary} style={styles.cardIcon} />
-            <View style={styles.cardMain}>
-              <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
-              {item.courseCode ? <Text style={styles.cardSubtitle}>{item.courseCode}</Text> : null}
-            </View>
-            <TouchableOpacity onPress={() => Linking.openURL(item.fileUrl)} style={styles.iconButton}>
-              <Ionicons name="download-outline" size={20} color={colors.primary} />
-            </TouchableOpacity>
-            {item.uploaderId === userId && (
-              <TouchableOpacity onPress={() => handleDelete(item._id)} style={styles.iconButton}>
-                <Ionicons name="trash-outline" size={20} color={colors.danger} />
+        renderItem={({ item }) => {
+          const type = (item.fileType || '').toLowerCase()
+          const url = (item.fileUrl || '').toLowerCase().split('?')[0]
+          const isPdf = type.includes('pdf') || url.endsWith('.pdf')
+          const isDocument = type.includes('word') || type.includes('document') || type.includes('text')
+            || ['.doc', '.docx', '.rtf', '.txt'].some((extension) => url.endsWith(extension))
+          const fileLabel = isPdf ? 'PDF' : isDocument ? 'DOCUMENT' : 'FILE'
+          const fileIcon = isPdf ? 'document-text-outline' : isDocument ? 'reader-outline' : 'attach-outline'
+          const uploadedDate = item.createdAt ? new Date(item.createdAt) : null
+          const dateLabel = uploadedDate && !Number.isNaN(uploadedDate.getTime())
+            ? uploadedDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+            : 'Shared resource'
+
+          return (
+            <View style={styles.card}>
+              <View style={styles.cardIconWrap}>
+                <Ionicons name={fileIcon} size={22} color={colors.primary} />
+              </View>
+              <View style={styles.cardMain}>
+                <Text style={styles.cardTitle} numberOfLines={2}>{item.title}</Text>
+                <View style={styles.cardMetaRow}>
+                  <Text style={styles.fileTypeLabel}>{fileLabel}</Text>
+                  {item.courseCode ? <Text style={styles.cardSubtitle} numberOfLines={1}>{item.courseCode}</Text> : null}
+                </View>
+                <Text style={styles.cardDate}>{dateLabel}</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => Linking.openURL(item.fileUrl)}
+                style={styles.iconButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Download ${item.title}`}
+              >
+                <Ionicons name="download-outline" size={20} color={colors.primary} />
               </TouchableOpacity>
-            )}
-          </View>
-        )}
+              {item.uploaderId === userId && (
+                <TouchableOpacity
+                  onPress={() => handleDelete(item._id)}
+                  style={styles.iconButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete ${item.title}`}
+                >
+                  <Ionicons name="trash-outline" size={20} color={colors.danger} />
+                </TouchableOpacity>
+              )}
+            </View>
+          )
+        }}
       />
 
       <Modal visible={uploadVisible} animationType="slide" transparent>
@@ -438,12 +468,15 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   errorBanner: { marginHorizontal: 20, marginBottom: 10, padding: 12, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
   errorText: { flex: 1, color: colors.text, fontSize: 12, lineHeight: 18 },
   retryText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
-  cardIcon: { marginRight: 12 },
-  cardMain: { flex: 1 },
-  cardTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
-  cardSubtitle: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  iconButton: { padding: 6, marginLeft: 4 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 14, padding: 13, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
+  cardIconWrap: { width: 42, height: 46, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
+  cardMain: { flex: 1, minWidth: 0 },
+  cardTitle: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.text },
+  cardMetaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: 5 },
+  fileTypeLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.4, color: colors.primary, backgroundColor: colors.surfaceAlt, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, overflow: 'hidden' },
+  cardSubtitle: { fontSize: 10, color: colors.textMuted, fontWeight: '600' },
+  cardDate: { fontSize: 10, color: colors.textMuted, marginTop: 5 },
+  iconButton: { padding: 7, marginLeft: 3 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   modalCard: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
