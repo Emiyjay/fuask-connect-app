@@ -234,6 +234,14 @@ export default function LearnScreen() {
         </TouchableOpacity>
       </View>
 
+      {activeTab === 'cohort' && cohortGroup && !groupsError ? (
+        <View style={styles.cohortInfo}>
+          <Text style={styles.cohortInfoTitle}>{cohortGroup.name}</Text>
+          <Text style={styles.cohortInfoText}>
+            Your cohort is your assigned learning group. Materials shared here are available to members of this group, helping classmates in the same academic intake learn and prepare together.
+          </Text>
+        </View>
+      ) : null}
       {activeTab === 'cohort' && groupsError ? (
         <Text style={styles.infoBanner}>{groupsError}</Text>
       ) : activeTab === 'cohort' && groupsLoaded && !cohortGroup ? (
@@ -346,6 +354,9 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   tabButtonActive: { backgroundColor: colors.primary },
   tabText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
   tabTextActive: { color: '#fff' },
+  cohortInfo: { marginHorizontal: 20, marginBottom: 10, padding: 12, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  cohortInfoTitle: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 4 },
+  cohortInfoText: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   infoBanner: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 60 },
