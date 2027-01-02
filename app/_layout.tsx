@@ -30,7 +30,9 @@ function RootNavigator() {
   const router = useRouter()
   const segments = useSegments()
   const navigationState = useRootNavigationState()
-  const [checkingSession, setCheckingSession] = useState(true)
+  // Web routes must never be hidden behind native-style session bootstrap UI.
+  // Session restoration still runs when Expo Router is ready, but remains non-blocking.
+  const [checkingSession, setCheckingSession] = useState(Platform.OS !== 'web')
   const checkedRef = useRef(false)
 
   useEffect(() => {
@@ -113,13 +115,24 @@ const styles = StyleSheet.create({
 
 export default function RootLayout() {
   useEffect(() => {
-    if (
-      Platform.OS === 'web' &&
-      typeof navigator !== 'undefined' &&
-      'serviceWorker' in navigator
-    ) {
-      void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
-    }
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return
+
+    // Retire the old cache-first worker: it could keep serving obsolete Expo bundles
+    // after a deployment. Network delivery is safer until a versioned worker is added.
+    void (async () => {
+      try {
+        if ('serviceWorker' in navigator) {
+          const registrations = await navigator.serviceWorker.getRegistrations()
+          await Promise.all(registrations.map((registration) => registration.unregister()))
+        }
+        if ('caches' in window) {
+          const keys = await window.caches.keys()
+          await Promise.all(keys.map((key) => window.caches.delete(key)))
+        }
+      } catch {
+        // App rendering must not depend on browser storage/cache permissions.
+      }
+    })()
   }, [])
 
   return (
