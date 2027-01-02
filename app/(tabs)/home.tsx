@@ -522,25 +522,6 @@ export default function HomeScreen() {
             </LinearGradient>
             </Animated.View>
 
-            <Animated.View style={[styles.campusPulseCard, {
-              opacity: heroProgress,
-              transform: [{ translateY: heroProgress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }]
-            }]}>
-              <View style={styles.pulseIconWrap}>
-                <Ionicons name="sparkles-outline" size={19} color={colors.primary} />
-              </View>
-              <View style={styles.pulseCopy}>
-                <View style={styles.pulseHeadingRow}>
-                  <Text style={styles.pulseHeading}>Your campus, minus the noise</Text>
-                  <View style={styles.pulseStatus}>
-                    <View style={styles.pulseStatusDot} />
-                    <Text style={styles.pulseStatusText}>TODAY</Text>
-                  </View>
-                </View>
-                <Text style={styles.pulseMessage}>{campusPulseMessage}</Text>
-              </View>
-            </Animated.View>
-
             <View style={styles.quickAccessSection}>
               <View style={styles.quickAccessHeadingRow}>
                 <Text style={styles.quickAccessHeading}>Quick access</Text>
@@ -564,25 +545,6 @@ export default function HomeScreen() {
                   <Text style={styles.quickAccessLabel}>Marketplace</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-
-            <View style={styles.conversationPromptCard}>
-              <View style={styles.conversationPromptCopy}>
-                <Text style={styles.conversationPromptTitle}>Your people are here.</Text>
-                <Text style={styles.conversationPromptText}>Ask a question, share an idea or tell your cohort what is happening.</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.conversationPromptButton}
-                onPress={() => {
-                  if (scope === 'cohort' && canPostHere) setComposeVisible(true)
-                  else { setActiveGroup(null); setScope('cohort') }
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={scope === 'cohort' && canPostHere ? 'Start a conversation with your cohort' : 'Open my cohort conversations'}
-              >
-                <Text style={styles.conversationPromptButtonText}>{scope === 'cohort' && canPostHere ? 'Start a conversation' : 'Open my cohort'}</Text>
-                <Ionicons name="arrow-forward" size={15} color={colors.primary} />
-              </TouchableOpacity>
             </View>
 
             <View style={styles.networkCard}>
