@@ -35,7 +35,6 @@ export default function LearnScreen() {
   const [materials, setMaterials] = useState<Material[]>([])
   const [groups, setGroups] = useState<GroupItem[]>([])
   const [userId, setUserId] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [groupsLoaded, setGroupsLoaded] = useState(false)
   const [groupsError, setGroupsError] = useState<string | null>(null)
@@ -117,7 +116,7 @@ export default function LearnScreen() {
   }, [getToken, groupsLoaded, router])
 
   useEffect(() => {
-    loadGroupsAndUser().finally(() => setLoading(false))
+    void loadGroupsAndUser()
   }, [loadGroupsAndUser])
 
   useEffect(() => {
@@ -212,13 +211,6 @@ export default function LearnScreen() {
     ])
   }
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    )
-  }
 
   return (
     <View style={styles.container}>
