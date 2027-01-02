@@ -5,6 +5,7 @@ import { authStorage } from '../utils/authStorage'
 import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
 import { useAppTheme } from '../context/ThemeContext'
+import FeatureHeader from '../components/FeatureHeader'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -135,6 +136,7 @@ export default function TimetableScreen() {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: 'Timetable' }} />
+      <FeatureHeader title="Timetable" fallbackHref="/home" />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}

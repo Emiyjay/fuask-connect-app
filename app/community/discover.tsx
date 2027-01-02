@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { authStorage } from '../../utils/authStorage'
 import api from '../../config/api'
 import { useAppTheme } from '../../context/ThemeContext'
+import FeatureHeader from '../../components/FeatureHeader'
 
 type Student = { userId: string; displayName: string; role: string; department?: string | null; faculty?: string | null; level?: string | null; connectionStatus: 'none' | 'sent' | 'received' | 'connected' | 'unavailable' }
 
@@ -57,6 +58,7 @@ export default function DiscoverStudentsScreen() {
 
   return (
     <View style={styles.container}>
+      <FeatureHeader title="Discover students" fallbackHref="/community" />
       <View style={styles.searchWrap}><Ionicons name="search-outline" size={19} color={colors.textMuted} /><TextInput value={query} onChangeText={setQuery} placeholder="Search by student name" placeholderTextColor={colors.textMuted} style={styles.search} maxLength={60} autoCorrect={false} accessibilityLabel="Search verified students by name" /></View>
       {!!error && <Text style={styles.error}>{error}</Text>}
       <FlatList data={students} keyExtractor={item => item.userId} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />} contentContainerStyle={styles.list} ListEmptyComponent={<Text style={styles.empty}>No verified students found.</Text>} renderItem={({ item }) => (

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { authStorage } from '../../utils/authStorage'
 import api from '../../config/api'
 import { useAppTheme } from '../../context/ThemeContext'
+import FeatureHeader from '../../components/FeatureHeader'
 
 type Connection = { connectionId: string; user: { userId: string; displayName: string; department?: string | null; role: string } }
 
@@ -36,7 +37,7 @@ export default function MyConnectionsScreen() {
   }
 
   if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>
-  return <FlatList style={styles.container} contentContainerStyle={styles.content} data={items} keyExtractor={item => item.connectionId} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />} ListEmptyComponent={<Text style={styles.empty}>Your accepted connections will appear here.</Text>} renderItem={({ item }) => <View style={styles.card}><View style={styles.main}><Text style={styles.name}>{item.user.displayName}</Text><Text style={styles.meta}>{item.user.department || item.user.role}</Text></View><TouchableOpacity style={styles.chat} onPress={() => router.push(`/messages/${item.user.userId}?name=${encodeURIComponent(item.user.displayName)}`)}><Text style={styles.chatText}>Message</Text></TouchableOpacity><TouchableOpacity style={styles.remove} disabled={removing === item.user.userId} onPress={() => remove(item.user.userId)}><Text style={styles.removeText}>Remove</Text></TouchableOpacity></View>} />
+  return <View style={styles.container}><FeatureHeader title="My connections" fallbackHref="/community" /><FlatList style={styles.container} contentContainerStyle={styles.content} data={items} keyExtractor={item => item.connectionId} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />} ListEmptyComponent={<Text style={styles.empty}>Your accepted connections will appear here.</Text>} renderItem={({ item }) => <View style={styles.card}><View style={styles.main}><Text style={styles.name}>{item.user.displayName}</Text><Text style={styles.meta}>{item.user.department || item.user.role}</Text></View><TouchableOpacity style={styles.chat} onPress={() => router.push(`/messages/${item.user.userId}?name=${encodeURIComponent(item.user.displayName)}`)}><Text style={styles.chatText}>Message</Text></TouchableOpacity><TouchableOpacity style={styles.remove} disabled={removing === item.user.userId} onPress={() => remove(item.user.userId)}><Text style={styles.removeText}>Remove</Text></TouchableOpacity></View>} /></View>
 }
 
 function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {

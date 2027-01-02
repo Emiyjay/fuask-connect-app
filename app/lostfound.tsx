@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import api from '../config/api'
 import SafeRemoteImage from '../components/SafeRemoteImage'
 import { useAppTheme } from '../context/ThemeContext'
+import FeatureHeader from '../components/FeatureHeader'
 
 
 type Item = {
@@ -120,6 +121,7 @@ export default function LostFoundScreen() {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: 'Lost & Found' }} />
+      <FeatureHeader title="Lost & Found" fallbackHref="/home" />
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}>
         <View style={styles.hero}>
           <View style={styles.heroIcon}><Ionicons name="search-outline" size={24} color="#fff" /></View>

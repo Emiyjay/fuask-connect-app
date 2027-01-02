@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { authStorage } from '../../utils/authStorage'
 import api from '../../config/api'
 import { useAppTheme } from '../../context/ThemeContext'
+import FeatureHeader from '../../components/FeatureHeader'
 
 type RequestUser = { userId: string; displayName: string; department?: string | null; role: string }
 type RequestItem = { requestId: string; createdAt: string; user: RequestUser }
@@ -44,7 +45,9 @@ export default function ConnectionRequestsScreen() {
   if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>
 
   return (
-    <FlatList
+    <View style={styles.container}>
+      <FeatureHeader title="Connection requests" fallbackHref="/community" />
+      <FlatList
       style={styles.container}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
@@ -55,7 +58,8 @@ export default function ConnectionRequestsScreen() {
         <Text style={styles.heading}>Sent requests</Text>
         {outgoing.length === 0 ? <Text style={styles.empty}>You have no pending sent requests.</Text> : outgoing.map(item => <View key={item.requestId} style={styles.card}><View style={styles.main}><Text style={styles.name}>{item.user.displayName}</Text><Text style={styles.meta}>Waiting for response</Text></View><TouchableOpacity style={styles.decline} disabled={busyId === item.requestId} onPress={() => act(item.requestId, 'cancel')}><Text style={styles.declineText}>Cancel</Text></TouchableOpacity></View>)}
       </>}
-    />
+      />
+    </View>
   )
 }
 
