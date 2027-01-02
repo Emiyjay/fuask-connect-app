@@ -55,11 +55,14 @@ export default function LearnScreen() {
   const visibleMaterials = materials.filter((item) => {
     const query = searchQuery.trim().toLowerCase()
     const matchesQuery = !query || item.title.toLowerCase().includes(query) || (item.courseCode || '').toLowerCase().includes(query)
-    const type = (item.fileType || item.fileUrl || '').toLowerCase()
+    const type = (item.fileType || '').toLowerCase()
+    const url = (item.fileUrl || '').toLowerCase().split('?')[0]
+    const isPdf = type.includes('pdf') || url.endsWith('.pdf')
+    const isDocument = type.includes('word') || type.includes('document') || type.includes('text') || /\\.(docx?|rtf|txt)$/.test(url)
     const matchesType = materialFilter === 'all'
-      || (materialFilter === 'pdf' && (type.includes('pdf') || type.endsWith('.pdf')))
-      || (materialFilter === 'document' && (type.includes('word') || type.includes('document') || /\\.(docx?|rtf|txt)(\\?|$)/.test(type)))
-      || (materialFilter === 'other' && !(type.includes('pdf') || type.endsWith('.pdf') || type.includes('word') || type.includes('document') || /\\.(docx?|rtf|txt)(\\?|$)/.test(type)))
+      || (materialFilter === 'pdf' && isPdf)
+      || (materialFilter === 'document' && isDocument)
+      || (materialFilter === 'other' && !isPdf && !isDocument)
     return matchesQuery && matchesType
   })
 
