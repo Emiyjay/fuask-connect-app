@@ -302,6 +302,14 @@ export default function LearnScreen() {
           <Text style={styles.cohortInfoText}>
             Your cohort brings together students from your department and admission year. Share course notes, past questions and other learning resources with members of this group.
           </Text>
+          {!materialsLoading && !materialsError ? (
+            <View style={styles.cohortResourceMeta}>
+              <Ionicons name="folder-open-outline" size={14} color={colors.primary} />
+              <Text style={styles.cohortResourceCount}>
+                {materials.length} {materials.length === 1 ? 'shared resource' : 'shared resources'}
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
       {activeTab === 'cohort' && groupsError ? (
@@ -455,6 +463,8 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   cohortInfo: { marginHorizontal: 20, marginBottom: 10, padding: 12, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   cohortInfoTitle: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 4 },
   cohortInfoText: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+  cohortResourceMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+  cohortResourceCount: { color: colors.primary, fontSize: 11, fontWeight: '700' },
   searchWrap: { marginHorizontal: 20, marginBottom: 9, paddingHorizontal: 12, height: 44, borderRadius: 11, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 12, paddingVertical: 0 },
   filterRow: { paddingHorizontal: 20, paddingBottom: 12, gap: 7 },
