@@ -30,7 +30,6 @@ export default function MarketScreen() {
   const styles = createStyles(colors)
   const router = useRouter()
   const [businesses, setBusinesses] = useState<Business[]>([])
-  const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [modalVisible, setModalVisible] = useState(false)
@@ -72,7 +71,7 @@ export default function MarketScreen() {
   }, [getToken, router])
 
   useEffect(() => {
-    loadBusinesses().finally(() => setLoading(false))
+    void loadBusinesses()
   }, [loadBusinesses])
 
   async function onRefresh() {
@@ -172,13 +171,6 @@ export default function MarketScreen() {
     else Alert.alert('WhatsApp unavailable', 'WhatsApp is not available on this device.')
   }
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    )
-  }
 
   return (
     <View style={styles.container}>
