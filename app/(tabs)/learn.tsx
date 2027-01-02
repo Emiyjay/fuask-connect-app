@@ -58,7 +58,8 @@ export default function LearnScreen() {
     const type = (item.fileType || '').toLowerCase()
     const url = (item.fileUrl || '').toLowerCase().split('?')[0]
     const isPdf = type.includes('pdf') || url.endsWith('.pdf')
-    const isDocument = type.includes('word') || type.includes('document') || type.includes('text') || /\\.(docx?|rtf|txt)$/.test(url)
+    const isDocument = type.includes('word') || type.includes('document') || type.includes('text')
+      || ['.doc', '.docx', '.rtf', '.txt'].some((extension) => url.endsWith(extension))
     const matchesType = materialFilter === 'all'
       || (materialFilter === 'pdf' && isPdf)
       || (materialFilter === 'document' && isDocument)
