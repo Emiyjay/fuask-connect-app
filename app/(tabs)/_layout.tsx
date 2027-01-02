@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import { StyleSheet, View } from 'react-native'
 import { useAppTheme } from '../../context/ThemeContext'
 
 export default function TabsLayout() {
@@ -10,7 +11,37 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { position: 'absolute', left: 14, right: 14, bottom: 10, height: 64, paddingTop: 7, paddingBottom: 7, borderRadius: 20, backgroundColor: colors.tabBar, borderTopWidth: 0, borderWidth: 1, borderColor: colors.border, elevation: 10, shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 14, shadowOffset: { width: 0, height: 5 } },
+        // Render the theme surface explicitly: transparent native tab bars can
+        // otherwise expose a platform-default (usually white) background.
+        tabBarBackground: () => (
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: colors.tabBar, borderRadius: 20 },
+            ]}
+          />
+        ),
+        tabBarStyle: {
+          position: 'absolute',
+          left: 14,
+          right: 14,
+          bottom: 10,
+          height: 64,
+          paddingTop: 7,
+          paddingBottom: 7,
+          borderRadius: 20,
+          backgroundColor: 'transparent',
+          borderTopWidth: 0,
+          borderWidth: 1,
+          borderColor: colors.border,
+          elevation: 10,
+          shadowColor: '#000',
+          shadowOpacity: 0.10,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 5 },
+          overflow: 'hidden',
+        },
         tabBarItemStyle: { borderRadius: 14, marginHorizontal: 3 },
         tabBarLabelStyle: { fontSize: 10, fontWeight: '700', marginTop: 1 },
       }}
