@@ -26,6 +26,7 @@ type Material = {
 type GroupItem = { id: string; name: string; type: string }
 type Tab = 'mine' | 'general' | 'cohort'
 type ScopeChoice = 'private' | 'general' | 'cohort'
+type MaterialFilter = 'all' | 'pdf' | 'document' | 'other'
 
 export default function LearnScreen() {
   const { colors } = useAppTheme()
@@ -40,6 +41,8 @@ export default function LearnScreen() {
   const [groupsError, setGroupsError] = useState<string | null>(null)
   const [materialsError, setMaterialsError] = useState<string | null>(null)
   const [materialsLoading, setMaterialsLoading] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [materialFilter, setMaterialFilter] = useState<MaterialFilter>('all')
 
   const [uploadVisible, setUploadVisible] = useState(false)
   const [pickedFile, setPickedFile] = useState<{ uri: string; name: string; mimeType?: string } | null>(null)
@@ -49,6 +52,16 @@ export default function LearnScreen() {
   const [uploading, setUploading] = useState(false)
 
   const cohortGroup = groups.find((g) => g.type === 'cohort') || null
+  const visibleMaterials = materials.filter((item) => {
+    const query = searchQuery.trim().toLowerCase()
+    const matchesQuery = !query || item.title.toLowerCase().includes(query) || (item.courseCode || '').toLowerCase().includes(query)
+    const type = (item.fileType || item.fileUrl || '').toLowerCase()
+    const matchesType = materialFilter === 'all'
+      || (materialFilter === 'pdf' && (type.includes('pdf') || type.endsWith('.pdf')))
+      || (materialFilter === 'document' && (type.includes('word') || type.includes('document') || /\\.(docx?|rtf|txt)(\\?|$)/.test(type)))
+      || (materialFilter === 'other' && !(type.includes('pdf') || type.endsWith('.pdf') || type.includes('word') || type.includes('document') || /\\.(docx?|rtf|txt)(\\?|$)/.test(type)))
+    return matchesQuery && matchesType
+  })
 
   const getToken = useCallback(async () => {
     const token = await authStorage.getToken()
@@ -222,6 +235,15 @@ export default function LearnScreen() {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.introCard}>
+        <View style={styles.introIcon}><Ionicons name="school-outline" size={23} color="#fff" /></View>
+        <View style={styles.introCopy}>
+          <Text style={styles.introEyebrow}>YOUR ACADEMIC SPACE</Text>
+          <Text style={styles.introTitle}>Learn, share and grow</Text>
+          <Text style={styles.introText}>Find study materials shared by the community or manage your own resources.</Text>
+        </View>
+      </View>
+
       <View style={styles.tabRow}>
         <TouchableOpacity style={[styles.tabButton, activeTab === 'general' && styles.tabButtonActive]} onPress={() => setActiveTab('general')}>
           <Text style={[styles.tabText, activeTab === 'general' && styles.tabTextActive]}>General</Text>
@@ -233,6 +255,42 @@ export default function LearnScreen() {
           <Text style={[styles.tabText, activeTab === 'mine' && styles.tabTextActive]}>My Files</Text>
         </TouchableOpacity>
       </View>
+
+      <View style={styles.searchWrap}>
+        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search materials or course code"
+          placeholderTextColor={colors.textMuted}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          returnKeyType="search"
+          accessibilityLabel="Search learning materials"
+        />
+        {searchQuery ? (
+          <TouchableOpacity onPress={() => setSearchQuery('')} accessibilityRole="button" accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+        {([
+          ['all', 'All files'],
+          ['pdf', 'PDF'],
+          ['document', 'Documents'],
+          ['other', 'Other']
+        ] as [MaterialFilter, string][]).map(([value, label]) => (
+          <TouchableOpacity
+            key={value}
+            onPress={() => setMaterialFilter(value)}
+            style={[styles.filterChip, materialFilter === value && styles.filterChipActive]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: materialFilter === value }}
+          >
+            <Text style={[styles.filterText, materialFilter === value && styles.filterTextActive]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
 
       {activeTab === 'cohort' && cohortGroup && !groupsError ? (
         <View style={styles.cohortInfo}>
@@ -257,11 +315,11 @@ export default function LearnScreen() {
       ) : null}
 
       <FlatList
-        data={materials}
+        data={visibleMaterials}
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
-        ListEmptyComponent={materialsLoading ? <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} /> : materialsError || (activeTab === 'cohort' && (!groupsLoaded || groupsError)) ? undefined : <Text style={styles.emptyText}>Nothing here yet.</Text>}
+        ListEmptyComponent={materialsLoading ? <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} /> : materialsError || (activeTab === 'cohort' && (!groupsLoaded || groupsError)) ? undefined : <Text style={styles.emptyText}>{searchQuery || materialFilter !== 'all' ? 'No materials match your search or filter.' : 'No materials have been shared here yet.'}</Text>}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Ionicons name="document-text-outline" size={24} color={colors.primary} style={styles.cardIcon} />
@@ -349,7 +407,13 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   uploadButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
   uploadButtonText: { color: '#fff', fontWeight: '600', fontSize: 13 },
-  tabRow: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 4, marginBottom: 8 },
+  introCard: { marginHorizontal: 20, marginTop: 4, marginBottom: 14, padding: 16, borderRadius: 17, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  introIcon: { width: 43, height: 43, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  introCopy: { flex: 1 },
+  introEyebrow: { color: '#d9f5e7', fontSize: 8, fontWeight: '800', letterSpacing: 1.1, marginBottom: 4 },
+  introTitle: { color: '#fff', fontSize: 16, fontWeight: '800', marginBottom: 3 },
+  introText: { color: 'rgba(255,255,255,0.84)', fontSize: 10, lineHeight: 15 },
+  tabRow: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 4, marginBottom: 12 },
   tabButton: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
   tabButtonActive: { backgroundColor: colors.primary },
   tabText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
@@ -357,6 +421,13 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   cohortInfo: { marginHorizontal: 20, marginBottom: 10, padding: 12, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   cohortInfoTitle: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 4 },
   cohortInfoText: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+  searchWrap: { marginHorizontal: 20, marginBottom: 9, paddingHorizontal: 12, height: 44, borderRadius: 11, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 12, paddingVertical: 0 },
+  filterRow: { paddingHorizontal: 20, paddingBottom: 12, gap: 7 },
+  filterChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  filterChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  filterText: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
+  filterTextActive: { color: '#fff' },
   infoBanner: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginHorizontal: 20, marginBottom: 8 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 60 },
